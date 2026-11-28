@@ -14,7 +14,7 @@ use logging::{Logger, Source};
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 /// Resolve the data folder for this run (portable first, OS fallback).
 fn data_dir(app: &tauri::AppHandle) -> Result<storage::DataDir, storage::StorageError> {
@@ -60,10 +60,18 @@ pub fn run() {
                     json!({"error": w}),
                 );
             }
+            let handle = app.handle().clone();
+            let output = audio::output::AudioOutput::new(
+                logger.clone(),
+                std::sync::Arc::new(move |ev| {
+                    let _ = handle.emit("audio", ev);
+                }),
+            );
             app.manage(AppState {
                 data,
                 settings: Mutex::new(settings),
                 logger,
+                output,
             });
             Ok(())
         })
@@ -73,6 +81,13 @@ pub fn run() {
             commands::update_settings,
             commands::log_ui_events,
             commands::export_logs,
+            commands::list_audio_devices,
+            commands::audio_status,
+            commands::metronome_start,
+            commands::metronome_stop,
+            commands::metronome_set_params,
+            commands::audio_set_volume,
+            commands::audio_preview,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Merlin Musique")
@@ -80,6 +95,7 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event
                 && let Some(state) = app.try_state::<AppState>()
             {
+                state.output.close();
                 state.logger.info(Source::Core, "app.stop", json!({}));
                 state.logger.shutdown();
             }
