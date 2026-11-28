@@ -1,0 +1,153 @@
+{
+  "schema_version": "1.0",
+  "task_id": "p2-shell-audio-tools",
+  "handoff_id": "p2-shell-audio-tools.brief.r2",
+  "revision": 2,
+  "created_at": "2026-11-28T18:30:13Z",
+  "stage": "brief",
+  "producer": "Promptizer",
+  "consumer": "Prompter",
+  "predecessor": null,
+  "intent": {
+    "objective": "Implement the app shell, design system, Rust audio engine, metronome/groove machine and tuner.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "index.html",
+      "vite.config.ts",
+      "tsconfig.json",
+      "svelte.config.js",
+      "package.json",
+      "package-lock.json",
+      ".github/workflows",
+      "docs",
+      "README.md",
+      "WORKFLOW_HANDOFFS/p2-shell-audio-tools"
+    ],
+    "exclusions": [
+      "Code signing and notarization"
+    ],
+    "constraints": [
+      "Requires approved Phase 1 (p1-knowledge-base) before planning",
+      "No telemetry, accounts or network at runtime",
+      "No proprietary assets, icons or logos",
+      "Original content only",
+      "Local activity log from the first build: every user action and system event logged per SPEC §9 / ARCHITECTURE `logging` (D-16); local only, never transmitted"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Implement the app shell, design system, Rust audio engine, metronome/groove machine and tuner.",
+        "source_ref": "A1",
+        "locator": "Objective"
+      },
+      {
+        "id": "F2",
+        "statement": "Audio I/O and timing live in Rust; the webview never uses getUserMedia.",
+        "source_ref": "A3",
+        "locator": "§3-4"
+      },
+      {
+        "id": "F3",
+        "statement": "Owner decision D-16: log every user activity and system event locally from the first build, for debugging; JSON Lines in <data>/logs with rotation, manual export, no transmission.",
+        "source_ref": "A5",
+        "locator": "D-16"
+      },
+      {
+        "id": "F4",
+        "statement": "Phase-2-relevant decisions: D-09 synthesis + CC0 samples (licence per file), D-11 MPM + YIN check, D-13 macOS data folder next to .app else Application Support.",
+        "source_ref": "A5",
+        "locator": "D-09, D-11, D-13"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/REQUEST.md",
+      "purpose": "Verbatim request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/SPEC.md",
+      "purpose": "Approved specification (after Phase 1 approval)"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ARCHITECTURE.md",
+      "purpose": "Architecture"
+    },
+    {
+      "id": "A4",
+      "path": "docs/STYLE_GUIDE.md",
+      "purpose": "Musical constraints"
+    },
+    {
+      "id": "A5",
+      "path": "docs/OPEN_DECISIONS.md",
+      "purpose": "Owner decisions D-01…D-16 (binding; supersede conflicting wording in REQUEST.md)"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Tuner accuracy within +-1 cent on synthetic tones 30 Hz-1 kHz.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml dsp::pitch",
+        "expected_result": "all pitch tests pass"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Metronome drift < 5 ms over 10 minutes at 120 BPM with UI under load.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml sequencer::drift",
+        "expected_result": "max deviation < 5 ms"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "App starts and both tools work offline on the development OS.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "npm run tauri dev with network disabled; use tuner and metronome",
+        "expected_result": "Both tools functional; missing device / denied mic show actionable messages"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Settings persist in the portable data folder with OS fallback.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml storage",
+        "expected_result": "data-folder resolution tests pass"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "Activity log records user actions and system events per SPEC §9 with rotation and export, without touching the audio callback.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml logging",
+        "expected_result": "event schema, rotation/cap, UI batch ingestion and panic-hook tests pass; a manual tuner+metronome session produces logs/activity-<date>.jsonl covering navigation, controls, settings and device events"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "summary": "Follow docs/SPEC.md §2-3.6, docs/ARCHITECTURE.md §3-6, STYLE_GUIDE §4. All audio in Rust (cpal); pitch MPM+YIN; PPQ 48 sequencer rendered from sample clock. List deviations from spec. Revision 2: adds activity logging (D-16) and binds OPEN_DECISIONS."
+  },
+  "next_action": "Prompter drafts the technical prompt after Phase 1 approval."
+}

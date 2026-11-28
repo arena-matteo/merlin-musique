@@ -1,0 +1,223 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "metronome-l1-u1",
+  "module": "metronome",
+  "level": "metronome-l1",
+  "title": {
+    "it": "Il click sul 2 e 4",
+    "en": "Click on 2 and 4"
+  },
+  "description": {
+    "it": "Lasciare che il click faccia il rullante.",
+    "en": "Let the click play the snare."
+  },
+  "prerequisites": [],
+  "skills": [
+    "metro:click-2-4"
+  ],
+  "lessons": [
+    {
+      "id": "metronome-l1-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Click sul backbeat",
+        "en": "Click on the backbeat"
+      },
+      "goal": {
+        "it": "Sentire il click sul 2 e 4 come un rullante.",
+        "en": "Hear the 2-and-4 click as a snare."
+      },
+      "minutes": 3,
+      "sources": [
+        "S28",
+        "S09"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Il metronomo che groova",
+            "en": "A metronome that grooves"
+          },
+          "body": {
+            "it": "Sposta il click sul 2 e 4: smette di comandarti e inizia a suonare con te. L'1 e il 3 sono tuoi.",
+            "en": "Move the click to 2 and 4: it stops bossing you around and starts playing with you. 1 and 3 are yours."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "click-24",
+              "bpm": 84
+            }
+          }
+        },
+        {
+          "id": "tap-all",
+          "type": "click_on_2_4",
+          "prompt": {
+            "it": "Il click è sul 2 e 4. Tu batti tutti e quattro i beat.",
+            "en": "The click is on 2 and 4. You tap all four beats."
+          },
+          "generator": {
+            "ref": "metronome.click_2_4",
+            "params": {
+              "bpmMin": 72,
+              "bpmMax": 84,
+              "bars": 8,
+              "tapTarget": "quarters"
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "metro.lost_backbeat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metronome-l1-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Più lento è più difficile",
+        "en": "Slower is harder"
+      },
+      "goal": {
+        "it": "Tenere il click sul 2 e 4 a tempi lenti.",
+        "en": "Hold the 2-and-4 click at slow tempos."
+      },
+      "minutes": 4,
+      "sources": [
+        "S28",
+        "S08"
+      ],
+      "prerequisites": [
+        "metronome-l1-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "slow",
+          "type": "click_on_2_4",
+          "prompt": {
+            "it": "Tempo lento: riempi lo spazio con la testa.",
+            "en": "Slow tempo: fill the space in your head."
+          },
+          "generator": {
+            "ref": "metronome.click_2_4",
+            "params": {
+              "bpmMin": 56,
+              "bpmMax": 66,
+              "bars": 8,
+              "sound": "snare"
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "metro.lost_backbeat"
+          ]
+        },
+        {
+          "id": "backbeat-only",
+          "type": "click_on_2_4",
+          "prompt": {
+            "it": "Ora batti solo il 2 e 4, insieme al click.",
+            "en": "Now tap only 2 and 4, with the click."
+          },
+          "generator": {
+            "ref": "metronome.click_2_4",
+            "params": {
+              "bpmMin": 60,
+              "bpmMax": 72,
+              "bars": 8,
+              "tapTarget": "backbeat",
+              "sound": "clap"
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "metro.lost_backbeat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metronome-l1-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Più veloce, più leggero",
+        "en": "Faster, lighter"
+      },
+      "goal": {
+        "it": "Il click sul 2 e 4 a tempi funk.",
+        "en": "The 2-and-4 click at funk tempos."
+      },
+      "minutes": 3,
+      "sources": [
+        "S28"
+      ],
+      "prerequisites": [
+        "metronome-l1-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "fast",
+          "type": "click_on_2_4",
+          "prompt": {
+            "it": "Tempo funk. Mano leggera.",
+            "en": "Funk tempo. Light hand."
+          },
+          "generator": {
+            "ref": "metronome.click_2_4",
+            "params": {
+              "bpmMin": 100,
+              "bpmMax": 116,
+              "bars": 12
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "metro.lost_backbeat"
+          ]
+        }
+      ]
+    }
+  ]
+}

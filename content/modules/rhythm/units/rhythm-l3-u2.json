@@ -1,0 +1,328 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm-l3-u2",
+  "module": "rhythm",
+  "level": "rhythm-l3",
+  "title": {
+    "it": "Accenti in levare e spazio",
+    "en": "Off-beat accents and space"
+  },
+  "description": {
+    "it": "Spostare il peso fuori dal beat e lasciare respirare il groove.",
+    "en": "Shift the weight off the beat and let the groove breathe."
+  },
+  "prerequisites": [
+    "rhythm-l3-u1"
+  ],
+  "skills": [
+    "rhythm-cell:acc-and",
+    "rhythm-cell:acc-e",
+    "rhythm-cell:acc-a",
+    "rhythm-skill:space"
+  ],
+  "lessons": [
+    {
+      "id": "rhythm-l3-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Accenti fuori posto",
+        "en": "Accents in odd places"
+      },
+      "goal": {
+        "it": "Accentare &, 'e' e 'a'.",
+        "en": "Accent the &, 'e' and 'a'."
+      },
+      "minutes": 3,
+      "sources": [
+        "S04",
+        "S10"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "tap",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti: più forte dove c'è l'accento.",
+            "en": "Read and tap: harder on the accents."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "acc-and",
+                "acc-e",
+                "acc-a"
+              ],
+              "focus": [
+                "acc-and",
+                "acc-a"
+              ],
+              "bars": 1,
+              "bpmMin": 76,
+              "bpmMax": 88,
+              "backing": "funk-sparse"
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l3-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Lo spazio è una nota",
+        "en": "Space is a note"
+      },
+      "goal": {
+        "it": "Pause e levare: suonare meno, meglio.",
+        "en": "Rests and off-beats: play less, better."
+      },
+      "minutes": 4,
+      "sources": [
+        "S14",
+        "S17",
+        "S13"
+      ],
+      "prerequisites": [
+        "rhythm-l3-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "repeat",
+          "type": "listen_and_repeat",
+          "prompt": {
+            "it": "Ascolta e ripeti. Le pause contano.",
+            "en": "Listen and repeat. The rests count."
+          },
+          "generator": {
+            "ref": "rhythm.listen_repeat",
+            "params": {
+              "pool": [
+                "q-rest",
+                "e-off",
+                "e-a",
+                "e-only",
+                "and-a"
+              ],
+              "bars": 1,
+              "bpmMin": 84,
+              "bpmMax": 96,
+              "backing": "funk-sparse"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "bass-rhythm",
+          "type": "groove_dictation",
+          "prompt": {
+            "it": "Domanda e risposta: scrivi il ritmo del basso.",
+            "en": "Call and response: write the bass rhythm."
+          },
+          "generator": {
+            "ref": "rhythm.dictation",
+            "params": {
+              "part": "bass-rhythm",
+              "pool": [
+                "q",
+                "e-off",
+                "a-only",
+                "de-s",
+                "q-rest"
+              ],
+              "grooves": [
+                "funk-sparse"
+              ],
+              "bars": 2,
+              "callResponse": true
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.missed_note",
+            "rhythm.extra_tap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l3-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: sincope",
+        "en": "Checkpoint: syncopation"
+      },
+      "goal": {
+        "it": "Anticipi, puntate, accenti e spazio in due battute.",
+        "en": "Anticipations, dotted figures, accents and space in two bars."
+      },
+      "minutes": 5,
+      "checkpoint": true,
+      "sources": [
+        "S03",
+        "S04",
+        "S16"
+      ],
+      "prerequisites": [
+        "rhythm-l3-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "read",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Due battute, legature comprese.",
+            "en": "Two bars, ties included."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "e-off",
+                "de-s",
+                "s-de",
+                "a-only",
+                "e-a",
+                "and-a",
+                "e-only"
+              ],
+              "bars": 2,
+              "bpmMin": 84,
+              "bpmMax": 96,
+              "backing": "funk-a",
+              "tieAnticipations": true
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.tie_attacked"
+          ]
+        },
+        {
+          "id": "repeat",
+          "type": "listen_and_repeat",
+          "prompt": {
+            "it": "Ascolta e ripeti.",
+            "en": "Listen and repeat."
+          },
+          "generator": {
+            "ref": "rhythm.listen_repeat",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "e-off",
+                "de-s",
+                "s-de",
+                "a-only",
+                "e-a",
+                "and-a",
+                "e-only"
+              ],
+              "bars": 1,
+              "bpmMin": 84,
+              "bpmMax": 96,
+              "backing": "funk-a"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "dictation",
+          "type": "groove_dictation",
+          "prompt": {
+            "it": "Dettato del basso.",
+            "en": "Bass dictation."
+          },
+          "generator": {
+            "ref": "rhythm.dictation",
+            "params": {
+              "part": "bass-rhythm",
+              "pool": [
+                "q",
+                "ee",
+                "e-off",
+                "de-s",
+                "s-de",
+                "a-only",
+                "e-a",
+                "and-a",
+                "e-only"
+              ],
+              "grooves": [
+                "funk-a",
+                "funk-sparse"
+              ],
+              "bars": 1
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.sixteenth_confused"
+          ]
+        }
+      ]
+    }
+  ]
+}

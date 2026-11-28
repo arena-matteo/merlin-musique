@@ -1,0 +1,207 @@
+{
+  "schema_version": "1.0",
+  "task_id": "p1-knowledge-base",
+  "handoff_id": "p1-knowledge-base.plan.r1.approved",
+  "revision": 1,
+  "created_at": "2026-11-28T18:33:47Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/p1-knowledge-base/prompt.r1.json",
+    "handoff_id": "p1-knowledge-base.prompt.r1",
+    "revision": 1
+  },
+  "intent": {
+    "objective": "Build the Merlin Musique knowledge base, specification and bundled lesson content (Phase 1).",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs",
+      "content",
+      "tools",
+      "package.json",
+      "package-lock.json",
+      ".github",
+      "WORKFLOW_HANDOFFS/p1-knowledge-base"
+    ],
+    "exclusions": [
+      "src",
+      "src-tauri",
+      "Application code of any kind"
+    ],
+    "constraints": [
+      "No application code",
+      "Original content only; band name never in content/",
+      "No classical repertoire or art-music conventions",
+      "Every theory claim cites a docs/SOURCES.md ID",
+      "Stop for human approval before Phase 2"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Phase 1 requires research, docs and schema-validated IT/EN content, no application code.",
+        "source_ref": "A1",
+        "locator": "Objective"
+      },
+      {
+        "id": "F2",
+        "statement": "The repository template is an AI workflow (roles + JSON handoffs), not a knowledge-base layout, so the prompt's file layout applies.",
+        "source_ref": "A3",
+        "locator": "Structure Around the Future Project"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/p1-knowledge-base/REQUEST.md",
+      "purpose": "Verbatim Phase 1 request"
+    },
+    {
+      "id": "A2",
+      "path": ".github/copilot-instructions.md",
+      "purpose": "Project context and boundaries"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ai-workflow/README.md",
+      "purpose": "Adopted AI workflow template"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "All four modules are specified (SPEC + content paths).",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Read docs/SPEC.md §3 and §8 and content/modules/*/module.json",
+        "expected_result": "rhythm, ear, metronome and tuner each have screens, flows and a level>unit>lesson>exercise path"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Every lesson JSON passes schema validation and integrity checks.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run validate:content",
+        "expected_result": "PASS: all content valid"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Every theory claim is traceable to a logged source.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run validate:content",
+        "expected_result": "No 'unknown source' errors for lessons, generators or docs citations"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "No lesson relies on classical repertoire and the band name is absent from content.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run validate:content",
+        "expected_result": "No 'banned term' errors"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "Open decisions are listed explicitly.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Read docs/OPEN_DECISIONS.md",
+        "expected_result": "Each decision has options, default and phase"
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "Stack versions and webview mic/latency limitations are verified with a stack comparison.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Read docs/research/06-stack-verification.md",
+        "expected_result": "Versions with sources, per-OS webview notes, comparison table"
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "Claude Code chat session 67d5d2c1-6e86-49dc-9042-1024192b745f, owner message of 2026-11-28 (after decisions D-02…D-16 and doc updates)",
+      "statement": "Approvo la Fase 1, procedi con la Fase 2",
+      "approved_revision": 1
+    }
+  },
+  "payload": {
+    "summary": "Three dependent steps: sources/research, docs, content+validator.",
+    "decision_record": null,
+    "steps": [
+      {
+        "id": "S1",
+        "action": "Research and log sources; write research notes and stack verification.",
+        "paths": [
+          "docs"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC3",
+          "AC6"
+        ],
+        "verification": {
+          "kind": "observation",
+          "instruction": "Read docs/SOURCES.md and docs/research",
+          "expected_result": "Every cited ID resolves"
+        }
+      },
+      {
+        "id": "S2",
+        "action": "Write SPEC, STYLE_GUIDE, ARCHITECTURE and OPEN_DECISIONS.",
+        "paths": [
+          "docs"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC1",
+          "AC5"
+        ],
+        "verification": {
+          "kind": "observation",
+          "instruction": "Read the four docs",
+          "expected_result": "Modules, screens, flows, data model, constraints, risks and decisions present"
+        }
+      },
+      {
+        "id": "S3",
+        "action": "Write content schemas, generators, feedback catalog, module paths and units; write the validator and CI job.",
+        "paths": [
+          "content",
+          "tools",
+          "package.json",
+          "package-lock.json",
+          ".github"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC2",
+          "AC4"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run validate:content",
+          "expected_result": "PASS: all content valid"
+        }
+      }
+    ]
+  },
+  "next_action": "Human reviews the Phase 1 deliverable; approval of this plan revision and of the deliverable gates Phase 2."
+}

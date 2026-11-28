@@ -1,0 +1,318 @@
+{
+  "schema_version": "1.0",
+  "task_id": "p2-shell-audio-tools",
+  "handoff_id": "p2-shell-audio-tools.plan.r1.approved",
+  "revision": 1,
+  "created_at": "2026-11-28T18:39:32Z",
+  "stage": "plan",
+  "producer": "Planner",
+  "consumer": "Executor",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/prompt.r2.json",
+    "handoff_id": "p2-shell-audio-tools.prompt.r2",
+    "revision": 2
+  },
+  "intent": {
+    "objective": "Implement the app shell, design system, Rust audio engine, metronome/groove machine and tuner.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "index.html",
+      "vite.config.ts",
+      "tsconfig.json",
+      "svelte.config.js",
+      "package.json",
+      "package-lock.json",
+      ".github/workflows",
+      "docs",
+      "README.md",
+      "WORKFLOW_HANDOFFS/p2-shell-audio-tools"
+    ],
+    "exclusions": [
+      "Code signing and notarization"
+    ],
+    "constraints": [
+      "Requires approved Phase 1 (p1-knowledge-base) before planning",
+      "No telemetry, accounts or network at runtime",
+      "No proprietary assets, icons or logos",
+      "Original content only",
+      "Local activity log from the first build: every user action and system event logged per SPEC §9 / ARCHITECTURE `logging` (D-16); local only, never transmitted"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Implement the app shell, design system, Rust audio engine, metronome/groove machine and tuner.",
+        "source_ref": "A1",
+        "locator": "Objective"
+      },
+      {
+        "id": "F2",
+        "statement": "Audio I/O and timing live in Rust; the webview never uses getUserMedia.",
+        "source_ref": "A3",
+        "locator": "§3-4"
+      },
+      {
+        "id": "F3",
+        "statement": "Owner decision D-16: log every user activity and system event locally from the first build, for debugging; JSON Lines in <data>/logs with rotation, manual export, no transmission.",
+        "source_ref": "A5",
+        "locator": "D-16"
+      },
+      {
+        "id": "F4",
+        "statement": "Phase-2-relevant decisions: D-09 synthesis + CC0 samples (licence per file), D-11 MPM + YIN check, D-13 macOS data folder next to .app else Application Support.",
+        "source_ref": "A5",
+        "locator": "D-09, D-11, D-13"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/REQUEST.md",
+      "purpose": "Verbatim request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/SPEC.md",
+      "purpose": "Approved specification (after Phase 1 approval)"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ARCHITECTURE.md",
+      "purpose": "Architecture"
+    },
+    {
+      "id": "A4",
+      "path": "docs/STYLE_GUIDE.md",
+      "purpose": "Musical constraints"
+    },
+    {
+      "id": "A5",
+      "path": "docs/OPEN_DECISIONS.md",
+      "purpose": "Owner decisions D-01…D-16 (binding; supersede conflicting wording in REQUEST.md)"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Tuner accuracy within +-1 cent on synthetic tones 30 Hz-1 kHz.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml dsp::pitch",
+        "expected_result": "all pitch tests pass"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Metronome drift < 5 ms over 10 minutes at 120 BPM with UI under load.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml sequencer::drift",
+        "expected_result": "max deviation < 5 ms"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "App starts and both tools work offline on the development OS.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "npm run tauri dev with network disabled; use tuner and metronome",
+        "expected_result": "Both tools functional; missing device / denied mic show actionable messages"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Settings persist in the portable data folder with OS fallback.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml storage",
+        "expected_result": "data-folder resolution tests pass"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "Activity log records user actions and system events per SPEC §9 with rotation and export, without touching the audio callback.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml logging",
+        "expected_result": "event schema, rotation/cap, UI batch ingestion and panic-hook tests pass; a manual tuner+metronome session produces logs/activity-<date>.jsonl covering navigation, controls, settings and device events"
+      }
+    }
+  ],
+  "approval": {
+    "status": "approved",
+    "evidence": {
+      "source_ref": "Claude Code chat session 67d5d2c1-6e86-49dc-9042-1024192b745f, owner message of 2026-11-28 after alsa-lib-devel install",
+      "statement": "fatto, approvo il piano della Fase 2 e sì al commit",
+      "approved_revision": 1
+    }
+  },
+  "payload": {
+    "summary": "Seven dependent steps: scaffold → storage+logging → shell/design system → audio engine → metronome → tuner → live check, README and deviations. Logging precedes all features (D-16). Dev/test OS: Linux (Fedora); Windows/macOS only compiled in CI in this phase.",
+    "decision_record": "A5",
+    "steps": [
+      {
+        "id": "S1",
+        "action": "Scaffold Tauri 2 + Svelte 5 + TypeScript + Vite (versions per docs/research/06-stack-verification.md): src-tauri crate with module skeleton from ARCHITECTURE §3, frontend entry, npm scripts (dev, build, check, test, tauri), @tauri-apps/cli as devDependency, CI workflow ci.yml (cargo fmt/clippy/test, svelte-check, vitest, validate:content). Prerequisite on Linux: alsa-lib-devel installed by the owner.",
+        "paths": [
+          "src",
+          "src-tauri",
+          "index.html",
+          "vite.config.ts",
+          "tsconfig.json",
+          "svelte.config.js",
+          "package.json",
+          "package-lock.json",
+          ".github/workflows"
+        ],
+        "depends_on": [],
+        "acceptance_refs": [
+          "AC3"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run check && cargo check --manifest-path src-tauri/Cargo.toml",
+          "expected_result": "no errors"
+        }
+      },
+      {
+        "id": "S2",
+        "action": "Implement `storage` (data-folder resolution per ARCHITECTURE §6 / D-13, writability probe, atomic writes, settings.json schema 1 incl. midi/feel blocks, migrations) and `logging` (SPEC §9 / D-16: tracing JSONL writer in <data>/logs, daily rotation, 14 d / 100 MB cap, panic hook, lock-free queue for audio threads, log_ui_events command, export-zip command) plus the UI `track()` helper and global error forwarding. Logging is wired before any feature so every later step emits events.",
+        "paths": [
+          "src-tauri",
+          "src"
+        ],
+        "depends_on": [
+          "S1"
+        ],
+        "acceptance_refs": [
+          "AC4",
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "cargo test --manifest-path src-tauri/Cargo.toml storage logging",
+          "expected_result": "data-folder fallback, atomic write, rotation/cap, UI batch ingestion and panic-hook tests pass"
+        }
+      },
+      {
+        "id": "S3",
+        "action": "Design system and shell: tokens (light/dark, WCAG AA), Chrome-like tab strip, Xcode-like unified toolbar, collapsible sidebar (Home, Ritmo, Orecchio, Accordatore, Metronomo, Progressi, Impostazioni) and inspector, resizable layout and breakpoints, full keyboard navigation and shortcut map, i18n IT (default)/EN, note naming Do-Re-Mi/C-D-E, lead-sheet chord symbols helper, Impostazioni incl. Diagnostica (log level, open folder, export). Original icons via Lucide (ISC). Every interaction calls track().",
+        "paths": [
+          "src",
+          "src-tauri"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC3",
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "npm run check && npm test",
+          "expected_result": "svelte-check clean; vitest passes for i18n, note naming, theme contrast tokens, keyboard nav and track() batching"
+        }
+      },
+      {
+        "id": "S4",
+        "action": "Audio engine: cpal output stream, rtrb command queue, sample-clock scheduler, voice mixer, `audio::synth` voices (click tick/wood/beep, kick, snare, hat, clap) and `audio::samples` loader with kit manifest requiring CC0 licence entries (D-09); output/input device enumeration, selection and hot-plug errors as events; audio events reported to logging via the lock-free queue. CC0 samples are bundled only if a verified CC0 source is found and logged in docs/SOURCES.md; otherwise the synthesized kit ships and this is listed as a deviation.",
+        "paths": [
+          "src-tauri",
+          "docs"
+        ],
+        "depends_on": [
+          "S2"
+        ],
+        "acceptance_refs": [
+          "AC2",
+          "AC3",
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "cargo test --manifest-path src-tauri/Cargo.toml audio",
+          "expected_result": "offline render tests: scheduled onsets land on exact sample offsets; no allocation in callback (alloc counter); kit manifest rejects non-CC0 entries"
+        }
+      },
+      {
+        "id": "S5",
+        "action": "Sequencer + Metronomo UI per SPEC §3.4: 30–300 BPM, tap tempo, simple/compound/irregular meters with editable grouping, per-beat accent/normal/mute, 8th/16th/triplet subdivisions, swing 50–75 %, click sounds and funk/backbeat/half-time/shuffle drum loops, 2&4-only, periodic/random muted bars, tempo trainer, volume, visual pulse (reduced motion), presets in presets.json.",
+        "paths": [
+          "src-tauri",
+          "src"
+        ],
+        "depends_on": [
+          "S3",
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC2",
+          "AC3",
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "cargo test --manifest-path src-tauri/Cargo.toml sequencer",
+          "expected_result": "sequencer::drift max deviation < 5 ms over 10 min at 120 BPM (offline render) plus pattern tests for meters, swing, mutes and trainer"
+        }
+      },
+      {
+        "id": "S6",
+        "action": "Input + tuner: cpal input stream to analysis thread, `dsp::pitch` MPM/NSDF with YIN CMNDF check for 30–60 Hz (D-11), Accordatore UI per SPEC §3.3 (chromatic and per-string, all guitar/bass tunings, A4 430–450, needle, cents, reference tones), missing-device / denied-permission / no-signal banners with actions (macOS AVFoundation status check).",
+        "paths": [
+          "src-tauri",
+          "src"
+        ],
+        "depends_on": [
+          "S3",
+          "S4"
+        ],
+        "acceptance_refs": [
+          "AC1",
+          "AC3",
+          "AC5"
+        ],
+        "verification": {
+          "kind": "command",
+          "instruction": "cargo test --manifest-path src-tauri/Cargo.toml dsp::pitch",
+          "expected_result": "|error| <= 1 cent on sines and harmonic tones 30 Hz–1 kHz in 1/3-semitone steps with -30 dB noise"
+        }
+      },
+      {
+        "id": "S7",
+        "action": "Live check and documentation: run the app offline on the dev OS (Linux), exercise tuner and metronome including error paths, measure live drift under UI load, inspect the activity log; write build/run instructions in README.md and the list of deviations from the spec; write report.<step>.r1.json files.",
+        "paths": [
+          "README.md",
+          "docs",
+          "WORKFLOW_HANDOFFS/p2-shell-audio-tools"
+        ],
+        "depends_on": [
+          "S5",
+          "S6"
+        ],
+        "acceptance_refs": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "verification": {
+          "kind": "observation",
+          "instruction": "npm run tauri dev with network disabled; use tuner and metronome; unplug/deny devices; read logs/activity-<date>.jsonl",
+          "expected_result": "both tools work offline; actionable messages on errors; log covers navigation, controls, settings and device events"
+        }
+      }
+    ]
+  },
+  "next_action": "Owner approves plan.r1 → create plan.r1.approved.json → Executor runs S1…S7."
+}

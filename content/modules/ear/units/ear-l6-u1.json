@@ -1,0 +1,294 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l6-u1",
+  "module": "ear",
+  "level": "ear-l6",
+  "title": {
+    "it": "Vamp, I-IV e ii-V-I",
+    "en": "Vamps, I-IV and ii-V-I"
+  },
+  "description": {
+    "it": "Seguire il basso accordo per accordo.",
+    "en": "Follow the bass chord by chord."
+  },
+  "prerequisites": [
+    "ear-l5-u2"
+  ],
+  "skills": [
+    "progression:vamp",
+    "progression:I-IV",
+    "progression:ii-V-I"
+  ],
+  "lessons": [
+    {
+      "id": "ear-l6-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Uno o due accordi",
+        "en": "One or two chords"
+      },
+      "goal": {
+        "it": "Riconoscere vamp di un accordo e di due.",
+        "en": "Recognise one- and two-chord vamps."
+      },
+      "minutes": 4,
+      "sources": [
+        "S19",
+        "S49"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Il vamp",
+            "en": "The vamp"
+          },
+          "body": {
+            "it": "Un vamp ripete uno o due accordi all'infinito. Tutto il movimento sta nel groove, non nell'armonia.",
+            "en": "A vamp repeats one or two chords forever. All the motion is in the groove, not the harmony."
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "vamp-i7-IV7"
+              ],
+              "keys": [
+                "E",
+                "A",
+                "D",
+                "G"
+              ]
+            }
+          }
+        },
+        {
+          "id": "vamps",
+          "type": "progression_identify",
+          "prompt": {
+            "it": "Quale vamp?",
+            "en": "Which vamp?"
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "vamp-i7",
+                "vamp-I7",
+                "vamp-i7-IV7",
+                "vamp-I7-IV7"
+              ],
+              "answer": "choice",
+              "keys": [
+                "E",
+                "A",
+                "D",
+                "G"
+              ]
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "ear.dominant_pull",
+            "general.try_slow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l6-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "I-IV e blues",
+        "en": "I-IV and blues"
+      },
+      "goal": {
+        "it": "Il movimento I-IV del soul e il blues a tre accordi.",
+        "en": "Soul's I-IV move and three-chord blues."
+      },
+      "minutes": 4,
+      "sources": [
+        "S49",
+        "S19"
+      ],
+      "prerequisites": [
+        "ear-l6-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "i-iv",
+          "type": "progression_identify",
+          "prompt": {
+            "it": "Quale giro?",
+            "en": "Which progression?"
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "soul-I-IV",
+                "blues-I-IV-V",
+                "vamp-Imaj7-IVmaj7",
+                "vamp-i7-bVII"
+              ],
+              "answer": "choice",
+              "keys": [
+                "C",
+                "F",
+                "G",
+                "D",
+                "Bb",
+                "Eb",
+                "A",
+                "E"
+              ]
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "ear.dominant_pull",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "dict",
+          "type": "progression_dictation",
+          "prompt": {
+            "it": "Scrivi i gradi (numeri romani).",
+            "en": "Write the degrees (Roman numerals)."
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "soul-I-IV",
+                "vamp-i7-IV7",
+                "vamp-i7-bVII"
+              ],
+              "answer": "numerals",
+              "keys": [
+                "C",
+                "F",
+                "G",
+                "D",
+                "Bb",
+                "Eb",
+                "A",
+                "E"
+              ]
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "ear.dominant_pull",
+            "general.try_slow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l6-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "ii-V-I",
+        "en": "ii-V-I"
+      },
+      "goal": {
+        "it": "Maggiore e minore, con i nomi degli accordi.",
+        "en": "Major and minor, with chord names."
+      },
+      "minutes": 4,
+      "sources": [
+        "S43",
+        "S42"
+      ],
+      "prerequisites": [
+        "ear-l6-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "iivi",
+          "type": "progression_identify",
+          "prompt": {
+            "it": "ii-V-I maggiore, minore o vamp ii-V?",
+            "en": "Major ii-V-I, minor, or a ii-V vamp?"
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "ii-V-I",
+                "ii-V-i-minor",
+                "vamp-ii7-V7"
+              ],
+              "answer": "choice",
+              "keys": [
+                "F",
+                "Bb",
+                "Eb",
+                "C"
+              ]
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "ear.dominant_pull",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "dict",
+          "type": "progression_dictation",
+          "prompt": {
+            "it": "Scrivi gli accordi (es. Gm7 C7 Fmaj7).",
+            "en": "Write the chords (e.g. Gm7 C7 Fmaj7)."
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "ii-V-I",
+                "ii-V-i-minor"
+              ],
+              "answer": "symbols",
+              "keys": [
+                "F",
+                "Bb",
+                "Eb"
+              ]
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "ear.dominant_pull",
+            "general.try_slow",
+            "ear.spelling"
+          ]
+        }
+      ]
+    }
+  ]
+}

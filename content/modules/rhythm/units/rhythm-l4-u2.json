@@ -1,0 +1,314 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm-l4-u2",
+  "module": "rhythm",
+  "level": "rhythm-l4",
+  "title": {
+    "it": "Laid-back, on top, pushed",
+    "en": "Laid-back, on top, pushed"
+  },
+  "description": {
+    "it": "Dove si siede il backbeat rispetto alla griglia.",
+    "en": "Where the backbeat sits against the grid."
+  },
+  "prerequisites": [
+    "rhythm-l4-u1"
+  ],
+  "skills": [
+    "feel:laidback",
+    "feel:ontop",
+    "feel:pushed",
+    "feel:swing16"
+  ],
+  "lessons": [
+    {
+      "id": "rhythm-l4-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Dietro, sopra, davanti",
+        "en": "Behind, on top, ahead"
+      },
+      "goal": {
+        "it": "Riconoscere tre posizioni del backbeat.",
+        "en": "Recognise three backbeat placements."
+      },
+      "minutes": 4,
+      "sources": [
+        "S20",
+        "S21",
+        "S22"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Il pocket",
+            "en": "The pocket"
+          },
+          "body": {
+            "it": "Stesso tempo, sensazione diversa: un rullante qualche millisecondo dietro rilassa il groove, davanti lo spinge.",
+            "en": "Same tempo, different feel: a snare a few milliseconds behind relaxes the groove, ahead pushes it."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "backbeat-basic",
+              "bpm": 92,
+              "feel": "laidback"
+            }
+          }
+        },
+        {
+          "id": "identify",
+          "type": "identify_feel",
+          "prompt": {
+            "it": "Laid-back, on top o pushed?",
+            "en": "Laid-back, on top or pushed?"
+          },
+          "generator": {
+            "ref": "rhythm.identify_feel",
+            "params": {
+              "options": [
+                "laidback",
+                "ontop",
+                "pushed"
+              ],
+              "grooves": [
+                "backbeat-basic"
+              ],
+              "exaggeration": 3
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.feel_laidback_pushed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l4-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Sedicesimi swing",
+        "en": "Swung sixteenths"
+      },
+      "goal": {
+        "it": "Il feel R&B sui sedicesimi.",
+        "en": "The R&B feel on sixteenths."
+      },
+      "minutes": 4,
+      "sources": [
+        "S11",
+        "S02"
+      ],
+      "prerequisites": [
+        "rhythm-l4-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "identify",
+          "type": "identify_feel",
+          "prompt": {
+            "it": "Sedicesimi dritti o swing?",
+            "en": "Straight or swung sixteenths?"
+          },
+          "generator": {
+            "ref": "rhythm.identify_feel",
+            "params": {
+              "options": [
+                "straight",
+                "swing"
+              ],
+              "grooves": [
+                "rnb-swing16"
+              ],
+              "exaggeration": 2,
+              "bpmMin": 72,
+              "bpmMax": 88
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.feel_swing_straight"
+          ]
+        },
+        {
+          "id": "repeat",
+          "type": "listen_and_repeat",
+          "prompt": {
+            "it": "Ascolta e ripeti con lo stesso swing.",
+            "en": "Listen and repeat with the same swing."
+          },
+          "generator": {
+            "ref": "rhythm.listen_repeat",
+            "params": {
+              "pool": [
+                "ssss",
+                "e-ss",
+                "s-e-s",
+                "q"
+              ],
+              "bars": 1,
+              "bpmMin": 72,
+              "bpmMax": 84,
+              "backing": "rnb-swing16",
+              "feel": "swing16"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l4-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: feel",
+        "en": "Checkpoint: feel"
+      },
+      "goal": {
+        "it": "Tenere il tempo e riconoscere ogni feel.",
+        "en": "Hold time and recognise every feel."
+      },
+      "minutes": 5,
+      "checkpoint": true,
+      "sources": [
+        "S11",
+        "S12",
+        "S20"
+      ],
+      "prerequisites": [
+        "rhythm-l4-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "hold",
+          "type": "hold_time",
+          "prompt": {
+            "it": "Il groove sparisce per due battute. Tieni i quarti.",
+            "en": "The groove drops out for two bars. Keep the quarters."
+          },
+          "generator": {
+            "ref": "rhythm.hold_time",
+            "params": {
+              "groove": "funk-a",
+              "tapTarget": "quarters",
+              "playBars": 2,
+              "muteBars": 2,
+              "cycles": 3,
+              "bpm": 92
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "identify",
+          "type": "identify_feel",
+          "prompt": {
+            "it": "Che feel è?",
+            "en": "Which feel is it?"
+          },
+          "generator": {
+            "ref": "rhythm.identify_feel",
+            "params": {
+              "options": [
+                "straight",
+                "swing",
+                "shuffle",
+                "laidback",
+                "ontop",
+                "pushed"
+              ],
+              "grooves": [
+                "backbeat-basic",
+                "shuffle-a",
+                "funk-sparse"
+              ],
+              "exaggeration": 2
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "rhythm.feel_swing_straight",
+            "rhythm.feel_shuffle",
+            "rhythm.feel_laidback_pushed"
+          ]
+        },
+        {
+          "id": "read",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Shuffle da leggere.",
+            "en": "Shuffle to read."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "t-shuf",
+                "t-q",
+                "t-let",
+                "t-full"
+              ],
+              "bars": 2,
+              "bpmMin": 100,
+              "bpmMax": 116,
+              "backing": "shuffle-b",
+              "feel": "shuffle"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.triplet_vs_sixteenth"
+          ]
+        }
+      ]
+    }
+  ]
+}

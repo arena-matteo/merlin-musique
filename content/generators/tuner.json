@@ -1,0 +1,64 @@
+{
+  "$schema": "../schema/generators.schema.json",
+  "schemaVersion": "1.0.0",
+  "namespace": "tuner",
+  "description": "Instrument tunings (strings low to high, scientific pitch notation, A4 = reference) and pitch-discrimination exercises.",
+  "sources": ["S52", "S53", "S54", "S55", "S56", "S57"],
+  "generators": [
+    {
+      "id": "tune",
+      "description": "Guides the user string by string with the microphone; a string passes when within maxCents for holdSeconds. Reference tone available per string.",
+      "constraints": [],
+      "params": {
+        "tuning": { "type": "string", "dataRef": "tuner:tunings" },
+        "a4": { "type": "integer", "min": 430, "max": 450, "default": 440 },
+        "autoAdvance": { "type": "boolean", "default": true }
+      }
+    },
+    {
+      "id": "identify_string",
+      "description": "Plays a reference tone of one string of the tuning (bass or guitar timbre); the user picks which string it is.",
+      "constraints": [],
+      "params": {
+        "tuning": { "type": "string", "dataRef": "tuner:tunings" },
+        "timbre": { "type": "string", "enum": ["sine", "bass", "guitar"], "default": "guitar" }
+      }
+    },
+    {
+      "id": "sharp_or_flat",
+      "description": "Plays a reference note then the same note detuned by +-cents; the user says sharp or flat. Cents shrink adaptively between centsMax and centsMin (2-down/1-up staircase).",
+      "constraints": [],
+      "params": {
+        "centsMin": { "type": "integer", "min": 2, "max": 50, "default": 10 },
+        "centsMax": { "type": "integer", "min": 2, "max": 50, "default": 40 },
+        "timbre": { "type": "string", "enum": ["sine", "bass", "ep", "guitar"], "default": "ep" },
+        "register": { "type": "string", "enum": ["bass", "mid"], "default": "mid" }
+      }
+    },
+    {
+      "id": "match_reference",
+      "description": "Plays a reference tone; the user plays the same pitch on the instrument (mic) and holds it within maxCents.",
+      "constraints": [],
+      "params": {
+        "tuning": { "type": "string", "dataRef": "tuner:tunings" },
+        "a4": { "type": "integer", "min": 430, "max": 450, "default": 440 }
+      }
+    }
+  ],
+  "data": {
+    "tunings": {
+      "gtr-standard":  { "instrument": "guitar", "strings": ["E2", "A2", "D3", "G3", "B3", "E4"], "label": { "it": "Standard", "en": "Standard" } },
+      "gtr-eb":        { "instrument": "guitar", "strings": ["Eb2", "Ab2", "Db3", "Gb3", "Bb3", "Eb4"], "label": { "it": "Mib Standard", "en": "Eb Standard" } },
+      "gtr-d":         { "instrument": "guitar", "strings": ["D2", "G2", "C3", "F3", "A3", "D4"], "label": { "it": "Re Standard", "en": "D Standard" } },
+      "gtr-drop-d":    { "instrument": "guitar", "strings": ["D2", "A2", "D3", "G3", "B3", "E4"], "label": { "it": "Drop D", "en": "Drop D" } },
+      "gtr-drop-c":    { "instrument": "guitar", "strings": ["C2", "G2", "C3", "F3", "A3", "D4"], "label": { "it": "Drop C", "en": "Drop C" } },
+      "gtr-open-g":    { "instrument": "guitar", "strings": ["D2", "G2", "D3", "G3", "B3", "D4"], "label": { "it": "Open G", "en": "Open G" } },
+      "gtr-open-d":    { "instrument": "guitar", "strings": ["D2", "A2", "D3", "F#3", "A3", "D4"], "label": { "it": "Open D", "en": "Open D" } },
+      "gtr-dadgad":    { "instrument": "guitar", "strings": ["D2", "A2", "D3", "G3", "A3", "D4"], "label": { "it": "DADGAD", "en": "DADGAD" } },
+      "bass4-standard":{ "instrument": "bass", "strings": ["E1", "A1", "D2", "G2"], "label": { "it": "4 corde Standard", "en": "4-string Standard" } },
+      "bass4-drop-d":  { "instrument": "bass", "strings": ["D1", "A1", "D2", "G2"], "label": { "it": "4 corde Drop D", "en": "4-string Drop D" } },
+      "bass4-eb":      { "instrument": "bass", "strings": ["Eb1", "Ab1", "Db2", "Gb2"], "label": { "it": "4 corde Mib Standard", "en": "4-string Eb Standard" } },
+      "bass5-standard":{ "instrument": "bass", "strings": ["B0", "E1", "A1", "D2", "G2"], "label": { "it": "5 corde Standard (Si basso)", "en": "5-string Standard (low B)" } }
+    }
+  }
+}

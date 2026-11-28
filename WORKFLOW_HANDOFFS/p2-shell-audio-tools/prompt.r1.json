@@ -1,0 +1,131 @@
+{
+  "schema_version": "1.0",
+  "task_id": "p2-shell-audio-tools",
+  "handoff_id": "p2-shell-audio-tools.prompt.r1",
+  "revision": 1,
+  "created_at": "2026-11-28T16:45:52Z",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/brief.r1.json",
+    "handoff_id": "p2-shell-audio-tools.brief.r1",
+    "revision": 1
+  },
+  "intent": {
+    "objective": "Implement the app shell, design system, Rust audio engine, metronome/groove machine and tuner.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "index.html",
+      "vite.config.ts",
+      "tsconfig.json",
+      "svelte.config.js",
+      "package.json",
+      "package-lock.json",
+      ".github/workflows",
+      "docs",
+      "README.md",
+      "WORKFLOW_HANDOFFS/p2-shell-audio-tools"
+    ],
+    "exclusions": [
+      "Code signing and notarization"
+    ],
+    "constraints": [
+      "Requires approved Phase 1 (p1-knowledge-base) before planning",
+      "No telemetry, accounts or network at runtime",
+      "No proprietary assets, icons or logos",
+      "Original content only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Implement the app shell, design system, Rust audio engine, metronome/groove machine and tuner.",
+        "source_ref": "A1",
+        "locator": "Objective"
+      },
+      {
+        "id": "F2",
+        "statement": "Audio I/O and timing live in Rust; the webview never uses getUserMedia.",
+        "source_ref": "A3",
+        "locator": "§3-4"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/REQUEST.md",
+      "purpose": "Verbatim request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/SPEC.md",
+      "purpose": "Approved specification (after Phase 1 approval)"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ARCHITECTURE.md",
+      "purpose": "Architecture"
+    },
+    {
+      "id": "A4",
+      "path": "docs/STYLE_GUIDE.md",
+      "purpose": "Musical constraints"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Tuner accuracy within +-1 cent on synthetic tones 30 Hz-1 kHz.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml dsp::pitch",
+        "expected_result": "all pitch tests pass"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Metronome drift < 5 ms over 10 minutes at 120 BPM with UI under load.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml sequencer::drift",
+        "expected_result": "max deviation < 5 ms"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "App starts and both tools work offline on the development OS.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "npm run tauri dev with network disabled; use tuner and metronome",
+        "expected_result": "Both tools functional; missing device / denied mic show actionable messages"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Settings persist in the portable data folder with OS fallback.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml storage",
+        "expected_result": "data-folder resolution tests pass"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "implementation_prompt": "Execute WORKFLOW_HANDOFFS/p2-shell-audio-tools/REQUEST.md verbatim. Follow docs/SPEC.md §2-3.6, docs/ARCHITECTURE.md §3-6, STYLE_GUIDE §4. All audio in Rust (cpal); pitch MPM+YIN; PPQ 48 sequencer rendered from sample clock. List deviations from spec.",
+    "done_when": "Every acceptance criterion PASS with evidence; deviations from the spec listed."
+  },
+  "next_action": "Planner drafts plan.r1.json; wait for human approval before Executor."
+}

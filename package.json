@@ -1,0 +1,16 @@
+{
+  "name": "merlin-musique",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Merlin Musique: groove-based desktop music education app (Tauri 2 + Rust + Svelte).",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "validate:content": "node tools/validate-content.mjs",
+    "validate:handoffs": "python3 tools/validate_handoffs.py"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1"
+  }
+}

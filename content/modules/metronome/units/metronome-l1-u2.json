@@ -1,0 +1,212 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "metronome-l1-u2",
+  "module": "metronome",
+  "level": "metronome-l1",
+  "title": {
+    "it": "Battute mute",
+    "en": "Muted bars"
+  },
+  "description": {
+    "it": "Il groove si spegne, il tempo no.",
+    "en": "The groove goes quiet, the time doesn't."
+  },
+  "prerequisites": [
+    "metronome-l1-u1"
+  ],
+  "skills": [
+    "metro:muted-bars"
+  ],
+  "lessons": [
+    {
+      "id": "metronome-l1-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Una battuta di silenzio",
+        "en": "One bar of silence"
+      },
+      "goal": {
+        "it": "Tenere il tempo per una battuta muta.",
+        "en": "Hold time through one silent bar."
+      },
+      "minutes": 3,
+      "sources": [
+        "S28",
+        "S20"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "periodic",
+          "type": "muted_bars",
+          "prompt": {
+            "it": "Tre battute suonano, una tace. Continua a battere.",
+            "en": "Three bars play, one goes silent. Keep tapping."
+          },
+          "generator": {
+            "ref": "metronome.muted_bars",
+            "params": {
+              "mode": "periodic",
+              "playBars": 3,
+              "muteBars": 1,
+              "bars": 12,
+              "bpm": 88,
+              "sound": "backbeat-basic"
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metronome-l1-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Silenzi più lunghi",
+        "en": "Longer silences"
+      },
+      "goal": {
+        "it": "Due battute di silenzio su due.",
+        "en": "Two silent bars out of four."
+      },
+      "minutes": 3,
+      "sources": [
+        "S28"
+      ],
+      "prerequisites": [
+        "metronome-l1-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "periodic",
+          "type": "muted_bars",
+          "prompt": {
+            "it": "Due suonano, due tacciono.",
+            "en": "Two play, two are silent."
+          },
+          "generator": {
+            "ref": "metronome.muted_bars",
+            "params": {
+              "mode": "periodic",
+              "playBars": 2,
+              "muteBars": 2,
+              "bars": 16,
+              "bpm": 92,
+              "sound": "funk-a"
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metronome-l1-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: silenzi a sorpresa",
+        "en": "Checkpoint: surprise silences"
+      },
+      "goal": {
+        "it": "Battute mute casuali.",
+        "en": "Random muted bars."
+      },
+      "minutes": 4,
+      "checkpoint": true,
+      "sources": [
+        "S28",
+        "S20"
+      ],
+      "prerequisites": [
+        "metronome-l1-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "random",
+          "type": "muted_bars",
+          "prompt": {
+            "it": "Il groove sparirà quando meno te lo aspetti.",
+            "en": "The groove will vanish when you least expect it."
+          },
+          "generator": {
+            "ref": "metronome.muted_bars",
+            "params": {
+              "mode": "random",
+              "probability": 0.35,
+              "maxConsecutive": 2,
+              "bars": 16,
+              "bpm": 96,
+              "sound": "funk-b"
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.85,
+            "maxMeanOffsetMs": 25,
+            "maxSdMs": 22
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "click24-mute",
+          "type": "muted_bars",
+          "prompt": {
+            "it": "Click sul 2 e 4, con battute mute.",
+            "en": "Click on 2 and 4, with muted bars."
+          },
+          "generator": {
+            "ref": "metronome.muted_bars",
+            "params": {
+              "mode": "periodic",
+              "playBars": 2,
+              "muteBars": 1,
+              "bars": 12,
+              "bpm": 80,
+              "sound": "click-24"
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.85,
+            "maxMeanOffsetMs": 25,
+            "maxSdMs": 22
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "metro.lost_backbeat"
+          ]
+        }
+      ]
+    }
+  ]
+}

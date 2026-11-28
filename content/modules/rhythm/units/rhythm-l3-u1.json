@@ -1,0 +1,294 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm-l3-u1",
+  "module": "rhythm",
+  "level": "rhythm-l3",
+  "title": {
+    "it": "Anticipi, legature e figure puntate",
+    "en": "Anticipations, ties and dotted figures"
+  },
+  "description": {
+    "it": "Arrivare un sedicesimo prima, e la cellula 3+3+2.",
+    "en": "Arriving a sixteenth early, and the 3+3+2 cell."
+  },
+  "prerequisites": [
+    "rhythm-l2-u2"
+  ],
+  "skills": [
+    "rhythm-cell:a-only",
+    "rhythm-cell:de-s",
+    "rhythm-cell:s-de",
+    "rhythm-skill:tie"
+  ],
+  "lessons": [
+    {
+      "id": "rhythm-l3-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "L'anticipo",
+        "en": "The anticipation"
+      },
+      "goal": {
+        "it": "Suonare sulla 'a' e legare nel beat dopo.",
+        "en": "Play on the 'a' and tie into the next beat."
+      },
+      "minutes": 4,
+      "sources": [
+        "S03",
+        "S27",
+        "S10"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Arrivare prima",
+            "en": "Arriving early"
+          },
+          "body": {
+            "it": "Un anticipo è una nota che arriva un sedicesimo prima del beat e ci resta legata sopra. Il beat dopo non si riattacca.",
+            "en": "An anticipation arrives a sixteenth before the beat and is tied over it. Don't re-attack the next beat."
+          },
+          "generator": {
+            "ref": "bass.line",
+            "params": {
+              "templates": [
+                "anticipate"
+              ],
+              "scale": "dorian",
+              "keys": [
+                "E",
+                "A"
+              ],
+              "groove": "funk-sparse"
+            }
+          }
+        },
+        {
+          "id": "tap-anticipation",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti. Sulla legatura: fermo.",
+            "en": "Read and tap. On the tie: hold still."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "a-only",
+                "e-ss"
+              ],
+              "focus": [
+                "a-only"
+              ],
+              "bars": 2,
+              "bpmMin": 76,
+              "bpmMax": 88,
+              "backing": "backbeat-basic",
+              "tieAnticipations": true
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.tie_attacked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l3-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Figure puntate",
+        "en": "Dotted figures"
+      },
+      "goal": {
+        "it": "Croma puntata + semicroma, e il contrario.",
+        "en": "Dotted eighth + sixteenth, and the reverse."
+      },
+      "minutes": 4,
+      "sources": [
+        "S26",
+        "S01"
+      ],
+      "prerequisites": [
+        "rhythm-l3-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "tap",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti.",
+            "en": "Read and tap."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "de-s",
+                "s-de"
+              ],
+              "focus": [
+                "de-s",
+                "s-de"
+              ],
+              "bars": 2,
+              "bpmMin": 76,
+              "bpmMax": 88,
+              "backing": "funk-sparse"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.sixteenth_confused"
+          ]
+        },
+        {
+          "id": "repeat",
+          "type": "listen_and_repeat",
+          "prompt": {
+            "it": "Ascolta e ripeti.",
+            "en": "Listen and repeat."
+          },
+          "generator": {
+            "ref": "rhythm.listen_repeat",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "de-s",
+                "s-de"
+              ],
+              "bars": 1,
+              "bpmMin": 80,
+              "bpmMax": 90,
+              "backing": "funk-sparse"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l3-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "La cellula 3+3+2",
+        "en": "The 3+3+2 cell"
+      },
+      "goal": {
+        "it": "Sentire 3+3+2 sopra due beat.",
+        "en": "Feel 3+3+2 across two beats."
+      },
+      "minutes": 3,
+      "sources": [
+        "S16",
+        "S03"
+      ],
+      "prerequisites": [
+        "rhythm-l3-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "3+3+2",
+            "en": "3+3+2"
+          },
+          "body": {
+            "it": "Otto sedicesimi divisi 3+3+2: croma puntata, croma puntata, croma. È ovunque nell'R&B e nel pop.",
+            "en": "Eight sixteenths split 3+3+2: dotted eighth, dotted eighth, eighth. It's all over R&B and pop."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "backbeat-push",
+              "bpm": 96
+            }
+          }
+        },
+        {
+          "id": "tap",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti.",
+            "en": "Read and tap."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "de-s",
+                "e-off"
+              ],
+              "focus": [
+                "de-s",
+                "e-off"
+              ],
+              "bars": 2,
+              "bpmMin": 84,
+              "bpmMax": 96,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    }
+  ]
+}

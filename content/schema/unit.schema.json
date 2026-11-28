@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://merlinmusique.app/schema/unit.schema.json",
+  "title": "Unit with lessons and exercises",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "module", "level", "title", "description", "prerequisites", "skills", "lessons"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "module": { "enum": ["rhythm", "ear", "metronome", "tuner"] },
+    "level": { "$ref": "common.schema.json#/$defs/id" },
+    "title": { "$ref": "common.schema.json#/$defs/localized" },
+    "description": { "$ref": "common.schema.json#/$defs/localized" },
+    "prerequisites": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/id" }, "description": "Unit IDs that must be completed first." },
+    "skills": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9-]+(:[a-zA-Z0-9#+_-]+)+$" }, "description": "Review-item keys trained by this unit (spaced repetition)." },
+    "reviewRequired": { "type": "boolean", "description": "Content flagged for expert review before release." },
+    "lessons": { "type": "array", "minItems": 1, "items": { "$ref": "lesson.schema.json" } }
+  }
+}

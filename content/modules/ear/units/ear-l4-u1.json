@@ -1,0 +1,233 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l4-u1",
+  "module": "ear",
+  "level": "ear-l4",
+  "title": {
+    "it": "Triadi, sus e rivolti",
+    "en": "Triads, sus and inversions"
+  },
+  "description": {
+    "it": "Qualità delle triadi e la nota al basso.",
+    "en": "Triad quality and the bass note."
+  },
+  "prerequisites": [
+    "ear-l3-u2"
+  ],
+  "skills": [
+    "chord:maj",
+    "chord:min",
+    "chord:sus2",
+    "chord:sus4",
+    "chord:inversion"
+  ],
+  "lessons": [
+    {
+      "id": "ear-l4-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Maggiore o minore",
+        "en": "Major or minor"
+      },
+      "goal": {
+        "it": "La qualità di una triade dentro un groove.",
+        "en": "Triad quality inside a groove."
+      },
+      "minutes": 3,
+      "sources": [
+        "S37",
+        "S41"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "maj-min",
+          "type": "chord_quality_identify",
+          "prompt": {
+            "it": "Maggiore o minore?",
+            "en": "Major or minor?"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "maj",
+                "min"
+              ],
+              "answer": "quality",
+              "instrument": "ep"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow",
+            "ear.third_quality"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l4-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Accordi sospesi",
+        "en": "Suspended chords"
+      },
+      "goal": {
+        "it": "Riconoscere sus2 e sus4.",
+        "en": "Recognise sus2 and sus4."
+      },
+      "minutes": 4,
+      "sources": [
+        "S39"
+      ],
+      "prerequisites": [
+        "ear-l4-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Senza terza",
+            "en": "No third"
+          },
+          "body": {
+            "it": "Sus2 e sus4 sostituiscono la terza con la seconda o la quarta. Né maggiori né minori: sospesi.",
+            "en": "Sus2 and sus4 replace the third with the second or fourth. Neither major nor minor: suspended."
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "sus4",
+                "maj"
+              ],
+              "instrument": "guitar",
+              "playback": "arpeggio"
+            }
+          }
+        },
+        {
+          "id": "sus",
+          "type": "chord_quality_identify",
+          "prompt": {
+            "it": "Che accordo è?",
+            "en": "Which chord is it?"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "maj",
+                "min",
+                "sus2",
+                "sus4"
+              ],
+              "answer": "quality",
+              "instrument": "mixed"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow",
+            "ear.sus"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l4-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Rivolti",
+        "en": "Inversions"
+      },
+      "goal": {
+        "it": "Fondamentale, primo o secondo rivolto.",
+        "en": "Root position, first or second inversion."
+      },
+      "minutes": 4,
+      "sources": [
+        "S41",
+        "S40"
+      ],
+      "prerequisites": [
+        "ear-l4-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Chi sta sotto",
+            "en": "Who's at the bottom"
+          },
+          "body": {
+            "it": "Stesso accordo, nota diversa al basso. In lead-sheet un rivolto si scrive con la barra: C/E, C/G.",
+            "en": "Same chord, different bass note. On a lead sheet an inversion is a slash: C/E, C/G."
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "maj"
+              ],
+              "inversions": [
+                0,
+                1,
+                2
+              ],
+              "instrument": "ep",
+              "playback": "arpeggio",
+              "context": "dry"
+            }
+          }
+        },
+        {
+          "id": "inv",
+          "type": "chord_inversion_identify",
+          "prompt": {
+            "it": "Che rivolto è?",
+            "en": "Which inversion?"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "maj",
+                "min"
+              ],
+              "answer": "inversion",
+              "inversions": [
+                0,
+                1,
+                2
+              ],
+              "instrument": "ep",
+              "context": "dry"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow",
+            "ear.inversion"
+          ]
+        }
+      ]
+    }
+  ]
+}

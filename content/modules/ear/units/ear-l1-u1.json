@@ -1,0 +1,241 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l1-u1",
+  "module": "ear",
+  "level": "ear-l1",
+  "title": {
+    "it": "Ottava e quinta",
+    "en": "Octave and fifth"
+  },
+  "description": {
+    "it": "Le due mosse più usate dal basso funk.",
+    "en": "The funk bassist's two favourite moves."
+  },
+  "prerequisites": [],
+  "skills": [
+    "interval:P8",
+    "interval:P5"
+  ],
+  "lessons": [
+    {
+      "id": "ear-l1-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "L'ottava",
+        "en": "The octave"
+      },
+      "goal": {
+        "it": "Sentire la stessa nota, più in alto.",
+        "en": "Hear the same note, higher up."
+      },
+      "minutes": 3,
+      "sources": [
+        "S30",
+        "S17"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Fondamentale e ottava",
+            "en": "Root and octave"
+          },
+          "body": {
+            "it": "L'ottava è la stessa nota dodici semitoni sopra. Il basso funk ci salta di continuo: radice giù, ottava su.",
+            "en": "The octave is the same note twelve semitones up. Funk bass jumps there all the time: root down, octave up."
+          },
+          "generator": {
+            "ref": "bass.line",
+            "params": {
+              "templates": [
+                "root-octave"
+              ],
+              "scale": "dorian",
+              "keys": [
+                "E",
+                "A",
+                "D",
+                "G"
+              ],
+              "progression": "vamp-i7"
+            }
+          }
+        },
+        {
+          "id": "p8-p5-harm",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Ottava o quinta? (armonico, sopra il basso)",
+            "en": "Octave or fifth? (harmonic, over the bass)"
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "P8",
+                "P5"
+              ],
+              "modes": [
+                "harmonic"
+              ],
+              "context": "drone",
+              "instrument": "bass"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l1-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "La quinta",
+        "en": "The fifth"
+      },
+      "goal": {
+        "it": "Riconoscere quinta e ottava melodiche dentro un groove.",
+        "en": "Recognise melodic fifths and octaves inside a groove."
+      },
+      "minutes": 3,
+      "sources": [
+        "S30",
+        "S17"
+      ],
+      "prerequisites": [
+        "ear-l1-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "p8-p5-mel",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Ottava o quinta? Ascolta il riff.",
+            "en": "Octave or fifth? Listen to the riff."
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "P8",
+                "P5"
+              ],
+              "modes": [
+                "asc",
+                "desc"
+              ],
+              "context": "groove",
+              "instrument": "bass"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l1-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Più largo o più stretto?",
+        "en": "Wider or narrower?"
+      },
+      "goal": {
+        "it": "Confrontare due intervalli sullo stesso basso.",
+        "en": "Compare two intervals over the same bass."
+      },
+      "minutes": 4,
+      "sources": [
+        "S30"
+      ],
+      "prerequisites": [
+        "ear-l1-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "compare",
+          "type": "interval_compare",
+          "prompt": {
+            "it": "Il secondo intervallo è più largo, più stretto o uguale?",
+            "en": "Is the second interval wider, narrower or the same?"
+          },
+          "generator": {
+            "ref": "pitch.interval_compare",
+            "params": {
+              "set": [
+                "P1",
+                "P5",
+                "P8"
+              ],
+              "modes": [
+                "asc"
+              ],
+              "context": "drone"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "mix",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Che intervallo è?",
+            "en": "Which interval is it?"
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "P1",
+                "P5",
+                "P8"
+              ],
+              "modes": [
+                "asc",
+                "desc",
+                "harmonic"
+              ],
+              "context": "groove",
+              "instrument": "bass"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow"
+          ]
+        }
+      ]
+    }
+  ]
+}

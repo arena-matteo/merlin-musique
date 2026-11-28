@@ -1,0 +1,286 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm-l1-u1",
+  "module": "rhythm",
+  "level": "rhythm-l1",
+  "title": {
+    "it": "Il pulse e il 2 e 4",
+    "en": "The pulse and the 2 and 4"
+  },
+  "description": {
+    "it": "Sentire il beat, trovare il backbeat, riconoscere l'uno.",
+    "en": "Feel the beat, find the backbeat, recognise the one."
+  },
+  "prerequisites": [],
+  "skills": [
+    "rhythm-cell:q",
+    "rhythm-skill:backbeat",
+    "rhythm-skill:the-one"
+  ],
+  "lessons": [
+    {
+      "id": "rhythm-l1-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Il pulse",
+        "en": "The pulse"
+      },
+      "goal": {
+        "it": "Battere le semiminime dentro un groove.",
+        "en": "Tap quarter notes inside a groove."
+      },
+      "minutes": 3,
+      "sources": [
+        "S08",
+        "S28"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Cos'è il pulse",
+            "en": "What the pulse is"
+          },
+          "body": {
+            "it": "Il pulse è il battito regolare sotto il groove. Cassa e hi-hat te lo indicano: tu batti insieme a loro.",
+            "en": "The pulse is the steady beat under the groove. Kick and hi-hat point at it: you tap along."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "backbeat-basic",
+              "bpm": 88
+            }
+          }
+        },
+        {
+          "id": "tap-quarters",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Batti ogni semiminima con la barra spaziatrice.",
+            "en": "Tap every quarter note with the spacebar."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q"
+              ],
+              "focus": [
+                "q"
+              ],
+              "bars": 2,
+              "bpmMin": 76,
+              "bpmMax": 88,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l1-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Il backbeat",
+        "en": "The backbeat"
+      },
+      "goal": {
+        "it": "Riconoscere e battere il 2 e il 4.",
+        "en": "Recognise and tap beats 2 and 4."
+      },
+      "minutes": 4,
+      "sources": [
+        "S09",
+        "S02"
+      ],
+      "prerequisites": [
+        "rhythm-l1-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Il rullante sul 2 e 4",
+            "en": "Snare on 2 and 4"
+          },
+          "body": {
+            "it": "Nel funk, nel soul e nel pop il rullante cade sul 2 e sul 4. Si chiama backbeat ed è il punto d'appoggio di tutto.",
+            "en": "In funk, soul and pop the snare lands on 2 and 4. That's the backbeat, and everything leans on it."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "backbeat-basic",
+              "bpm": 92
+            }
+          }
+        },
+        {
+          "id": "which-beats",
+          "type": "multiple_choice",
+          "prompt": {
+            "it": "Su quali beat cade il backbeat in 4/4?",
+            "en": "Which beats carry the backbeat in 4/4?"
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": {
+                "it": "1 e 3",
+                "en": "1 and 3"
+              },
+              "correct": false
+            },
+            {
+              "id": "b",
+              "label": {
+                "it": "2 e 4",
+                "en": "2 and 4"
+              },
+              "correct": true
+            },
+            {
+              "id": "c",
+              "label": {
+                "it": "Tutti e quattro",
+                "en": "All four"
+              },
+              "correct": false
+            }
+          ],
+          "items": 1,
+          "pass": {
+            "minAccuracy": 1
+          },
+          "feedback": [
+            "general.try_slow"
+          ],
+          "explanation": {
+            "it": "Il backbeat è sul 2 e sul 4: la cassa prende l'1 e il 3, il rullante risponde.",
+            "en": "The backbeat is on 2 and 4: the kick takes 1 and 3, the snare answers."
+          }
+        },
+        {
+          "id": "tap-backbeat",
+          "type": "hold_time",
+          "prompt": {
+            "it": "Batti solo il 2 e il 4. Il groove sparirà per una battuta: continua.",
+            "en": "Tap only 2 and 4. The groove drops out for a bar: keep going."
+          },
+          "generator": {
+            "ref": "rhythm.hold_time",
+            "params": {
+              "groove": "backbeat-basic",
+              "tapTarget": "backbeat",
+              "playBars": 3,
+              "muteBars": 1,
+              "cycles": 2,
+              "bpm": 88
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.offbeat_confused"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l1-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Trova l'uno",
+        "en": "Find the one"
+      },
+      "goal": {
+        "it": "Riconoscere l'inizio della battuta in un loop.",
+        "en": "Spot the start of the bar in a loop."
+      },
+      "minutes": 3,
+      "sources": [
+        "S14",
+        "S17"
+      ],
+      "prerequisites": [
+        "rhythm-l1-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "L'uno",
+            "en": "The one"
+          },
+          "body": {
+            "it": "L'uno è il primo beat della battuta. Nel funk è sacro: cassa e basso ci arrivano insieme.",
+            "en": "The one is the first beat of the bar. In funk it's sacred: kick and bass land on it together."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "funk-sparse",
+              "bpm": 96
+            }
+          }
+        },
+        {
+          "id": "find-one",
+          "type": "find_the_one",
+          "prompt": {
+            "it": "Il loop parte a metà battuta. Batti quando senti l'uno.",
+            "en": "The loop starts mid-bar. Tap when you hear the one."
+          },
+          "generator": {
+            "ref": "rhythm.find_the_one",
+            "params": {
+              "grooves": [
+                "backbeat-basic",
+                "funk-sparse"
+              ],
+              "bpmMin": 88,
+              "bpmMax": 100,
+              "withBass": true,
+              "startOffsets": "beats"
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.one_wrong",
+            "rhythm.missed_one"
+          ]
+        }
+      ]
+    }
+  ]
+}

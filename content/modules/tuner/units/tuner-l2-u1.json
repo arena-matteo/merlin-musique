@@ -1,0 +1,227 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "tuner-l2-u1",
+  "module": "tuner",
+  "level": "tuner-l2",
+  "title": {
+    "it": "Calante o crescente?",
+    "en": "Flat or sharp?"
+  },
+  "description": {
+    "it": "Allenare l'orecchio a pochi cent di differenza.",
+    "en": "Train the ear on a few cents of difference."
+  },
+  "prerequisites": [
+    "tuner-l1-u2"
+  ],
+  "skills": [
+    "tuner:cents",
+    "tuner:match"
+  ],
+  "lessons": [
+    {
+      "id": "tuner-l2-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Differenze grandi",
+        "en": "Big differences"
+      },
+      "goal": {
+        "it": "Riconoscere 20-40 cent.",
+        "en": "Recognise 20-40 cents."
+      },
+      "minutes": 3,
+      "sources": [
+        "S56"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Il cent",
+            "en": "The cent"
+          },
+          "body": {
+            "it": "Un semitono è diviso in 100 cent. Sotto i 5 cent quasi nessuno sente la differenza; sopra i 20 stona.",
+            "en": "A semitone is split into 100 cents. Under 5 cents almost nobody hears it; over 20 it sounds out."
+          },
+          "generator": {
+            "ref": "tuner.sharp_or_flat",
+            "params": {
+              "centsMin": 30,
+              "centsMax": 40,
+              "timbre": "ep"
+            }
+          }
+        },
+        {
+          "id": "sf",
+          "type": "sharp_or_flat",
+          "prompt": {
+            "it": "La seconda nota è calante o crescente?",
+            "en": "Is the second note flat or sharp?"
+          },
+          "generator": {
+            "ref": "tuner.sharp_or_flat",
+            "params": {
+              "centsMin": 20,
+              "centsMax": 40,
+              "timbre": "ep"
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "tuner.sharp_flat_confused"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tuner-l2-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Differenze piccole",
+        "en": "Small differences"
+      },
+      "goal": {
+        "it": "Scendere fino a 10 cent, anche nel registro del basso.",
+        "en": "Go down to 10 cents, in the bass register too."
+      },
+      "minutes": 4,
+      "sources": [
+        "S56"
+      ],
+      "prerequisites": [
+        "tuner-l2-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "sf-mid",
+          "type": "sharp_or_flat",
+          "prompt": {
+            "it": "Calante o crescente?",
+            "en": "Flat or sharp?"
+          },
+          "generator": {
+            "ref": "tuner.sharp_or_flat",
+            "params": {
+              "centsMin": 10,
+              "centsMax": 25,
+              "timbre": "guitar"
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "tuner.sharp_flat_confused"
+          ]
+        },
+        {
+          "id": "sf-bass",
+          "type": "sharp_or_flat",
+          "prompt": {
+            "it": "Nel registro del basso.",
+            "en": "In the bass register."
+          },
+          "generator": {
+            "ref": "tuner.sharp_or_flat",
+            "params": {
+              "centsMin": 12,
+              "centsMax": 30,
+              "timbre": "bass",
+              "register": "bass"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "tuner.sharp_flat_confused"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tuner-l2-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: intona sul riferimento",
+        "en": "Checkpoint: match the reference"
+      },
+      "goal": {
+        "it": "Suonare la stessa nota del riferimento.",
+        "en": "Play the same note as the reference."
+      },
+      "minutes": 4,
+      "checkpoint": true,
+      "sources": [
+        "S55",
+        "S56"
+      ],
+      "prerequisites": [
+        "tuner-l2-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "match",
+          "type": "match_reference",
+          "prompt": {
+            "it": "Ascolta il riferimento e suona la stessa nota.",
+            "en": "Hear the reference and play the same note."
+          },
+          "generator": {
+            "ref": "tuner.match_reference",
+            "params": {
+              "tuning": "gtr-standard"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 1,
+            "maxCents": 5,
+            "holdSeconds": 1
+          },
+          "feedback": [
+            "tuner.too_sharp",
+            "tuner.too_flat",
+            "tuner.unstable",
+            "tuner.no_signal",
+            "tuner.wrong_string"
+          ]
+        },
+        {
+          "id": "sf",
+          "type": "sharp_or_flat",
+          "prompt": {
+            "it": "Calante o crescente? Fino a 6 cent.",
+            "en": "Flat or sharp? Down to 6 cents."
+          },
+          "generator": {
+            "ref": "tuner.sharp_or_flat",
+            "params": {
+              "centsMin": 6,
+              "centsMax": 20,
+              "timbre": "ep"
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "tuner.sharp_flat_confused"
+          ]
+        }
+      ]
+    }
+  ]
+}

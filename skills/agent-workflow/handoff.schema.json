@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Human-mediated agent handoff",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "task_id", "handoff_id", "revision", "created_at", "stage", "producer", "consumer", "predecessor", "intent", "scope", "context", "artifacts", "acceptance_criteria", "approval", "payload", "next_action"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "task_id": {"$ref": "#/$defs/id"},
+    "handoff_id": {"$ref": "#/$defs/id"},
+    "revision": {"type": "integer", "minimum": 1},
+    "created_at": {"type": "string", "format": "date-time"},
+    "stage": {"enum": ["brief", "prompt", "plan", "report"]},
+    "producer": {"enum": ["Promptizer", "Prompter", "Planner", "Executor"]},
+    "consumer": {"enum": ["Prompter", "Planner", "Executor", "User"]},
+    "predecessor": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "handoff_id", "revision"],
+          "properties": {
+            "path": {"$ref": "#/$defs/path"},
+            "handoff_id": {"$ref": "#/$defs/id"},
+            "revision": {"type": "integer", "minimum": 1},
+            "sha256": {"$ref": "#/$defs/hash"}
+          }
+        }
+      ]
+    },
+    "intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["objective", "task_class"],
+      "properties": {
+        "objective": {"$ref": "#/$defs/text"},
+        "task_class": {"enum": ["question", "small_change", "substantial"]}
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed_paths", "exclusions", "constraints"],
+      "properties": {
+        "allowed_paths": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}},
+        "exclusions": {"$ref": "#/$defs/texts"},
+        "constraints": {"$ref": "#/$defs/texts"}
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["facts", "assumptions", "blocking_unknowns"],
+      "properties": {
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "statement", "source_ref", "locator"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "statement": {"$ref": "#/$defs/text"},
+              "source_ref": {"$ref": "#/$defs/id"},
+              "locator": {"$ref": "#/$defs/text"}
+            }
+          }
+        },
+        "assumptions": {"$ref": "#/$defs/texts"},
+        "blocking_unknowns": {"$ref": "#/$defs/texts"}
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path", "purpose"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "path": {"$ref": "#/$defs/path"},
+          "purpose": {"$ref": "#/$defs/text"},
+          "sha256": {"$ref": "#/$defs/hash"}
+        }
+      }
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "condition", "verification"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "condition": {"$ref": "#/$defs/text"},
+          "verification": {"$ref": "#/$defs/check"}
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "evidence"],
+      "properties": {
+        "status": {"enum": ["pending", "approved", "rejected"]},
+        "evidence": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source_ref", "statement", "approved_revision"],
+              "properties": {
+                "source_ref": {"$ref": "#/$defs/text"},
+                "statement": {"$ref": "#/$defs/text"},
+                "approved_revision": {"type": "integer", "minimum": 1}
+              }
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "approved"}}},
+          "then": {"properties": {"evidence": {"type": "object"}}},
+          "else": {"properties": {"evidence": {"type": "null"}}}
+        }
+      ]
+    },
+    "payload": {"type": "object"},
+    "next_action": {"$ref": "#/$defs/text"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"stage": {"const": "brief"}}},
+      "then": {"properties": {"producer": {"const": "Promptizer"}, "consumer": {"const": "Prompter"}, "payload": {"$ref": "#/$defs/brief"}}}
+    },
+    {
+      "if": {"properties": {"stage": {"const": "prompt"}}},
+      "then": {"properties": {"producer": {"const": "Prompter"}, "consumer": {"const": "Planner"}, "payload": {"$ref": "#/$defs/prompt"}}}
+    },
+    {
+      "if": {"properties": {"stage": {"const": "plan"}}},
+      "then": {"properties": {"producer": {"const": "Planner"}, "consumer": {"const": "Executor"}, "payload": {"$ref": "#/$defs/plan"}}}
+    },
+    {
+      "if": {"properties": {"stage": {"const": "report"}}},
+      "then": {"properties": {"producer": {"const": "Executor"}, "consumer": {"enum": ["User", "Executor"]}, "payload": {"$ref": "#/$defs/report"}}}
+    }
+  ],
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"},
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "path": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*\\\\)(?!.*:)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"},
+    "texts": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "instruction", "expected_result"],
+      "properties": {
+        "kind": {"enum": ["command", "observation"]},
+        "instruction": {"$ref": "#/$defs/text"},
+        "expected_result": {"$ref": "#/$defs/text"}
+      }
+    },
+    "brief": {
+      "type": "object", "additionalProperties": false,
+      "required": ["summary"],
+      "properties": {"summary": {"$ref": "#/$defs/text"}}
+    },
+    "prompt": {
+      "type": "object", "additionalProperties": false,
+      "required": ["implementation_prompt", "done_when"],
+      "properties": {"implementation_prompt": {"$ref": "#/$defs/text"}, "done_when": {"$ref": "#/$defs/text"}}
+    },
+    "plan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["summary", "decision_record", "steps"],
+      "properties": {
+        "summary": {"$ref": "#/$defs/text"},
+        "decision_record": {"type": ["string", "null"], "minLength": 1},
+        "steps": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "action", "paths", "depends_on", "acceptance_refs", "verification"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "action": {"$ref": "#/$defs/text"},
+              "paths": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/path"}},
+              "depends_on": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+              "acceptance_refs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+              "verification": {"$ref": "#/$defs/check"}
+            }
+          }
+        }
+      }
+    },
+    "report": {
+      "type": "object", "additionalProperties": false,
+      "required": ["plan_ref", "step_id", "status", "changed_paths", "results", "next_step"],
+      "properties": {
+        "plan_ref": {"$ref": "#/$defs/id"},
+        "step_id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["PASS", "FAIL", "BLOCKED"]},
+        "changed_paths": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/path"}},
+        "results": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["criterion_ref", "status", "evidence"],
+            "properties": {
+              "criterion_ref": {"$ref": "#/$defs/id"},
+              "status": {"enum": ["PASS", "FAIL", "BLOCKED"]},
+              "evidence": {"$ref": "#/$defs/text"}
+            }
+          }
+        },
+        "next_step": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/id"}]}
+      }
+    }
+  }
+}

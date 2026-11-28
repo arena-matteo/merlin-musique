@@ -1,0 +1,760 @@
+{
+  "$schema": "../schema/generators.schema.json",
+  "schemaVersion": "1.0.0",
+  "namespace": "rhythm",
+  "description": "Rhythm-reading and timing material. Cells are one beat long; 'x' = attack, '.' = no attack, '>' = accented attack. 16th cells have 4 slots (1 e & a), triplet cells 3 slots. Bars are built by chaining cells under the constraints listed per generator. In eighth-pulse meters (5/8, 7/8...) only '8th' cells (2 slots = two 16ths per eighth) are allowed; in quarter-pulse meters only '16th' or 'triplet' cells. BPM refers to the meter's pulse unit.",
+  "sources": [
+    "S01",
+    "S03",
+    "S04",
+    "S10",
+    "S16",
+    "S23",
+    "S24",
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "generators": [
+    {
+      "id": "cells",
+      "description": "Builds 1-4 bar rhythms from a weighted cell pool over a backing groove. Rules: bar 1 starts with an attack on beat 1 unless pool is offbeat-only; no more than 2 identical cells in a row; at least one cell per bar from the lesson's 'focus' subset; anticipation cells ('...x' or '..>x' ending on 'a') are tied into the next beat (no attack on next downbeat) when tieAnticipations=true.",
+      "constraints": [
+        "C-03",
+        "C-40"
+      ],
+      "params": {
+        "pool": {
+          "type": "string[]",
+          "dataRef": "rhythm:cells"
+        },
+        "focus": {
+          "type": "string[]",
+          "dataRef": "rhythm:cells"
+        },
+        "bars": {
+          "type": "integer",
+          "min": 1,
+          "max": 4,
+          "default": 1
+        },
+        "bpmMin": {
+          "type": "integer",
+          "min": 30,
+          "max": 300,
+          "default": 80
+        },
+        "bpmMax": {
+          "type": "integer",
+          "min": 30,
+          "max": 300,
+          "default": 96
+        },
+        "meter": {
+          "type": "string",
+          "dataRef": "rhythm:meters",
+          "default": "4-4"
+        },
+        "backing": {
+          "type": "string",
+          "dataRef": "groove:patterns",
+          "default": "click-quarters"
+        },
+        "feel": {
+          "type": "string",
+          "enum": [
+            "straight",
+            "swing8",
+            "swing16",
+            "shuffle",
+            "laidback",
+            "pushed"
+          ],
+          "default": "straight"
+        },
+        "swing": {
+          "type": "number",
+          "min": 50,
+          "max": 75,
+          "default": 50
+        },
+        "tieAnticipations": {
+          "type": "boolean",
+          "default": false
+        },
+        "showNotation": {
+          "type": "boolean",
+          "default": true
+        },
+        "countInBars": {
+          "type": "integer",
+          "min": 0,
+          "max": 2,
+          "default": 1
+        }
+      }
+    },
+    {
+      "id": "find_the_one",
+      "description": "Loops a groove starting at a random 16th slot (never slot 0); the user taps the downbeat. Groove keeps kick on 1 (C-03) so the one is findable from the kick-bass agreement.",
+      "constraints": [
+        "C-01",
+        "C-03",
+        "C-14"
+      ],
+      "params": {
+        "grooves": {
+          "type": "string[]",
+          "dataRef": "groove:patterns"
+        },
+        "bpmMin": {
+          "type": "integer",
+          "min": 60,
+          "max": 140,
+          "default": 90
+        },
+        "bpmMax": {
+          "type": "integer",
+          "min": 60,
+          "max": 140,
+          "default": 104
+        },
+        "withBass": {
+          "type": "boolean",
+          "default": true
+        },
+        "startOffsets": {
+          "type": "string",
+          "enum": [
+            "beats",
+            "eighths",
+            "sixteenths"
+          ],
+          "default": "beats"
+        }
+      }
+    },
+    {
+      "id": "identify_feel",
+      "description": "Plays the same 2-bar groove skeleton rendered with different feels; user labels the feel. Exaggeration 3 = large offsets/swing (beginner), 1 = subtle (advanced).",
+      "constraints": [
+        "C-41"
+      ],
+      "params": {
+        "options": {
+          "type": "string[]",
+          "enum": [
+            "straight",
+            "swing",
+            "shuffle",
+            "laidback",
+            "ontop",
+            "pushed"
+          ]
+        },
+        "grooves": {
+          "type": "string[]",
+          "dataRef": "groove:patterns"
+        },
+        "exaggeration": {
+          "type": "integer",
+          "min": 1,
+          "max": 3,
+          "default": 3
+        },
+        "bpmMin": {
+          "type": "integer",
+          "min": 60,
+          "max": 130,
+          "default": 88
+        },
+        "bpmMax": {
+          "type": "integer",
+          "min": 60,
+          "max": 130,
+          "default": 100
+        }
+      }
+    },
+    {
+      "id": "identify_meter",
+      "description": "Plays 4 bars of an odd- or simple-meter groove; user picks meter and grouping.",
+      "constraints": [
+        "C-42"
+      ],
+      "params": {
+        "meters": {
+          "type": "string[]",
+          "dataRef": "rhythm:meters"
+        },
+        "askGrouping": {
+          "type": "boolean",
+          "default": false
+        },
+        "bpmMin": {
+          "type": "integer",
+          "min": 60,
+          "max": 200,
+          "default": 120
+        },
+        "bpmMax": {
+          "type": "integer",
+          "min": 60,
+          "max": 200,
+          "default": 150
+        }
+      }
+    },
+    {
+      "id": "hold_time",
+      "description": "Groove plays playBars, then mutes muteBars while the user keeps tapping the target (quarters or backbeat). Scores mean drift and SD of taps in muted bars.",
+      "constraints": [
+        "C-01",
+        "C-40"
+      ],
+      "params": {
+        "groove": {
+          "type": "string",
+          "dataRef": "groove:patterns"
+        },
+        "tapTarget": {
+          "type": "string",
+          "enum": [
+            "quarters",
+            "backbeat",
+            "eighths",
+            "groups"
+          ],
+          "default": "quarters"
+        },
+        "playBars": {
+          "type": "integer",
+          "min": 1,
+          "max": 8,
+          "default": 2
+        },
+        "muteBars": {
+          "type": "integer",
+          "min": 1,
+          "max": 8,
+          "default": 1
+        },
+        "cycles": {
+          "type": "integer",
+          "min": 1,
+          "max": 6,
+          "default": 3
+        },
+        "bpm": {
+          "type": "integer",
+          "min": 50,
+          "max": 160,
+          "default": 90
+        },
+        "meter": {
+          "type": "string",
+          "dataRef": "rhythm:meters",
+          "default": "4-4"
+        }
+      }
+    },
+    {
+      "id": "listen_repeat",
+      "description": "Plays a 1-2 bar rhythm once (no notation), then a count-in; the user taps it back. Material from the cells generator rules.",
+      "constraints": [
+        "C-40"
+      ],
+      "params": {
+        "pool": {
+          "type": "string[]",
+          "dataRef": "rhythm:cells"
+        },
+        "bars": {
+          "type": "integer",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        },
+        "bpmMin": {
+          "type": "integer",
+          "min": 50,
+          "max": 140,
+          "default": 84
+        },
+        "bpmMax": {
+          "type": "integer",
+          "min": 50,
+          "max": 140,
+          "default": 96
+        },
+        "backing": {
+          "type": "string",
+          "dataRef": "groove:patterns",
+          "default": "backbeat-basic"
+        },
+        "meter": {
+          "type": "string",
+          "dataRef": "rhythm:meters",
+          "default": "4-4"
+        },
+        "feel": {
+          "type": "string",
+          "enum": [
+            "straight",
+            "swing8",
+            "swing16",
+            "shuffle"
+          ],
+          "default": "straight"
+        }
+      }
+    },
+    {
+      "id": "dictation",
+      "description": "Plays a groove part (bass rhythm, snare with ghosts, or comping chanks) 3 times; user enters it on a 16th-step grid. Answer key is the slot list; scoring per slot.",
+      "constraints": [
+        "C-04",
+        "C-11",
+        "C-40"
+      ],
+      "params": {
+        "part": {
+          "type": "string",
+          "enum": [
+            "rhythm",
+            "snare-ghosts",
+            "bass-rhythm",
+            "comping"
+          ],
+          "default": "rhythm"
+        },
+        "pool": {
+          "type": "string[]",
+          "dataRef": "rhythm:cells"
+        },
+        "grooves": {
+          "type": "string[]",
+          "dataRef": "groove:patterns"
+        },
+        "bars": {
+          "type": "integer",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        },
+        "bpmMin": {
+          "type": "integer",
+          "min": 60,
+          "max": 120,
+          "default": 80
+        },
+        "bpmMax": {
+          "type": "integer",
+          "min": 60,
+          "max": 120,
+          "default": 92
+        },
+        "callResponse": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    }
+  ],
+  "data": {
+    "cells": {
+      "q": {
+        "grid": "16th",
+        "slots": "x...",
+        "count": "1",
+        "level": 1,
+        "label": {
+          "it": "semiminima",
+          "en": "quarter"
+        }
+      },
+      "q-rest": {
+        "grid": "16th",
+        "slots": "....",
+        "count": "(1)",
+        "level": 1,
+        "label": {
+          "it": "pausa di semiminima",
+          "en": "quarter rest"
+        }
+      },
+      "ee": {
+        "grid": "16th",
+        "slots": "x.x.",
+        "count": "1 &",
+        "level": 1,
+        "label": {
+          "it": "due crome",
+          "en": "two eighths"
+        }
+      },
+      "e-off": {
+        "grid": "16th",
+        "slots": "..x.",
+        "count": "&",
+        "level": 1,
+        "label": {
+          "it": "croma in levare",
+          "en": "offbeat eighth"
+        }
+      },
+      "ssss": {
+        "grid": "16th",
+        "slots": "xxxx",
+        "count": "1 e & a",
+        "level": 2,
+        "label": {
+          "it": "quattro semicrome",
+          "en": "four sixteenths"
+        }
+      },
+      "e-ss": {
+        "grid": "16th",
+        "slots": "x.xx",
+        "count": "1 & a",
+        "level": 2,
+        "label": {
+          "it": "croma + due semicrome",
+          "en": "eighth + two sixteenths"
+        }
+      },
+      "ss-e": {
+        "grid": "16th",
+        "slots": "xxx.",
+        "count": "1 e &",
+        "level": 2,
+        "label": {
+          "it": "due semicrome + croma",
+          "en": "two sixteenths + eighth"
+        }
+      },
+      "s-e-s": {
+        "grid": "16th",
+        "slots": "xx.x",
+        "count": "1 e a",
+        "level": 2,
+        "label": {
+          "it": "semicroma-croma-semicroma",
+          "en": "sixteenth-eighth-sixteenth"
+        }
+      },
+      "de-s": {
+        "grid": "16th",
+        "slots": "x..x",
+        "count": "1 a",
+        "level": 3,
+        "label": {
+          "it": "croma puntata + semicroma",
+          "en": "dotted eighth + sixteenth"
+        }
+      },
+      "s-de": {
+        "grid": "16th",
+        "slots": "xx..",
+        "count": "1 e",
+        "level": 3,
+        "label": {
+          "it": "semicroma + croma puntata",
+          "en": "sixteenth + dotted eighth"
+        }
+      },
+      "e-a": {
+        "grid": "16th",
+        "slots": ".x.x",
+        "count": "e a",
+        "level": 3,
+        "label": {
+          "it": "e + a (in levare)",
+          "en": "e + a (offbeat)"
+        }
+      },
+      "a-only": {
+        "grid": "16th",
+        "slots": "...x",
+        "count": "a",
+        "level": 3,
+        "label": {
+          "it": "anticipo sulla 'a'",
+          "en": "anticipation on 'a'"
+        }
+      },
+      "e-only": {
+        "grid": "16th",
+        "slots": ".x..",
+        "count": "e",
+        "level": 3,
+        "label": {
+          "it": "solo la 'e'",
+          "en": "just the 'e'"
+        }
+      },
+      "and-a": {
+        "grid": "16th",
+        "slots": "..xx",
+        "count": "& a",
+        "level": 3,
+        "label": {
+          "it": "& + a",
+          "en": "& + a"
+        }
+      },
+      "e-and-a": {
+        "grid": "16th",
+        "slots": ".xxx",
+        "count": "e & a",
+        "level": 3,
+        "label": {
+          "it": "e & a",
+          "en": "e & a"
+        }
+      },
+      "acc-and": {
+        "grid": "16th",
+        "slots": "x.>.",
+        "count": "1 &>",
+        "level": 3,
+        "label": {
+          "it": "accento sull'&",
+          "en": "accent on the &"
+        }
+      },
+      "acc-e": {
+        "grid": "16th",
+        "slots": "x>x.",
+        "count": "1 e> &",
+        "level": 3,
+        "label": {
+          "it": "accento sulla 'e'",
+          "en": "accent on the 'e'"
+        }
+      },
+      "acc-a": {
+        "grid": "16th",
+        "slots": "x.x>",
+        "count": "1 & a>",
+        "level": 3,
+        "label": {
+          "it": "accento sulla 'a'",
+          "en": "accent on the 'a'"
+        }
+      },
+      "t-full": {
+        "grid": "triplet",
+        "slots": "xxx",
+        "count": "1 trip let",
+        "level": 4,
+        "label": {
+          "it": "terzina di crome",
+          "en": "eighth-note triplet"
+        }
+      },
+      "t-shuf": {
+        "grid": "triplet",
+        "slots": "x.x",
+        "count": "1 . let",
+        "level": 4,
+        "label": {
+          "it": "figura shuffle",
+          "en": "shuffle figure"
+        }
+      },
+      "t-let": {
+        "grid": "triplet",
+        "slots": "..x",
+        "count": "let",
+        "level": 4,
+        "label": {
+          "it": "ultima della terzina",
+          "en": "last triplet"
+        }
+      },
+      "t-trip": {
+        "grid": "triplet",
+        "slots": ".x.",
+        "count": "trip",
+        "level": 4,
+        "label": {
+          "it": "centrale della terzina",
+          "en": "middle triplet"
+        }
+      },
+      "t-q": {
+        "grid": "triplet",
+        "slots": "x..",
+        "count": "1",
+        "level": 4,
+        "label": {
+          "it": "semiminima (griglia terzina)",
+          "en": "quarter (triplet grid)"
+        }
+      },
+      "p": {
+        "grid": "8th",
+        "slots": "x.",
+        "count": "1",
+        "level": 5,
+        "label": {
+          "it": "croma (pulsazione di ottavo)",
+          "en": "eighth (eighth pulse)"
+        }
+      },
+      "p-ss": {
+        "grid": "8th",
+        "slots": "xx",
+        "count": "1 e",
+        "level": 5,
+        "label": {
+          "it": "due semicrome",
+          "en": "two sixteenths"
+        }
+      },
+      "p-rest": {
+        "grid": "8th",
+        "slots": "..",
+        "count": "(1)",
+        "level": 5,
+        "label": {
+          "it": "pausa di croma",
+          "en": "eighth rest"
+        }
+      },
+      "p-e": {
+        "grid": "8th",
+        "slots": ".x",
+        "count": "e",
+        "level": 5,
+        "label": {
+          "it": "semicroma in levare",
+          "en": "offbeat sixteenth"
+        }
+      }
+    },
+    "meters": {
+      "4-4": {
+        "signature": "4/4",
+        "grouping": [
+          4
+        ],
+        "pulse": "quarter",
+        "type": "simple"
+      },
+      "3-4": {
+        "signature": "3/4",
+        "grouping": [
+          3
+        ],
+        "pulse": "quarter",
+        "type": "simple"
+      },
+      "2-4": {
+        "signature": "2/4",
+        "grouping": [
+          2
+        ],
+        "pulse": "quarter",
+        "type": "simple"
+      },
+      "6-8": {
+        "signature": "6/8",
+        "grouping": [
+          3,
+          3
+        ],
+        "pulse": "eighth",
+        "type": "compound"
+      },
+      "12-8": {
+        "signature": "12/8",
+        "grouping": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "pulse": "eighth",
+        "type": "compound"
+      },
+      "5-8-32": {
+        "signature": "5/8",
+        "grouping": [
+          3,
+          2
+        ],
+        "pulse": "eighth",
+        "type": "irregular"
+      },
+      "5-8-23": {
+        "signature": "5/8",
+        "grouping": [
+          2,
+          3
+        ],
+        "pulse": "eighth",
+        "type": "irregular"
+      },
+      "7-8-223": {
+        "signature": "7/8",
+        "grouping": [
+          2,
+          2,
+          3
+        ],
+        "pulse": "eighth",
+        "type": "irregular"
+      },
+      "7-8-322": {
+        "signature": "7/8",
+        "grouping": [
+          3,
+          2,
+          2
+        ],
+        "pulse": "eighth",
+        "type": "irregular"
+      },
+      "7-8-232": {
+        "signature": "7/8",
+        "grouping": [
+          2,
+          3,
+          2
+        ],
+        "pulse": "eighth",
+        "type": "irregular"
+      },
+      "5-4": {
+        "signature": "5/4",
+        "grouping": [
+          3,
+          2
+        ],
+        "pulse": "quarter",
+        "type": "irregular"
+      },
+      "4-4+3-4": {
+        "signature": "4/4|3/4",
+        "grouping": [
+          4,
+          3
+        ],
+        "pulse": "quarter",
+        "type": "changing"
+      },
+      "7-8+7-8+4-4": {
+        "signature": "7/8|7/8|4/4",
+        "grouping": [
+          7,
+          7,
+          8
+        ],
+        "pulse": "eighth",
+        "type": "changing"
+      }
+    }
+  }
+}

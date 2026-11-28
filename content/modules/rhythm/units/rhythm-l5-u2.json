@@ -1,0 +1,325 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm-l5-u2",
+  "module": "rhythm",
+  "level": "rhythm-l5",
+  "title": {
+    "it": "Raggruppamenti e metri che cambiano",
+    "en": "Groupings and changing meters"
+  },
+  "description": {
+    "it": "Lo stesso 7/8 in tre modi, e battute che cambiano lunghezza.",
+    "en": "The same 7/8 three ways, and bars that change length."
+  },
+  "prerequisites": [
+    "rhythm-l5-u1"
+  ],
+  "skills": [
+    "meter:7-8-322",
+    "meter:7-8-232",
+    "meter:4-4+3-4"
+  ],
+  "lessons": [
+    {
+      "id": "rhythm-l5-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Tre modi di fare 7/8",
+        "en": "Three ways to play 7/8"
+      },
+      "goal": {
+        "it": "2+2+3, 3+2+2, 2+3+2.",
+        "en": "2+2+3, 3+2+2, 2+3+2."
+      },
+      "minutes": 4,
+      "sources": [
+        "S24"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "identify",
+          "type": "identify_meter",
+          "prompt": {
+            "it": "Quale raggruppamento?",
+            "en": "Which grouping?"
+          },
+          "generator": {
+            "ref": "rhythm.identify_meter",
+            "params": {
+              "meters": [
+                "7-8-223",
+                "7-8-322",
+                "7-8-232"
+              ],
+              "askGrouping": true
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.meter_grouping"
+          ]
+        },
+        {
+          "id": "tap",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti in 7/8 (3+2+2).",
+            "en": "Read and tap in 7/8 (3+2+2)."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "p",
+                "p-ss",
+                "p-rest",
+                "p-e"
+              ],
+              "meter": "7-8-322",
+              "bars": 2,
+              "bpmMin": 150,
+              "bpmMax": 170,
+              "backing": "odd-7-8-322"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l5-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "4/4 + 3/4",
+        "en": "4/4 + 3/4"
+      },
+      "goal": {
+        "it": "Una battuta lunga, una corta, senza inciampare.",
+        "en": "One long bar, one short, without tripping."
+      },
+      "minutes": 4,
+      "sources": [
+        "S23"
+      ],
+      "prerequisites": [
+        "rhythm-l5-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Metri che cambiano",
+            "en": "Changing meters"
+          },
+          "body": {
+            "it": "Alternare 4/4 e 3/4 sposta l'uno prima del previsto. Il trucco: conta le battute, non solo i beat.",
+            "en": "Alternating 4/4 and 3/4 brings the one back early. The trick: count bars, not just beats."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "backbeat-3-4",
+              "bpm": 96
+            }
+          }
+        },
+        {
+          "id": "hold",
+          "type": "hold_time",
+          "prompt": {
+            "it": "Tieni i quarti in 4/4 + 3/4.",
+            "en": "Keep quarters in 4/4 + 3/4."
+          },
+          "generator": {
+            "ref": "rhythm.hold_time",
+            "params": {
+              "groove": "backbeat-basic",
+              "tapTarget": "quarters",
+              "playBars": 2,
+              "muteBars": 2,
+              "cycles": 2,
+              "bpm": 92,
+              "meter": "4-4+3-4"
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "tap",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti.",
+            "en": "Read and tap."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "e-off"
+              ],
+              "meter": "4-4+3-4",
+              "bars": 2,
+              "bpmMin": 88,
+              "bpmMax": 100,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l5-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint finale: metri",
+        "en": "Final checkpoint: meters"
+      },
+      "goal": {
+        "it": "Metri dispari e cambi di metro senza perdere il groove.",
+        "en": "Odd and changing meters without losing the groove."
+      },
+      "minutes": 5,
+      "checkpoint": true,
+      "sources": [
+        "S23",
+        "S24"
+      ],
+      "prerequisites": [
+        "rhythm-l5-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "identify",
+          "type": "identify_meter",
+          "prompt": {
+            "it": "Metro e raggruppamento.",
+            "en": "Meter and grouping."
+          },
+          "generator": {
+            "ref": "rhythm.identify_meter",
+            "params": {
+              "meters": [
+                "5-8-32",
+                "5-8-23",
+                "7-8-223",
+                "7-8-322",
+                "4-4+3-4"
+              ],
+              "askGrouping": true
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "rhythm.meter_grouping"
+          ]
+        },
+        {
+          "id": "hold",
+          "type": "hold_time",
+          "prompt": {
+            "it": "7/8: tieni i gruppi.",
+            "en": "7/8: keep the groups."
+          },
+          "generator": {
+            "ref": "rhythm.hold_time",
+            "params": {
+              "groove": "odd-7-8-223",
+              "tapTarget": "groups",
+              "playBars": 2,
+              "muteBars": 2,
+              "cycles": 3,
+              "bpm": 160,
+              "meter": "7-8-223"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "one",
+          "type": "find_the_one",
+          "prompt": {
+            "it": "Trova l'uno.",
+            "en": "Find the one."
+          },
+          "generator": {
+            "ref": "rhythm.find_the_one",
+            "params": {
+              "grooves": [
+                "odd-7-8-223",
+                "odd-5-4"
+              ],
+              "bpmMin": 110,
+              "bpmMax": 130,
+              "startOffsets": "sixteenths"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "rhythm.one_wrong"
+          ]
+        }
+      ]
+    }
+  ]
+}

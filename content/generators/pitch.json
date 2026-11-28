@@ -1,0 +1,482 @@
+{
+  "$schema": "../schema/generators.schema.json",
+  "schemaVersion": "1.0.0",
+  "namespace": "pitch",
+  "description": "Intervals, scales and riff/melody material. Interval spelling is by interval number (letter distance) plus semitone size; semitone sizes are checked against interval names by the validator. Keys are tonic spellings chosen to minimise accidentals.",
+  "sources": [
+    "S30",
+    "S31",
+    "S32",
+    "S33",
+    "S34",
+    "S35",
+    "S36",
+    "S13",
+    "S51"
+  ],
+  "generators": [
+    {
+      "id": "interval",
+      "description": "Plays one interval. context=drone: lower note is the root of a held bass note under a quiet hat loop; context=groove: the interval is a 2-note riff fragment over a one-chord vamp whose root is the lower note; context=dry: piano-like tone alone. Melodic intervals use a rhythm from cells 'ee', 'de-s' or 'e-off'. Lower note range by instrument: bass E1-E3, ep C3-C5, guitar E2-E4.",
+      "constraints": [
+        "C-23",
+        "C-30",
+        "C-40"
+      ],
+      "params": {
+        "set": {
+          "type": "string[]",
+          "dataRef": "pitch:intervals"
+        },
+        "modes": {
+          "type": "string[]",
+          "enum": [
+            "asc",
+            "desc",
+            "harmonic"
+          ]
+        },
+        "context": {
+          "type": "string",
+          "enum": [
+            "drone",
+            "groove",
+            "dry"
+          ],
+          "default": "groove"
+        },
+        "instrument": {
+          "type": "string",
+          "enum": [
+            "bass",
+            "ep",
+            "guitar",
+            "mixed"
+          ],
+          "default": "bass"
+        },
+        "groove": {
+          "type": "string",
+          "dataRef": "groove:patterns",
+          "default": "funk-sparse"
+        },
+        "keys": {
+          "type": "string[]",
+          "dataRef": "pitch:keys"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "names",
+            "names-and-notes"
+          ],
+          "default": "names"
+        }
+      }
+    },
+    {
+      "id": "interval_compare",
+      "description": "Plays two intervals over the same root; the user says which is wider (or same). Pairs drawn from neighbours in the set to train fine discrimination (e.g. m3 vs M3).",
+      "constraints": [
+        "C-23"
+      ],
+      "params": {
+        "set": {
+          "type": "string[]",
+          "dataRef": "pitch:intervals"
+        },
+        "modes": {
+          "type": "string[]",
+          "enum": [
+            "asc",
+            "desc",
+            "harmonic"
+          ]
+        },
+        "context": {
+          "type": "string",
+          "enum": [
+            "drone",
+            "groove",
+            "dry"
+          ],
+          "default": "drone"
+        }
+      }
+    },
+    {
+      "id": "scale_degree",
+      "description": "A one-chord vamp establishes the tonic (2 bars), then one target note is played on a strong 16th; user names the scale degree. Degrees restricted to the given scale.",
+      "constraints": [
+        "C-20",
+        "C-30"
+      ],
+      "params": {
+        "scale": {
+          "type": "string",
+          "dataRef": "pitch:scales"
+        },
+        "degrees": {
+          "type": "string[]"
+        },
+        "keys": {
+          "type": "string[]",
+          "dataRef": "pitch:keys"
+        },
+        "groove": {
+          "type": "string",
+          "dataRef": "groove:patterns",
+          "default": "funk-sparse"
+        },
+        "context": {
+          "type": "string",
+          "enum": [
+            "groove",
+            "drone",
+            "dry"
+          ],
+          "default": "groove"
+        }
+      }
+    },
+    {
+      "id": "riff",
+      "description": "Generates a 1-2 bar riff from one scale vocabulary over a vamp: ends on a chord tone, contains at least one rest, max leap maxLeap semitones, step motion preferred (weights: step 0.6, third 0.25, larger 0.15). With callResponse, bar 2 repeats bar 1's rhythm and changes contour/final note. Answer: scale degrees or note names in the user's naming system.",
+      "constraints": [
+        "C-30",
+        "C-31",
+        "C-32",
+        "C-23"
+      ],
+      "params": {
+        "scale": {
+          "type": "string",
+          "dataRef": "pitch:scales"
+        },
+        "lengthMin": {
+          "type": "integer",
+          "min": 2,
+          "max": 8,
+          "default": 3
+        },
+        "lengthMax": {
+          "type": "integer",
+          "min": 2,
+          "max": 8,
+          "default": 4
+        },
+        "maxLeap": {
+          "type": "integer",
+          "min": 2,
+          "max": 12,
+          "default": 7
+        },
+        "rhythmGiven": {
+          "type": "boolean",
+          "default": true
+        },
+        "callResponse": {
+          "type": "boolean",
+          "default": false
+        },
+        "keys": {
+          "type": "string[]",
+          "dataRef": "pitch:keys"
+        },
+        "instrument": {
+          "type": "string",
+          "enum": [
+            "bass",
+            "ep",
+            "guitar"
+          ],
+          "default": "ep"
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "degrees",
+            "names"
+          ],
+          "default": "degrees"
+        },
+        "groove": {
+          "type": "string",
+          "dataRef": "groove:patterns",
+          "default": "funk-sparse"
+        }
+      }
+    }
+  ],
+  "data": {
+    "intervals": {
+      "P1": {
+        "number": 1,
+        "quality": "P",
+        "semitones": 0
+      },
+      "m2": {
+        "number": 2,
+        "quality": "m",
+        "semitones": 1
+      },
+      "M2": {
+        "number": 2,
+        "quality": "M",
+        "semitones": 2
+      },
+      "m3": {
+        "number": 3,
+        "quality": "m",
+        "semitones": 3
+      },
+      "M3": {
+        "number": 3,
+        "quality": "M",
+        "semitones": 4
+      },
+      "P4": {
+        "number": 4,
+        "quality": "P",
+        "semitones": 5
+      },
+      "A4": {
+        "number": 4,
+        "quality": "A",
+        "semitones": 6
+      },
+      "d5": {
+        "number": 5,
+        "quality": "d",
+        "semitones": 6
+      },
+      "P5": {
+        "number": 5,
+        "quality": "P",
+        "semitones": 7
+      },
+      "A5": {
+        "number": 5,
+        "quality": "A",
+        "semitones": 8
+      },
+      "m6": {
+        "number": 6,
+        "quality": "m",
+        "semitones": 8
+      },
+      "M6": {
+        "number": 6,
+        "quality": "M",
+        "semitones": 9
+      },
+      "d7": {
+        "number": 7,
+        "quality": "d",
+        "semitones": 9
+      },
+      "m7": {
+        "number": 7,
+        "quality": "m",
+        "semitones": 10
+      },
+      "M7": {
+        "number": 7,
+        "quality": "M",
+        "semitones": 11
+      },
+      "P8": {
+        "number": 8,
+        "quality": "P",
+        "semitones": 12
+      },
+      "m9": {
+        "number": 9,
+        "quality": "m",
+        "semitones": 13
+      },
+      "M9": {
+        "number": 9,
+        "quality": "M",
+        "semitones": 14
+      },
+      "A9": {
+        "number": 9,
+        "quality": "A",
+        "semitones": 15
+      },
+      "P11": {
+        "number": 11,
+        "quality": "P",
+        "semitones": 17
+      },
+      "A11": {
+        "number": 11,
+        "quality": "A",
+        "semitones": 18
+      },
+      "m13": {
+        "number": 13,
+        "quality": "m",
+        "semitones": 20
+      },
+      "M13": {
+        "number": 13,
+        "quality": "M",
+        "semitones": 21
+      }
+    },
+    "scales": {
+      "minor-penta": {
+        "degrees": [
+          "1",
+          "b3",
+          "4",
+          "5",
+          "b7"
+        ],
+        "label": {
+          "it": "pentatonica minore",
+          "en": "minor pentatonic"
+        }
+      },
+      "major-penta": {
+        "degrees": [
+          "1",
+          "2",
+          "3",
+          "5",
+          "6"
+        ],
+        "label": {
+          "it": "pentatonica maggiore",
+          "en": "major pentatonic"
+        }
+      },
+      "blues": {
+        "degrees": [
+          "1",
+          "b3",
+          "4",
+          "b5",
+          "5",
+          "b7"
+        ],
+        "label": {
+          "it": "scala blues",
+          "en": "blues scale"
+        }
+      },
+      "dorian": {
+        "degrees": [
+          "1",
+          "2",
+          "b3",
+          "4",
+          "5",
+          "6",
+          "b7"
+        ],
+        "label": {
+          "it": "dorica",
+          "en": "Dorian"
+        }
+      },
+      "mixolydian": {
+        "degrees": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "b7"
+        ],
+        "label": {
+          "it": "misolidia",
+          "en": "Mixolydian"
+        }
+      },
+      "major": {
+        "degrees": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        "label": {
+          "it": "maggiore",
+          "en": "major"
+        }
+      },
+      "minor": {
+        "degrees": [
+          "1",
+          "2",
+          "b3",
+          "4",
+          "5",
+          "b6",
+          "b7"
+        ],
+        "label": {
+          "it": "minore naturale",
+          "en": "natural minor"
+        }
+      }
+    },
+    "keys": {
+      "E": {
+        "tonic": "E",
+        "prefer": "sharps"
+      },
+      "F": {
+        "tonic": "F",
+        "prefer": "flats"
+      },
+      "G": {
+        "tonic": "G",
+        "prefer": "sharps"
+      },
+      "A": {
+        "tonic": "A",
+        "prefer": "sharps"
+      },
+      "Bb": {
+        "tonic": "Bb",
+        "prefer": "flats"
+      },
+      "B": {
+        "tonic": "B",
+        "prefer": "sharps"
+      },
+      "C": {
+        "tonic": "C",
+        "prefer": "flats"
+      },
+      "D": {
+        "tonic": "D",
+        "prefer": "sharps"
+      },
+      "Eb": {
+        "tonic": "Eb",
+        "prefer": "flats"
+      },
+      "Ab": {
+        "tonic": "Ab",
+        "prefer": "flats"
+      },
+      "F#": {
+        "tonic": "F#",
+        "prefer": "sharps"
+      },
+      "C#": {
+        "tonic": "C#",
+        "prefer": "sharps"
+      }
+    }
+  }
+}

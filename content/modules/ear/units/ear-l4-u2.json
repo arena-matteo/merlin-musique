@@ -1,0 +1,242 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l4-u2",
+  "module": "ear",
+  "level": "ear-l4",
+  "title": {
+    "it": "Accordi di settima",
+    "en": "Seventh chords"
+  },
+  "description": {
+    "it": "maj7, m7, 7 e m7♭5.",
+    "en": "maj7, m7, 7 and m7♭5."
+  },
+  "prerequisites": [
+    "ear-l4-u1"
+  ],
+  "skills": [
+    "chord:maj7",
+    "chord:m7",
+    "chord:dom7",
+    "chord:m7b5"
+  ],
+  "lessons": [
+    {
+      "id": "ear-l4-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Tre settime",
+        "en": "Three sevenths"
+      },
+      "goal": {
+        "it": "maj7, m7 e 7 sopra il basso.",
+        "en": "maj7, m7 and 7 over the bass."
+      },
+      "minutes": 4,
+      "sources": [
+        "S37",
+        "S38"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "La nota in cima",
+            "en": "The note on top"
+          },
+          "body": {
+            "it": "Cmaj7 brilla, Cm7 groova, C7 spinge. Cambia la terza o la settima, e cambia tutto.",
+            "en": "Cmaj7 shimmers, Cm7 grooves, C7 pushes. Change the third or the seventh and everything changes."
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "maj7",
+                "m7",
+                "dom7"
+              ],
+              "instrument": "ep"
+            }
+          }
+        },
+        {
+          "id": "sevenths",
+          "type": "chord_quality_identify",
+          "prompt": {
+            "it": "maj7, m7 o 7?",
+            "en": "maj7, m7 or 7?"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "maj7",
+                "m7",
+                "dom7"
+              ],
+              "answer": "quality",
+              "instrument": "ep"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow",
+            "ear.seventh_type"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l4-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Il semidiminuito",
+        "en": "The half-diminished"
+      },
+      "goal": {
+        "it": "Aggiungere m7♭5, anche arpeggiato.",
+        "en": "Add m7♭5, arpeggiated too."
+      },
+      "minutes": 3,
+      "sources": [
+        "S42"
+      ],
+      "prerequisites": [
+        "ear-l4-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "with-m7b5",
+          "type": "chord_quality_identify",
+          "prompt": {
+            "it": "Che settima è? (arpeggio)",
+            "en": "Which seventh? (arpeggio)"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "maj7",
+                "m7",
+                "dom7",
+                "m7b5"
+              ],
+              "answer": "quality",
+              "playback": "arpeggio",
+              "instrument": "mixed"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow",
+            "ear.seventh_type"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l4-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: triadi e settime",
+        "en": "Checkpoint: triads and sevenths"
+      },
+      "goal": {
+        "it": "Qualità e rivolti insieme.",
+        "en": "Qualities and inversions together."
+      },
+      "minutes": 5,
+      "checkpoint": true,
+      "sources": [
+        "S37",
+        "S41",
+        "S42"
+      ],
+      "prerequisites": [
+        "ear-l4-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "quality",
+          "type": "chord_quality_identify",
+          "prompt": {
+            "it": "Che accordo è?",
+            "en": "Which chord?"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "maj",
+                "min",
+                "sus4",
+                "maj7",
+                "m7",
+                "dom7",
+                "m7b5"
+              ],
+              "answer": "quality",
+              "instrument": "mixed"
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "inv",
+          "type": "chord_inversion_identify",
+          "prompt": {
+            "it": "Che rivolto?",
+            "en": "Which inversion?"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "maj7",
+                "m7",
+                "dom7"
+              ],
+              "answer": "inversion",
+              "inversions": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "instrument": "ep",
+              "context": "dry"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow",
+            "ear.inversion"
+          ]
+        }
+      ]
+    }
+  ]
+}

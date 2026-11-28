@@ -1,0 +1,351 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm-l2-u2",
+  "module": "rhythm",
+  "level": "rhythm-l2",
+  "title": {
+    "it": "Ghost note e dinamica",
+    "en": "Ghost notes and dynamics"
+  },
+  "description": {
+    "it": "Le note fantasma del rullante e il loro posto nel groove.",
+    "en": "The snare's ghost notes and where they sit in the groove."
+  },
+  "prerequisites": [
+    "rhythm-l2-u1"
+  ],
+  "skills": [
+    "rhythm-skill:ghost-notes"
+  ],
+  "lessons": [
+    {
+      "id": "rhythm-l2-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Cosa sono le ghost note",
+        "en": "What ghost notes are"
+      },
+      "goal": {
+        "it": "Sentire i colpi piano sotto il backbeat.",
+        "en": "Hear the soft strokes under the backbeat."
+      },
+      "minutes": 4,
+      "sources": [
+        "S07"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Note fantasma",
+            "en": "Ghost notes"
+          },
+          "body": {
+            "it": "Colpi di rullante molto piano, scritti tra parentesi. Riempiono la griglia in sedicesimi senza disturbare il 2 e 4.",
+            "en": "Very soft snare strokes, written in parentheses. They fill the 16th grid without stepping on the 2 and 4."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "funk-a",
+              "bpm": 90
+            }
+          }
+        },
+        {
+          "id": "what",
+          "type": "multiple_choice",
+          "prompt": {
+            "it": "Una ghost note è…",
+            "en": "A ghost note is…"
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": {
+                "it": "un colpo molto piano tra i colpi principali",
+                "en": "a very soft stroke between the main hits"
+              },
+              "correct": true
+            },
+            {
+              "id": "b",
+              "label": {
+                "it": "un colpo accentato sul 2 e 4",
+                "en": "an accented hit on 2 and 4"
+              },
+              "correct": false
+            },
+            {
+              "id": "c",
+              "label": {
+                "it": "una nota del basso suonata staccata",
+                "en": "a staccato bass note"
+              },
+              "correct": false
+            }
+          ],
+          "items": 1,
+          "pass": {
+            "minAccuracy": 1
+          },
+          "feedback": [
+            "general.try_slow"
+          ],
+          "explanation": {
+            "it": "Le ghost note stanno sotto il groove: si sentono più che ascoltarsi.",
+            "en": "Ghost notes sit under the groove: felt more than heard."
+          }
+        },
+        {
+          "id": "spot",
+          "type": "groove_dictation",
+          "prompt": {
+            "it": "Segna dove cadono le ghost note.",
+            "en": "Mark where the ghost notes fall."
+          },
+          "generator": {
+            "ref": "rhythm.dictation",
+            "params": {
+              "part": "snare-ghosts",
+              "grooves": [
+                "funk-sparse"
+              ],
+              "bars": 1,
+              "bpmMin": 72,
+              "bpmMax": 84
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.missed_note",
+            "rhythm.extra_tap"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l2-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Ghost e backbeat insieme",
+        "en": "Ghosts and backbeat together"
+      },
+      "goal": {
+        "it": "Distinguere accenti e ghost note.",
+        "en": "Tell accents from ghost notes."
+      },
+      "minutes": 4,
+      "sources": [
+        "S07",
+        "S09"
+      ],
+      "prerequisites": [
+        "rhythm-l2-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "dictate",
+          "type": "groove_dictation",
+          "prompt": {
+            "it": "Scrivi rullante (pieno) e ghost note (piano).",
+            "en": "Write the snare (full) and ghost notes (soft)."
+          },
+          "generator": {
+            "ref": "rhythm.dictation",
+            "params": {
+              "part": "snare-ghosts",
+              "grooves": [
+                "funk-a",
+                "funk-b"
+              ],
+              "bars": 1,
+              "bpmMin": 76,
+              "bpmMax": 88
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.sixteenth_confused"
+          ]
+        },
+        {
+          "id": "read",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti: gli accenti più forti.",
+            "en": "Read and tap: accents harder."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "ssss",
+                "e-ss",
+                "ss-e",
+                "s-e-s"
+              ],
+              "bars": 1,
+              "bpmMin": 76,
+              "bpmMax": 88,
+              "backing": "funk-a"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l2-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: sedicesimi",
+        "en": "Checkpoint: sixteenths"
+      },
+      "goal": {
+        "it": "Leggere, ripetere e dettare sulla griglia in sedicesimi.",
+        "en": "Read, repeat and dictate on the 16th grid."
+      },
+      "minutes": 5,
+      "checkpoint": true,
+      "sources": [
+        "S01",
+        "S07"
+      ],
+      "prerequisites": [
+        "rhythm-l2-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "read",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Due battute.",
+            "en": "Two bars."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "ssss",
+                "e-ss",
+                "ss-e",
+                "s-e-s"
+              ],
+              "bars": 2,
+              "bpmMin": 84,
+              "bpmMax": 96,
+              "backing": "funk-b"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "repeat",
+          "type": "listen_and_repeat",
+          "prompt": {
+            "it": "Ascolta e ripeti.",
+            "en": "Listen and repeat."
+          },
+          "generator": {
+            "ref": "rhythm.listen_repeat",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "ssss",
+                "e-ss",
+                "ss-e",
+                "s-e-s"
+              ],
+              "bars": 1,
+              "bpmMin": 84,
+              "bpmMax": 96,
+              "backing": "funk-a"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "ghosts",
+          "type": "groove_dictation",
+          "prompt": {
+            "it": "Dettato: rullante e ghost note.",
+            "en": "Dictation: snare and ghost notes."
+          },
+          "generator": {
+            "ref": "rhythm.dictation",
+            "params": {
+              "part": "snare-ghosts",
+              "grooves": [
+                "funk-a",
+                "funk-b",
+                "funk-sparse"
+              ],
+              "bars": 1
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "rhythm.missed_note",
+            "rhythm.extra_tap"
+          ]
+        }
+      ]
+    }
+  ]
+}

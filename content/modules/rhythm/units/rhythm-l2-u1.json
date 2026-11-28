@@ -1,0 +1,298 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm-l2-u1",
+  "module": "rhythm",
+  "level": "rhythm-l2",
+  "title": {
+    "it": "La griglia in sedicesimi",
+    "en": "The 16th-note grid"
+  },
+  "description": {
+    "it": "Contare \"1 e & a\" e leggere le figure da quattro.",
+    "en": "Count \"1 e & a\" and read four-slot figures."
+  },
+  "prerequisites": [
+    "rhythm-l1-u2"
+  ],
+  "skills": [
+    "rhythm-cell:ssss",
+    "rhythm-cell:e-ss",
+    "rhythm-cell:ss-e",
+    "rhythm-cell:s-e-s"
+  ],
+  "lessons": [
+    {
+      "id": "rhythm-l2-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "1 e & a",
+        "en": "1 e & a"
+      },
+      "goal": {
+        "it": "Battere quattro semicrome per beat.",
+        "en": "Tap four sixteenths per beat."
+      },
+      "minutes": 3,
+      "sources": [
+        "S01",
+        "S05"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Quattro per beat",
+            "en": "Four per beat"
+          },
+          "body": {
+            "it": "Il funk vive sulla griglia in sedicesimi: \"1 e & a\". Anche quando non suoni tutte e quattro, le senti.",
+            "en": "Funk lives on the 16th grid: \"1 e & a\". Even when you don't play all four, you feel them."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "funk-a",
+              "bpm": 84
+            }
+          }
+        },
+        {
+          "id": "tap-16ths",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti. Mano leggera.",
+            "en": "Read and tap. Light hand."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "ssss"
+              ],
+              "focus": [
+                "ssss"
+              ],
+              "bars": 1,
+              "bpmMin": 66,
+              "bpmMax": 76,
+              "backing": "click-quarters"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l2-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Figure da quattro",
+        "en": "Four-slot figures"
+      },
+      "goal": {
+        "it": "Croma + due semicrome e le sue sorelle.",
+        "en": "Eighth + two sixteenths and its siblings."
+      },
+      "minutes": 4,
+      "sources": [
+        "S01",
+        "S26"
+      ],
+      "prerequisites": [
+        "rhythm-l2-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "tap-figures",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti.",
+            "en": "Read and tap."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "e-ss",
+                "ss-e",
+                "s-e-s"
+              ],
+              "focus": [
+                "e-ss",
+                "ss-e",
+                "s-e-s"
+              ],
+              "bars": 1,
+              "bpmMin": 70,
+              "bpmMax": 84,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.sixteenth_confused"
+          ]
+        },
+        {
+          "id": "repeat",
+          "type": "listen_and_repeat",
+          "prompt": {
+            "it": "Ascolta e ripeti.",
+            "en": "Listen and repeat."
+          },
+          "generator": {
+            "ref": "rhythm.listen_repeat",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "e-ss",
+                "ss-e",
+                "s-e-s"
+              ],
+              "bars": 1,
+              "bpmMin": 72,
+              "bpmMax": 84,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l2-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Leggi e scrivi",
+        "en": "Read and write"
+      },
+      "goal": {
+        "it": "Leggere due battute e dettarne una.",
+        "en": "Read two bars and dictate one."
+      },
+      "minutes": 4,
+      "sources": [
+        "S01",
+        "S05"
+      ],
+      "prerequisites": [
+        "rhythm-l2-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "read",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Due battute sopra un groove funk.",
+            "en": "Two bars over a funk groove."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "ssss",
+                "e-ss",
+                "ss-e",
+                "s-e-s"
+              ],
+              "bars": 2,
+              "bpmMin": 76,
+              "bpmMax": 88,
+              "backing": "funk-sparse"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "dictation",
+          "type": "groove_dictation",
+          "prompt": {
+            "it": "Scrivi il ritmo che senti sulla griglia.",
+            "en": "Write the rhythm you hear on the grid."
+          },
+          "generator": {
+            "ref": "rhythm.dictation",
+            "params": {
+              "part": "rhythm",
+              "pool": [
+                "q",
+                "ee",
+                "e-ss",
+                "ss-e"
+              ],
+              "grooves": [
+                "backbeat-basic"
+              ],
+              "bars": 1
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.sixteenth_confused"
+          ]
+        }
+      ]
+    }
+  ]
+}

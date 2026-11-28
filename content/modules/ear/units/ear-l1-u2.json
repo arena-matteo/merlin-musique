@@ -1,0 +1,246 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l1-u2",
+  "module": "ear",
+  "level": "ear-l1",
+  "title": {
+    "it": "La quarta",
+    "en": "The fourth"
+  },
+  "description": {
+    "it": "Quarta e quinta: cugine che si confondono.",
+    "en": "Fourth and fifth: cousins that get mixed up."
+  },
+  "prerequisites": [
+    "ear-l1-u1"
+  ],
+  "skills": [
+    "interval:P4"
+  ],
+  "lessons": [
+    {
+      "id": "ear-l1-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "La quarta",
+        "en": "The fourth"
+      },
+      "goal": {
+        "it": "Distinguere quarta e quinta.",
+        "en": "Tell the fourth from the fifth."
+      },
+      "minutes": 3,
+      "sources": [
+        "S30"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Quarta contro quinta",
+            "en": "Fourth vs fifth"
+          },
+          "body": {
+            "it": "La quarta \"apre\", la quinta \"chiude\". Sono complementari: una quarta sopra è una quinta sotto.",
+            "en": "The fourth opens, the fifth closes. They're complements: a fourth up is a fifth down."
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "P4",
+                "P5"
+              ],
+              "modes": [
+                "asc"
+              ],
+              "context": "drone",
+              "instrument": "bass"
+            }
+          }
+        },
+        {
+          "id": "p4-p5",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Quarta o quinta?",
+            "en": "Fourth or fifth?"
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "P4",
+                "P5"
+              ],
+              "modes": [
+                "harmonic",
+                "asc"
+              ],
+              "context": "drone",
+              "instrument": "bass"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow",
+            "ear.fourth_fifth"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l1-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Quarte nei riff",
+        "en": "Fourths in riffs"
+      },
+      "goal": {
+        "it": "Quarta, quinta e ottava sopra un vamp.",
+        "en": "Fourth, fifth and octave over a vamp."
+      },
+      "minutes": 3,
+      "sources": [
+        "S30",
+        "S17"
+      ],
+      "prerequisites": [
+        "ear-l1-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "p4-p5-p8",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Che intervallo è?",
+            "en": "Which interval is it?"
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "P4",
+                "P5",
+                "P8"
+              ],
+              "modes": [
+                "asc",
+                "desc"
+              ],
+              "context": "groove",
+              "instrument": "bass"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow",
+            "ear.fourth_fifth"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l1-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: intervalli del basso",
+        "en": "Checkpoint: bass intervals"
+      },
+      "goal": {
+        "it": "Quarta, quinta e ottava in ogni direzione.",
+        "en": "Fourth, fifth and octave in every direction."
+      },
+      "minutes": 4,
+      "checkpoint": true,
+      "sources": [
+        "S30"
+      ],
+      "prerequisites": [
+        "ear-l1-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "all",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Che intervallo è?",
+            "en": "Which interval is it?"
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "P4",
+                "P5",
+                "P8"
+              ],
+              "modes": [
+                "asc",
+                "desc",
+                "harmonic"
+              ],
+              "context": "groove",
+              "instrument": "mixed"
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow",
+            "ear.fourth_fifth"
+          ]
+        },
+        {
+          "id": "compare",
+          "type": "interval_compare",
+          "prompt": {
+            "it": "Più largo, più stretto o uguale?",
+            "en": "Wider, narrower or the same?"
+          },
+          "generator": {
+            "ref": "pitch.interval_compare",
+            "params": {
+              "set": [
+                "P4",
+                "P5",
+                "P8"
+              ],
+              "modes": [
+                "asc",
+                "harmonic"
+              ],
+              "context": "groove"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow"
+          ]
+        }
+      ]
+    }
+  ]
+}

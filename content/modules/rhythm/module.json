@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm",
+  "title": { "it": "Ritmo", "en": "Rhythm" },
+  "description": { "it": "Dal pulse al pocket: suddivisioni, sincopi, feel e metri dispari, sempre dentro un groove.", "en": "From pulse to pocket: subdivisions, syncopation, feel and odd meters, always inside a groove." },
+  "levels": [
+    { "id": "rhythm-l1", "order": 1, "prerequisites": [], "checkpoint": "rhythm-l1-u2-l3",
+      "title": { "it": "Pulse e backbeat", "en": "Pulse and backbeat" },
+      "description": { "it": "Semiminime, crome e il 2 e 4.", "en": "Quarters, eighths and the 2 and 4." },
+      "units": ["rhythm-l1-u1", "rhythm-l1-u2"] },
+    { "id": "rhythm-l2", "order": 2, "prerequisites": ["rhythm-l1"], "checkpoint": "rhythm-l2-u2-l3",
+      "title": { "it": "Griglia in sedicesimi e ghost note", "en": "16th grid and ghost notes" },
+      "description": { "it": "Contare \"1 e & a\" e sentire le note fantasma.", "en": "Counting \"1 e & a\" and hearing ghost notes." },
+      "units": ["rhythm-l2-u1", "rhythm-l2-u2"] },
+    { "id": "rhythm-l3", "order": 3, "prerequisites": ["rhythm-l2"], "checkpoint": "rhythm-l3-u2-l3",
+      "title": { "it": "Sincope", "en": "Syncopation" },
+      "description": { "it": "Anticipi, legature, figure puntate, accenti in levare e spazio.", "en": "Anticipations, ties, dotted figures, off-beat accents and space." },
+      "units": ["rhythm-l3-u1", "rhythm-l3-u2"] },
+    { "id": "rhythm-l4", "order": 4, "prerequisites": ["rhythm-l3"], "checkpoint": "rhythm-l4-u2-l3",
+      "title": { "it": "Feel", "en": "Feel" },
+      "description": { "it": "Terzine, swing, shuffle, laid-back e pushed.", "en": "Triplets, swing, shuffle, laid-back and pushed." },
+      "units": ["rhythm-l4-u1", "rhythm-l4-u2"] },
+    { "id": "rhythm-l5", "order": 5, "prerequisites": ["rhythm-l4"], "checkpoint": "rhythm-l5-u2-l3",
+      "title": { "it": "Metri dispari e mobili", "en": "Odd and changing meters" },
+      "description": { "it": "5/8, 7/8 e cambi di metro, con il groove al primo posto.", "en": "5/8, 7/8 and meter changes, groove first." },
+      "units": ["rhythm-l5-u1", "rhythm-l5-u2"] }
+  ]
+}

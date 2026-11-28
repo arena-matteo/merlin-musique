@@ -1,0 +1,260 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "tuner-l1-u2",
+  "module": "tuner",
+  "level": "tuner-l1",
+  "title": {
+    "it": "Accordature alternative",
+    "en": "Alternate tunings"
+  },
+  "description": {
+    "it": "Abbassare, aprire, cambiare colore.",
+    "en": "Drop, open, change colour."
+  },
+  "prerequisites": [
+    "tuner-l1-u1"
+  ],
+  "skills": [
+    "tuner:drop",
+    "tuner:open",
+    "tuner:dadgad"
+  ],
+  "lessons": [
+    {
+      "id": "tuner-l1-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Drop D e Drop C",
+        "en": "Drop D and Drop C"
+      },
+      "goal": {
+        "it": "Abbassare la corda grave.",
+        "en": "Drop the low string."
+      },
+      "minutes": 4,
+      "sources": [
+        "S52"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Drop",
+            "en": "Drop"
+          },
+          "body": {
+            "it": "Drop D abbassa il Mi grave a Re: power chord con un dito e riff più profondi. Drop C scende di un altro tono.",
+            "en": "Drop D lowers the low E to D: one-finger power chords and deeper riffs. Drop C goes a whole step lower."
+          },
+          "generator": {
+            "ref": "tuner.identify_string",
+            "params": {
+              "tuning": "gtr-drop-d",
+              "timbre": "guitar"
+            }
+          }
+        },
+        {
+          "id": "drop-d",
+          "type": "tune_string",
+          "prompt": {
+            "it": "Accorda in Drop D.",
+            "en": "Tune to Drop D."
+          },
+          "generator": {
+            "ref": "tuner.tune",
+            "params": {
+              "tuning": "gtr-drop-d"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 1,
+            "maxCents": 5,
+            "holdSeconds": 1
+          },
+          "feedback": [
+            "tuner.too_sharp",
+            "tuner.too_flat",
+            "tuner.unstable",
+            "tuner.no_signal"
+          ]
+        },
+        {
+          "id": "bass-drop-d",
+          "type": "tune_string",
+          "prompt": {
+            "it": "Basso in Drop D.",
+            "en": "Bass in Drop D."
+          },
+          "generator": {
+            "ref": "tuner.tune",
+            "params": {
+              "tuning": "bass4-drop-d"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 1,
+            "maxCents": 5,
+            "holdSeconds": 1
+          },
+          "feedback": [
+            "tuner.too_sharp",
+            "tuner.too_flat",
+            "tuner.unstable",
+            "tuner.no_signal"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tuner-l1-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Accordature aperte",
+        "en": "Open tunings"
+      },
+      "goal": {
+        "it": "Open G, Open D e DADGAD.",
+        "en": "Open G, Open D and DADGAD."
+      },
+      "minutes": 4,
+      "sources": [
+        "S52",
+        "S53"
+      ],
+      "prerequisites": [
+        "tuner-l1-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "open-g",
+          "type": "tune_string",
+          "prompt": {
+            "it": "Accorda in Open G.",
+            "en": "Tune to Open G."
+          },
+          "generator": {
+            "ref": "tuner.tune",
+            "params": {
+              "tuning": "gtr-open-g"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 1,
+            "maxCents": 5,
+            "holdSeconds": 1
+          },
+          "feedback": [
+            "tuner.too_sharp",
+            "tuner.too_flat",
+            "tuner.unstable",
+            "tuner.no_signal"
+          ]
+        },
+        {
+          "id": "dadgad",
+          "type": "tune_string",
+          "prompt": {
+            "it": "Accorda in DADGAD.",
+            "en": "Tune to DADGAD."
+          },
+          "generator": {
+            "ref": "tuner.tune",
+            "params": {
+              "tuning": "gtr-dadgad"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 1,
+            "maxCents": 5,
+            "holdSeconds": 1
+          },
+          "feedback": [
+            "tuner.too_sharp",
+            "tuner.too_flat",
+            "tuner.unstable",
+            "tuner.no_signal"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tuner-l1-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: mezzo tono sotto",
+        "en": "Checkpoint: half step down"
+      },
+      "goal": {
+        "it": "Mi♭ standard e riconoscere le corde.",
+        "en": "E♭ standard and recognising strings."
+      },
+      "minutes": 4,
+      "checkpoint": true,
+      "sources": [
+        "S52",
+        "S54"
+      ],
+      "prerequisites": [
+        "tuner-l1-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "eb",
+          "type": "tune_string",
+          "prompt": {
+            "it": "Chitarra in Mi♭ standard.",
+            "en": "Guitar in E♭ standard."
+          },
+          "generator": {
+            "ref": "tuner.tune",
+            "params": {
+              "tuning": "gtr-eb"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 1,
+            "maxCents": 5,
+            "holdSeconds": 1
+          },
+          "feedback": [
+            "tuner.too_sharp",
+            "tuner.too_flat",
+            "tuner.unstable",
+            "tuner.no_signal"
+          ]
+        },
+        {
+          "id": "which",
+          "type": "identify_string",
+          "prompt": {
+            "it": "Quale corda? (Open D)",
+            "en": "Which string? (Open D)"
+          },
+          "generator": {
+            "ref": "tuner.identify_string",
+            "params": {
+              "tuning": "gtr-open-d",
+              "timbre": "guitar"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "tuner.wrong_string"
+          ]
+        }
+      ]
+    }
+  ]
+}

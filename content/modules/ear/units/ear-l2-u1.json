@@ -1,0 +1,245 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l2-u1",
+  "module": "ear",
+  "level": "ear-l2",
+  "title": {
+    "it": "Terze e settima minore",
+    "en": "Thirds and the minor seventh"
+  },
+  "description": {
+    "it": "Il colore del riff: scuro, luminoso, funky.",
+    "en": "Riff colour: dark, bright, funky."
+  },
+  "prerequisites": [
+    "ear-l1-u2"
+  ],
+  "skills": [
+    "interval:m3",
+    "interval:M3",
+    "interval:m7"
+  ],
+  "lessons": [
+    {
+      "id": "ear-l2-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Terza minore e maggiore",
+        "en": "Minor and major third"
+      },
+      "goal": {
+        "it": "Sentire la qualità della terza.",
+        "en": "Hear the quality of the third."
+      },
+      "minutes": 3,
+      "sources": [
+        "S30",
+        "S32"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Due terze",
+            "en": "Two thirds"
+          },
+          "body": {
+            "it": "La terza minore (3 semitoni) è il cuore della pentatonica minore. La maggiore (4) rende l'accordo luminoso.",
+            "en": "The minor third (3 semitones) is the heart of the minor pentatonic. The major third (4) makes a chord bright."
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "m3",
+                "M3"
+              ],
+              "modes": [
+                "harmonic"
+              ],
+              "context": "drone",
+              "instrument": "ep"
+            }
+          }
+        },
+        {
+          "id": "thirds",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Terza minore o maggiore?",
+            "en": "Minor or major third?"
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "m3",
+                "M3"
+              ],
+              "modes": [
+                "harmonic",
+                "asc"
+              ],
+              "context": "drone",
+              "instrument": "ep"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow",
+            "ear.third_quality"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l2-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "La settima del funk",
+        "en": "The funk seventh"
+      },
+      "goal": {
+        "it": "Riconoscere la settima minore.",
+        "en": "Recognise the minor seventh."
+      },
+      "minutes": 4,
+      "sources": [
+        "S30",
+        "S14"
+      ],
+      "prerequisites": [
+        "ear-l2-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Settima minore",
+            "en": "Minor seventh"
+          },
+          "body": {
+            "it": "Dieci semitoni sopra la radice: la settima minore dà il sapore a ogni vamp di dominante e minore.",
+            "en": "Ten semitones above the root: the minor seventh flavours every dominant and minor vamp."
+          },
+          "generator": {
+            "ref": "bass.line",
+            "params": {
+              "templates": [
+                "root-5-oct"
+              ],
+              "scale": "mixolydian",
+              "keys": [
+                "E",
+                "A",
+                "D",
+                "G"
+              ],
+              "progression": "vamp-I7"
+            }
+          }
+        },
+        {
+          "id": "m7",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Che intervallo è?",
+            "en": "Which interval is it?"
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "m7",
+                "P8",
+                "P5"
+              ],
+              "modes": [
+                "asc",
+                "harmonic"
+              ],
+              "context": "groove",
+              "instrument": "bass"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow",
+            "ear.seventh_quality"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l2-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Mix: terze, quarte, quinte, settime",
+        "en": "Mix: thirds, fourths, fifths, sevenths"
+      },
+      "goal": {
+        "it": "Tutto quello che hai sentito finora.",
+        "en": "Everything you've heard so far."
+      },
+      "minutes": 4,
+      "sources": [
+        "S30"
+      ],
+      "prerequisites": [
+        "ear-l2-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "mix",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Che intervallo è?",
+            "en": "Which interval is it?"
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "m3",
+                "M3",
+                "P4",
+                "P5",
+                "m7",
+                "P8"
+              ],
+              "modes": [
+                "asc",
+                "desc"
+              ],
+              "context": "groove",
+              "instrument": "mixed"
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow"
+          ]
+        }
+      ]
+    }
+  ]
+}

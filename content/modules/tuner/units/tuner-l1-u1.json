@@ -1,0 +1,230 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "tuner-l1-u1",
+  "module": "tuner",
+  "level": "tuner-l1",
+  "title": {
+    "it": "Le corde",
+    "en": "The strings"
+  },
+  "description": {
+    "it": "Nomi delle corde e accordatura standard.",
+    "en": "String names and standard tuning."
+  },
+  "prerequisites": [],
+  "skills": [
+    "tuner:string-names",
+    "tuner:standard"
+  ],
+  "lessons": [
+    {
+      "id": "tuner-l1-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Come si chiamano",
+        "en": "What they're called"
+      },
+      "goal": {
+        "it": "Riconoscere le corde dell'accordatura standard.",
+        "en": "Recognise the strings of standard tuning."
+      },
+      "minutes": 3,
+      "sources": [
+        "S52",
+        "S54"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Dal grave all'acuto",
+            "en": "Low to high"
+          },
+          "body": {
+            "it": "Chitarra: Mi La Re Sol Si Mi. Basso: Mi La Re Sol. Si parte dalla corda più grossa.",
+            "en": "Guitar: E A D G B E. Bass: E A D G. Start from the thickest string."
+          },
+          "generator": {
+            "ref": "tuner.identify_string",
+            "params": {
+              "tuning": "gtr-standard",
+              "timbre": "guitar"
+            }
+          }
+        },
+        {
+          "id": "which-gtr",
+          "type": "identify_string",
+          "prompt": {
+            "it": "Quale corda suona? (chitarra)",
+            "en": "Which string is it? (guitar)"
+          },
+          "generator": {
+            "ref": "tuner.identify_string",
+            "params": {
+              "tuning": "gtr-standard",
+              "timbre": "guitar"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "tuner.wrong_string"
+          ]
+        },
+        {
+          "id": "which-bass",
+          "type": "identify_string",
+          "prompt": {
+            "it": "Quale corda suona? (basso)",
+            "en": "Which string is it? (bass)"
+          },
+          "generator": {
+            "ref": "tuner.identify_string",
+            "params": {
+              "tuning": "bass4-standard",
+              "timbre": "bass"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "tuner.wrong_string"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tuner-l1-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Accorda la chitarra",
+        "en": "Tune the guitar"
+      },
+      "goal": {
+        "it": "Standard, una corda alla volta.",
+        "en": "Standard, one string at a time."
+      },
+      "minutes": 3,
+      "sources": [
+        "S52",
+        "S55",
+        "S56"
+      ],
+      "prerequisites": [
+        "tuner-l1-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "tune",
+          "type": "tune_string",
+          "prompt": {
+            "it": "Suona la corda indicata e portala al centro.",
+            "en": "Play the string shown and bring it to the centre."
+          },
+          "generator": {
+            "ref": "tuner.tune",
+            "params": {
+              "tuning": "gtr-standard",
+              "a4": 440
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 1,
+            "maxCents": 5,
+            "holdSeconds": 1
+          },
+          "feedback": [
+            "tuner.too_sharp",
+            "tuner.too_flat",
+            "tuner.unstable",
+            "tuner.no_signal",
+            "tuner.wrong_string"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tuner-l1-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Accorda il basso",
+        "en": "Tune the bass"
+      },
+      "goal": {
+        "it": "4 corde e 5 corde.",
+        "en": "4-string and 5-string."
+      },
+      "minutes": 3,
+      "sources": [
+        "S54",
+        "S55"
+      ],
+      "prerequisites": [
+        "tuner-l1-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "tune4",
+          "type": "tune_string",
+          "prompt": {
+            "it": "Basso 4 corde: una corda alla volta.",
+            "en": "4-string bass: one string at a time."
+          },
+          "generator": {
+            "ref": "tuner.tune",
+            "params": {
+              "tuning": "bass4-standard"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 1,
+            "maxCents": 5,
+            "holdSeconds": 1
+          },
+          "feedback": [
+            "tuner.too_sharp",
+            "tuner.too_flat",
+            "tuner.unstable",
+            "tuner.no_signal"
+          ]
+        },
+        {
+          "id": "tune5",
+          "type": "tune_string",
+          "prompt": {
+            "it": "5 corde: il Si basso è a 31 Hz, lascialo suonare.",
+            "en": "5-string: the low B is at 31 Hz, let it ring."
+          },
+          "generator": {
+            "ref": "tuner.tune",
+            "params": {
+              "tuning": "bass5-standard"
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 1,
+            "maxCents": 5,
+            "holdSeconds": 1
+          },
+          "feedback": [
+            "tuner.too_sharp",
+            "tuner.too_flat",
+            "tuner.unstable",
+            "tuner.no_signal"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "$schema": "../schema/generators.schema.json",
+  "schemaVersion": "1.0.0",
+  "namespace": "bass",
+  "description": "Original one-bar bass-line templates on a 16th grid (16 tokens). Tokens: scale degree relative to the current chord root ('1', 'b3', '5', 'b7', '8' = octave above, '1-' = octave below), '.' = no attack, '-' = sustain previous note, 'x' = dead/muted note, 'ca' = chromatic approach (half step below the next chord's root, resolved at render time). Degrees are filtered by the scale of the current chord.",
+  "sources": [
+    "S14",
+    "S17",
+    "S32",
+    "S34",
+    "S35",
+    "S36",
+    "S03"
+  ],
+  "generators": [
+    {
+      "id": "line",
+      "description": "Renders a bass line over a progression or vamp from a template set. Rules: root on beat 1 of each chord change (C-10); template degrees not in the chord's scale are replaced by the nearest scale tone; 'ca' only on slot 15 before a chord change; register clamp per instrument (C-12); kick-bass interlock checked against the chosen groove (C-14).",
+      "constraints": [
+        "C-10",
+        "C-11",
+        "C-12",
+        "C-13",
+        "C-14"
+      ],
+      "params": {
+        "templates": {
+          "type": "string[]",
+          "dataRef": "bass:templates"
+        },
+        "scale": {
+          "type": "string",
+          "dataRef": "pitch:scales"
+        },
+        "keys": {
+          "type": "string[]",
+          "dataRef": "pitch:keys"
+        },
+        "progression": {
+          "type": "string",
+          "dataRef": "harmony:progressions",
+          "default": "vamp-i7"
+        },
+        "groove": {
+          "type": "string",
+          "dataRef": "groove:patterns",
+          "default": "funk-a"
+        },
+        "bpmMin": {
+          "type": "integer",
+          "min": 60,
+          "max": 130,
+          "default": 90
+        },
+        "bpmMax": {
+          "type": "integer",
+          "min": 60,
+          "max": 130,
+          "default": 104
+        },
+        "instrument": {
+          "type": "string",
+          "enum": [
+            "bass4",
+            "bass5"
+          ],
+          "default": "bass4"
+        }
+      }
+    },
+    {
+      "id": "dictation",
+      "description": "Plays a generated bass line 3 times (plus optional slow replay); user enters notes (degrees or names) on the on-screen fretboard/keyboard; rhythm optionally given. Scoring per note: pitch class + octave if 'strictOctave'.",
+      "constraints": [
+        "C-10",
+        "C-11",
+        "C-12",
+        "C-13"
+      ],
+      "params": {
+        "templates": {
+          "type": "string[]",
+          "dataRef": "bass:templates"
+        },
+        "scale": {
+          "type": "string",
+          "dataRef": "pitch:scales"
+        },
+        "keys": {
+          "type": "string[]",
+          "dataRef": "pitch:keys"
+        },
+        "progression": {
+          "type": "string",
+          "dataRef": "harmony:progressions",
+          "default": "vamp-i7"
+        },
+        "rhythmGiven": {
+          "type": "boolean",
+          "default": true
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "degrees",
+            "names"
+          ],
+          "default": "degrees"
+        },
+        "strictOctave": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    }
+  ],
+  "data": {
+    "templates": {
+      "root-pump": {
+        "tags": [
+          "basic"
+        ],
+        "level": 1,
+        "steps": "1 . . 1 . . 1 . . . 1 . . . . ."
+      },
+      "root-octave": {
+        "tags": [
+          "octave"
+        ],
+        "level": 1,
+        "steps": "1 . . . . . 8 . 1 . . . . . 8 ."
+      },
+      "root-5-oct": {
+        "tags": [
+          "arpeggio"
+        ],
+        "level": 2,
+        "steps": "1 . . 5 . . 8 . . . b7 . 5 . . ."
+      },
+      "penta-riff": {
+        "tags": [
+          "riff"
+        ],
+        "level": 2,
+        "steps": "1 . b3 . 4 . . . 5 . . b7 . 5 . ."
+      },
+      "dorian-walk": {
+        "tags": [
+          "modal"
+        ],
+        "level": 3,
+        "steps": "1 . . b3 . . 4 . 5 . 6 . b7 . . ."
+      },
+      "mixo-hook": {
+        "tags": [
+          "modal"
+        ],
+        "level": 3,
+        "steps": "1 . . . 3 . 5 . . . 6 b7 . . 8 ."
+      },
+      "dead-notes": {
+        "tags": [
+          "ghost"
+        ],
+        "level": 3,
+        "steps": "1 x . 1 . x 8 . x 1 . . b7 . 5 ."
+      },
+      "approach": {
+        "tags": [
+          "approach"
+        ],
+        "level": 3,
+        "steps": "1 . . 5 . . 8 . . . 5 . . . . ca"
+      },
+      "anticipate": {
+        "tags": [
+          "anticipation"
+        ],
+        "level": 3,
+        "steps": "- . . 1 . . 5 . . . 8 . . . . 1"
+      },
+      "space": {
+        "tags": [
+          "space"
+        ],
+        "level": 2,
+        "steps": "1 - - . . . . . . . b7 . 8 . . ."
+      },
+      "call": {
+        "tags": [
+          "call-response"
+        ],
+        "level": 4,
+        "steps": "1 . . b3 . 4 . . . . . . . . . ."
+      },
+      "response": {
+        "tags": [
+          "call-response"
+        ],
+        "level": 4,
+        "steps": ". . . . . . . . 5 . b7 . 8 . . .",
+        "continuesChord": true
+      }
+    }
+  }
+}

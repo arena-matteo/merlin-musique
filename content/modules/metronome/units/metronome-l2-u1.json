@@ -1,0 +1,217 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "metronome-l2-u1",
+  "module": "metronome",
+  "level": "metronome-l2",
+  "title": {
+    "it": "Tempo trainer e suddivisioni",
+    "en": "Tempo trainer and subdivisions"
+  },
+  "description": {
+    "it": "Salire di tempo senza perdere il pocket, e cambiare suddivisione al volo.",
+    "en": "Speed up without losing the pocket, and switch subdivisions on the fly."
+  },
+  "prerequisites": [
+    "metronome-l1-u2"
+  ],
+  "skills": [
+    "metro:trainer",
+    "metro:subdivision"
+  ],
+  "lessons": [
+    {
+      "id": "metronome-l2-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Salire di 5",
+        "en": "Up by 5"
+      },
+      "goal": {
+        "it": "+5 BPM ogni 4 battute.",
+        "en": "+5 BPM every 4 bars."
+      },
+      "minutes": 3,
+      "sources": [
+        "S28"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "trainer",
+          "type": "tempo_trainer",
+          "prompt": {
+            "it": "Il tempo sale ogni 4 battute. Resta rilassato.",
+            "en": "The tempo rises every 4 bars. Stay relaxed."
+          },
+          "generator": {
+            "ref": "metronome.trainer",
+            "params": {
+              "startBpm": 80,
+              "endBpm": 105,
+              "stepBpm": 5,
+              "everyBars": 4,
+              "sound": "backbeat-basic"
+            }
+          },
+          "items": 1,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "metro.stage_failed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metronome-l2-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Cambia suddivisione",
+        "en": "Switch subdivision"
+      },
+      "goal": {
+        "it": "Quarti, crome, terzine, sedicesimi.",
+        "en": "Quarters, eighths, triplets, sixteenths."
+      },
+      "minutes": 4,
+      "sources": [
+        "S28",
+        "S25"
+      ],
+      "prerequisites": [
+        "metronome-l2-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "switch",
+          "type": "subdivision_switch",
+          "prompt": {
+            "it": "Batti la suddivisione indicata. Cambia ogni due battute.",
+            "en": "Tap the subdivision shown. It changes every two bars."
+          },
+          "generator": {
+            "ref": "metronome.subdivision_switch",
+            "params": {
+              "subdivisions": [
+                "quarter",
+                "eighth",
+                "sixteenth"
+              ],
+              "barsEach": 2,
+              "bpm": 72
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "metro.subdivision_wrong"
+          ]
+        },
+        {
+          "id": "switch-trip",
+          "type": "subdivision_switch",
+          "prompt": {
+            "it": "Ora con le terzine.",
+            "en": "Now with triplets."
+          },
+          "generator": {
+            "ref": "metronome.subdivision_switch",
+            "params": {
+              "subdivisions": [
+                "eighth",
+                "triplet",
+                "sixteenth"
+              ],
+              "barsEach": 2,
+              "bpm": 66
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "metro.subdivision_wrong",
+            "rhythm.triplet_vs_sixteenth"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metronome-l2-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Tempo trainer funk",
+        "en": "Funk tempo trainer"
+      },
+      "goal": {
+        "it": "Da 90 a 120 sopra un groove.",
+        "en": "From 90 to 120 over a groove."
+      },
+      "minutes": 4,
+      "sources": [
+        "S28"
+      ],
+      "prerequisites": [
+        "metronome-l2-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "trainer",
+          "type": "tempo_trainer",
+          "prompt": {
+            "it": "Da 90 a 120. Se il groove si sfalda, torna indietro.",
+            "en": "From 90 to 120. If the groove falls apart, step back."
+          },
+          "generator": {
+            "ref": "metronome.trainer",
+            "params": {
+              "startBpm": 90,
+              "endBpm": 120,
+              "stepBpm": 5,
+              "everyBars": 4,
+              "sound": "funk-a"
+            }
+          },
+          "items": 1,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "metro.stage_failed"
+          ]
+        }
+      ]
+    }
+  ]
+}

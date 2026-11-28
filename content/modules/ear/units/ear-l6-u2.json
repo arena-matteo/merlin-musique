@@ -1,0 +1,323 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l6-u2",
+  "module": "ear",
+  "level": "ear-l6",
+  "title": {
+    "it": "Colori armonici",
+    "en": "Harmonic colours"
+  },
+  "description": {
+    "it": "Backdoor, dominanti secondarie, prestiti, passaggi gospel, turnaround.",
+    "en": "Backdoor, secondary dominants, borrowed chords, gospel passing chords, turnarounds."
+  },
+  "prerequisites": [
+    "ear-l6-u1"
+  ],
+  "skills": [
+    "progression:backdoor",
+    "progression:secondary",
+    "progression:borrowed",
+    "progression:gospel",
+    "progression:turnaround"
+  ],
+  "reviewRequired": true,
+  "lessons": [
+    {
+      "id": "ear-l6-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Backdoor e prestiti",
+        "en": "Backdoor and borrowed"
+      },
+      "goal": {
+        "it": "Accordi presi dal minore.",
+        "en": "Chords borrowed from minor."
+      },
+      "minutes": 4,
+      "sources": [
+        "S44",
+        "S46"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Dalla porta di servizio",
+            "en": "Through the back door"
+          },
+          "body": {
+            "it": "iv7 → ♭VII7 → I: si arriva a casa senza passare dal V. Più morbido, più soul.",
+            "en": "iv7 → ♭VII7 → I: you get home without the V. Softer, more soul."
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "backdoor"
+              ],
+              "keys": [
+                "C",
+                "F"
+              ]
+            }
+          }
+        },
+        {
+          "id": "borrowed",
+          "type": "progression_identify",
+          "prompt": {
+            "it": "Quale giro?",
+            "en": "Which progression?"
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "backdoor",
+                "ii-V-I",
+                "borrowed-iv",
+                "borrowed-bVI-bVII"
+              ],
+              "answer": "choice",
+              "keys": [
+                "C",
+                "F",
+                "G",
+                "D",
+                "Bb",
+                "Eb",
+                "A",
+                "E"
+              ]
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "ear.dominant_pull",
+            "general.try_slow",
+            "ear.borrowed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l6-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Dominanti secondarie e turnaround",
+        "en": "Secondary dominants and turnarounds"
+      },
+      "goal": {
+        "it": "V7 di qualcos'altro, e i giri che riportano all'inizio.",
+        "en": "V7 of something else, and loops that bring you back."
+      },
+      "minutes": 4,
+      "sources": [
+        "S45",
+        "S47"
+      ],
+      "prerequisites": [
+        "ear-l6-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "sec",
+          "type": "progression_identify",
+          "prompt": {
+            "it": "Quale giro?",
+            "en": "Which progression?"
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "secdom-V-of-ii",
+                "secdom-V-of-IV",
+                "secdom-V-of-V",
+                "turn-I-vi-ii-V",
+                "turn-iii-VI-ii-V"
+              ],
+              "answer": "choice",
+              "keys": [
+                "C",
+                "F",
+                "G",
+                "D",
+                "Bb",
+                "Eb",
+                "A",
+                "E"
+              ]
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "ear.dominant_pull",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "dict",
+          "type": "progression_dictation",
+          "prompt": {
+            "it": "Scrivi i gradi.",
+            "en": "Write the degrees."
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "secdom-V-of-ii",
+                "turn-I-vi-ii-V"
+              ],
+              "answer": "numerals",
+              "keys": [
+                "C",
+                "F",
+                "G"
+              ]
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "ear.dominant_pull",
+            "general.try_slow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l6-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: passaggi gospel",
+        "en": "Checkpoint: gospel passing chords"
+      },
+      "goal": {
+        "it": "Diminuiti di passaggio, walk-up e turnaround cromatici.",
+        "en": "Passing diminished chords, walk-ups and chromatic turnarounds."
+      },
+      "minutes": 5,
+      "checkpoint": true,
+      "sources": [
+        "S48",
+        "S47",
+        "S40"
+      ],
+      "prerequisites": [
+        "ear-l6-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Accordi di passaggio",
+            "en": "Passing chords"
+          },
+          "body": {
+            "it": "Tra I e ii infila un diminuito: Cmaj7 → C♯°7 → Dm7. Il basso sale di semitono, l'armonia scivola.",
+            "en": "Slip a diminished chord between I and ii: Cmaj7 → C♯°7 → Dm7. The bass climbs by half steps, the harmony glides."
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "gospel-passing-dim"
+              ],
+              "keys": [
+                "C",
+                "F"
+              ]
+            }
+          }
+        },
+        {
+          "id": "gospel",
+          "type": "progression_identify",
+          "prompt": {
+            "it": "Quale giro?",
+            "en": "Which progression?"
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "gospel-passing-dim",
+                "gospel-IV-sharpIV",
+                "gospel-walkup",
+                "turn-chromatic",
+                "turn-I-vi-ii-V"
+              ],
+              "answer": "choice",
+              "keys": [
+                "C",
+                "F",
+                "Bb",
+                "Eb"
+              ]
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "ear.dominant_pull",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "dict",
+          "type": "progression_dictation",
+          "prompt": {
+            "it": "Scrivi gli accordi.",
+            "en": "Write the chords."
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "gospel-passing-dim",
+                "gospel-IV-sharpIV"
+              ],
+              "answer": "symbols",
+              "keys": [
+                "C",
+                "F"
+              ]
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "ear.dominant_pull",
+            "general.try_slow",
+            "ear.spelling",
+            "ear.slash"
+          ]
+        }
+      ]
+    }
+  ]
+}

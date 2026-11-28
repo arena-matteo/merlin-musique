@@ -1,0 +1,317 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l3-u2",
+  "module": "ear",
+  "level": "ear-l3",
+  "title": {
+    "it": "Dorica, misolidia e linee di basso",
+    "en": "Dorian, Mixolydian and bass lines"
+  },
+  "description": {
+    "it": "I modi dei vamp funk e il dettato di linee di basso.",
+    "en": "The modes of funk vamps and bass-line dictation."
+  },
+  "prerequisites": [
+    "ear-l3-u1"
+  ],
+  "skills": [
+    "scale:dorian",
+    "scale:mixolydian",
+    "bassline:dictation",
+    "bassline:approach"
+  ],
+  "lessons": [
+    {
+      "id": "ear-l3-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Il colore dorico",
+        "en": "The Dorian colour"
+      },
+      "goal": {
+        "it": "La sesta maggiore sopra un vamp minore.",
+        "en": "The major sixth over a minor vamp."
+      },
+      "minutes": 4,
+      "sources": [
+        "S34",
+        "S17"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Minore, ma luminoso",
+            "en": "Minor, but bright"
+          },
+          "body": {
+            "it": "Il dorico è un minore con la sesta maggiore. Su un vamp m7 è il suono funk per eccellenza.",
+            "en": "Dorian is minor with a major sixth. Over an m7 vamp it's the quintessential funk sound."
+          },
+          "generator": {
+            "ref": "bass.line",
+            "params": {
+              "templates": [
+                "dorian-walk"
+              ],
+              "scale": "dorian",
+              "keys": [
+                "E",
+                "A",
+                "D",
+                "G"
+              ],
+              "progression": "vamp-i7"
+            }
+          }
+        },
+        {
+          "id": "degrees",
+          "type": "scale_degree_identify",
+          "prompt": {
+            "it": "Che grado è?",
+            "en": "Which degree?"
+          },
+          "generator": {
+            "ref": "pitch.scale_degree",
+            "params": {
+              "scale": "dorian",
+              "degrees": [
+                "1",
+                "b3",
+                "4",
+                "5",
+                "6",
+                "b7"
+              ],
+              "keys": [
+                "E",
+                "A",
+                "D"
+              ]
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.degree_confused"
+          ]
+        },
+        {
+          "id": "bass",
+          "type": "bassline_dictation",
+          "prompt": {
+            "it": "Scrivi la linea di basso (gradi).",
+            "en": "Write the bass line (degrees)."
+          },
+          "generator": {
+            "ref": "bass.dictation",
+            "params": {
+              "templates": [
+                "root-pump",
+                "root-octave"
+              ],
+              "scale": "dorian",
+              "keys": [
+                "E",
+                "A",
+                "D",
+                "G"
+              ],
+              "progression": "vamp-i7",
+              "rhythmGiven": true
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.bass_note_wrong",
+            "general.try_slow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l3-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Il colore misolidio",
+        "en": "The Mixolydian colour"
+      },
+      "goal": {
+        "it": "Vamp di dominante e la ♭7.",
+        "en": "Dominant vamps and the ♭7."
+      },
+      "minutes": 4,
+      "sources": [
+        "S35",
+        "S17"
+      ],
+      "prerequisites": [
+        "ear-l3-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "degrees",
+          "type": "scale_degree_identify",
+          "prompt": {
+            "it": "Che grado è?",
+            "en": "Which degree?"
+          },
+          "generator": {
+            "ref": "pitch.scale_degree",
+            "params": {
+              "scale": "mixolydian",
+              "degrees": [
+                "1",
+                "3",
+                "5",
+                "6",
+                "b7"
+              ],
+              "keys": [
+                "E",
+                "A",
+                "G"
+              ]
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.degree_confused"
+          ]
+        },
+        {
+          "id": "bass",
+          "type": "bassline_dictation",
+          "prompt": {
+            "it": "Scrivi la linea di basso.",
+            "en": "Write the bass line."
+          },
+          "generator": {
+            "ref": "bass.dictation",
+            "params": {
+              "templates": [
+                "mixo-hook",
+                "root-5-oct"
+              ],
+              "scale": "mixolydian",
+              "keys": [
+                "E",
+                "A",
+                "D",
+                "G"
+              ],
+              "progression": "vamp-I7"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.bass_note_wrong"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l3-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: linee di basso",
+        "en": "Checkpoint: bass lines"
+      },
+      "goal": {
+        "it": "Linee su due accordi con avvicinamenti cromatici.",
+        "en": "Two-chord lines with chromatic approaches."
+      },
+      "minutes": 5,
+      "checkpoint": true,
+      "sources": [
+        "S17",
+        "S36",
+        "S34"
+      ],
+      "prerequisites": [
+        "ear-l3-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "bass",
+          "type": "bassline_dictation",
+          "prompt": {
+            "it": "Linea su due accordi: attento all'ultimo sedicesimo.",
+            "en": "Two-chord line: watch the last sixteenth."
+          },
+          "generator": {
+            "ref": "bass.dictation",
+            "params": {
+              "templates": [
+                "approach",
+                "dorian-walk",
+                "penta-riff"
+              ],
+              "scale": "dorian",
+              "keys": [
+                "E",
+                "A",
+                "D",
+                "G"
+              ],
+              "progression": "vamp-i7-IV7"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "ear.bass_note_wrong",
+            "ear.chromatic_approach"
+          ]
+        },
+        {
+          "id": "names",
+          "type": "melodic_dictation",
+          "prompt": {
+            "it": "Scrivi il riff con i nomi delle note.",
+            "en": "Write the riff with note names."
+          },
+          "generator": {
+            "ref": "pitch.riff",
+            "params": {
+              "scale": "dorian",
+              "lengthMin": 3,
+              "lengthMax": 5,
+              "keys": [
+                "D",
+                "A"
+              ],
+              "answer": "names",
+              "rhythmGiven": true
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "ear.degree_confused",
+            "ear.spelling"
+          ]
+        }
+      ]
+    }
+  ]
+}

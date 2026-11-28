@@ -1,0 +1,203 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "metronome-l2-u2",
+  "module": "metronome",
+  "level": "metronome-l2",
+  "title": {
+    "it": "Stimare il tempo",
+    "en": "Estimate the tempo"
+  },
+  "description": {
+    "it": "Sentire quanti BPM ha un groove senza guardare.",
+    "en": "Hear a groove's BPM without looking."
+  },
+  "prerequisites": [
+    "metronome-l2-u1"
+  ],
+  "skills": [
+    "metro:tempo-estimate"
+  ],
+  "lessons": [
+    {
+      "id": "metronome-l2-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Lento, medio, veloce",
+        "en": "Slow, medium, fast"
+      },
+      "goal": {
+        "it": "Stima entro 10 BPM.",
+        "en": "Estimate within 10 BPM."
+      },
+      "minutes": 3,
+      "sources": [
+        "S28"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "estimate",
+          "type": "tempo_estimate",
+          "prompt": {
+            "it": "Quanti BPM?",
+            "en": "How many BPM?"
+          },
+          "generator": {
+            "ref": "metronome.tempo_estimate",
+            "params": {
+              "grooves": [
+                "backbeat-basic",
+                "halftime-a"
+              ],
+              "bpmMin": 70,
+              "bpmMax": 130,
+              "toleranceBpm": 10
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "metro.tempo_too_fast",
+            "metro.tempo_too_slow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metronome-l2-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Più preciso",
+        "en": "More precise"
+      },
+      "goal": {
+        "it": "Stima entro 6 BPM.",
+        "en": "Estimate within 6 BPM."
+      },
+      "minutes": 3,
+      "sources": [
+        "S28"
+      ],
+      "prerequisites": [
+        "metronome-l2-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "estimate",
+          "type": "tempo_estimate",
+          "prompt": {
+            "it": "Quanti BPM?",
+            "en": "How many BPM?"
+          },
+          "generator": {
+            "ref": "metronome.tempo_estimate",
+            "params": {
+              "grooves": [
+                "funk-a",
+                "funk-b",
+                "shuffle-a"
+              ],
+              "bpmMin": 80,
+              "bpmMax": 120,
+              "toleranceBpm": 6
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "metro.tempo_too_fast",
+            "metro.tempo_too_slow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "metronome-l2-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: tempo interno",
+        "en": "Checkpoint: internal time"
+      },
+      "goal": {
+        "it": "Stima, tieni e accelera.",
+        "en": "Estimate, hold and speed up."
+      },
+      "minutes": 4,
+      "checkpoint": true,
+      "sources": [
+        "S28",
+        "S20"
+      ],
+      "prerequisites": [
+        "metronome-l2-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "estimate",
+          "type": "tempo_estimate",
+          "prompt": {
+            "it": "Quanti BPM?",
+            "en": "How many BPM?"
+          },
+          "generator": {
+            "ref": "metronome.tempo_estimate",
+            "params": {
+              "grooves": [
+                "funk-sparse",
+                "halftime-b",
+                "rnb-swing16"
+              ],
+              "bpmMin": 68,
+              "bpmMax": 124,
+              "toleranceBpm": 5
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "metro.tempo_too_fast",
+            "metro.tempo_too_slow"
+          ]
+        },
+        {
+          "id": "mute",
+          "type": "muted_bars",
+          "prompt": {
+            "it": "Battute mute a 104.",
+            "en": "Muted bars at 104."
+          },
+          "generator": {
+            "ref": "metronome.muted_bars",
+            "params": {
+              "mode": "random",
+              "probability": 0.4,
+              "maxConsecutive": 2,
+              "bars": 16,
+              "bpm": 104,
+              "sound": "funk-b"
+            }
+          },
+          "items": 1,
+          "pass": {
+            "minAccuracy": 0.85,
+            "maxMeanOffsetMs": 25,
+            "maxSdMs": 22
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    }
+  ]
+}

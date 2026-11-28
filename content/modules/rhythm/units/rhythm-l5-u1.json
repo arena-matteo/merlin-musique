@@ -1,0 +1,272 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm-l5-u1",
+  "module": "rhythm",
+  "level": "rhythm-l5",
+  "title": {
+    "it": "5/8 e 7/8",
+    "en": "5/8 and 7/8"
+  },
+  "description": {
+    "it": "Gruppi da due e da tre, con la cassa sempre sull'uno.",
+    "en": "Groups of two and three, kick always on the one."
+  },
+  "prerequisites": [
+    "rhythm-l4-u2"
+  ],
+  "skills": [
+    "meter:5-8-32",
+    "meter:7-8-223"
+  ],
+  "lessons": [
+    {
+      "id": "rhythm-l5-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "5/8 = 3+2",
+        "en": "5/8 = 3+2"
+      },
+      "goal": {
+        "it": "Sentire un gruppo lungo e uno corto.",
+        "en": "Feel one long and one short group."
+      },
+      "minutes": 3,
+      "sources": [
+        "S23",
+        "S24"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Metri dispari",
+            "en": "Odd meters"
+          },
+          "body": {
+            "it": "5/8 è 3+2: un gruppo lungo, uno corto. La cassa apre la battuta, il rullante apre l'ultimo gruppo.",
+            "en": "5/8 is 3+2: one long group, one short. The kick opens the bar, the snare opens the last group."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "odd-5-8-32",
+              "bpm": 160
+            }
+          }
+        },
+        {
+          "id": "tap",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti in 5/8.",
+            "en": "Read and tap in 5/8."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "p",
+                "p-ss",
+                "p-rest",
+                "p-e"
+              ],
+              "focus": [
+                "p"
+              ],
+              "meter": "5-8-32",
+              "bars": 2,
+              "bpmMin": 150,
+              "bpmMax": 170,
+              "backing": "odd-5-8-32"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.meter_grouping"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l5-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "7/8 = 2+2+3",
+        "en": "7/8 = 2+2+3"
+      },
+      "goal": {
+        "it": "Tenere il tempo in 7/8.",
+        "en": "Hold time in 7/8."
+      },
+      "minutes": 4,
+      "sources": [
+        "S23",
+        "S24"
+      ],
+      "prerequisites": [
+        "rhythm-l5-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "tap",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti in 7/8.",
+            "en": "Read and tap in 7/8."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "p",
+                "p-ss",
+                "p-rest",
+                "p-e"
+              ],
+              "meter": "7-8-223",
+              "bars": 2,
+              "bpmMin": 150,
+              "bpmMax": 170,
+              "backing": "odd-7-8-223"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.meter_grouping"
+          ]
+        },
+        {
+          "id": "hold",
+          "type": "hold_time",
+          "prompt": {
+            "it": "Batti l'inizio di ogni gruppo, anche quando il groove tace.",
+            "en": "Tap the start of each group, even when the groove stops."
+          },
+          "generator": {
+            "ref": "rhythm.hold_time",
+            "params": {
+              "groove": "odd-7-8-223",
+              "tapTarget": "groups",
+              "playBars": 2,
+              "muteBars": 1,
+              "cycles": 3,
+              "bpm": 150,
+              "meter": "7-8-223"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8,
+            "maxMeanOffsetMs": 30,
+            "maxSdMs": 25
+          },
+          "feedback": [
+            "rhythm.drift",
+            "rhythm.unsteady",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.meter_grouping"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l5-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Che metro è?",
+        "en": "Which meter?"
+      },
+      "goal": {
+        "it": "Riconoscere 4/4, 5/8 e 7/8.",
+        "en": "Recognise 4/4, 5/8 and 7/8."
+      },
+      "minutes": 4,
+      "sources": [
+        "S23",
+        "S24"
+      ],
+      "prerequisites": [
+        "rhythm-l5-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "identify",
+          "type": "identify_meter",
+          "prompt": {
+            "it": "4/4, 5/8 o 7/8?",
+            "en": "4/4, 5/8 or 7/8?"
+          },
+          "generator": {
+            "ref": "rhythm.identify_meter",
+            "params": {
+              "meters": [
+                "4-4",
+                "5-8-32",
+                "7-8-223"
+              ],
+              "askGrouping": false
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.meter_grouping"
+          ]
+        },
+        {
+          "id": "one",
+          "type": "find_the_one",
+          "prompt": {
+            "it": "Trova l'uno in un metro dispari.",
+            "en": "Find the one in an odd meter."
+          },
+          "generator": {
+            "ref": "rhythm.find_the_one",
+            "params": {
+              "grooves": [
+                "odd-7-8-223",
+                "odd-5-8-32"
+              ],
+              "bpmMin": 120,
+              "bpmMax": 140,
+              "startOffsets": "eighths"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.one_wrong"
+          ]
+        }
+      ]
+    }
+  ]
+}

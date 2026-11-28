@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "task_id": "p3-training-packaging",
+  "handoff_id": "p3-training-packaging.prompt.r2",
+  "revision": 2,
+  "created_at": "2026-11-28T18:30:13Z",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/p3-training-packaging/brief.r2.json",
+    "handoff_id": "p3-training-packaging.brief.r2",
+    "revision": 2
+  },
+  "intent": {
+    "objective": "Implement rhythm and ear training, progression system, free practice, progress dashboard and CI packaging.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "content",
+      ".github/workflows",
+      "docs",
+      "README.md",
+      "QA.md",
+      "package.json",
+      "package-lock.json",
+      "WORKFLOW_HANDOFFS/p3-training-packaging"
+    ],
+    "exclusions": [
+      "Code signing and notarization"
+    ],
+    "constraints": [
+      "Requires approved Phase 1 (p1-knowledge-base) before planning",
+      "No telemetry, accounts or network at runtime",
+      "No proprietary assets, icons or logos",
+      "Original content only",
+      "Local activity log from the first build: every user action and system event logged per SPEC §9 / ARCHITECTURE `logging` (D-16); local only, never transmitted"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Implement rhythm and ear training, progression system, free practice, progress dashboard and CI packaging.",
+        "source_ref": "A1",
+        "locator": "Objective"
+      },
+      {
+        "id": "F2",
+        "statement": "Audio I/O and timing live in Rust; the webview never uses getUserMedia.",
+        "source_ref": "A3",
+        "locator": "§3-4"
+      },
+      {
+        "id": "F3",
+        "statement": "Owner decision D-16: log every user activity and system event locally from the first build, for debugging; JSON Lines in <data>/logs with rotation, manual export, no transmission.",
+        "source_ref": "A5",
+        "locator": "D-16"
+      },
+      {
+        "id": "F4",
+        "statement": "Packaging D-03: one Windows installer for Win10/11; if WebView2 is missing it explains what and why and installs it only after user consent, otherwise installs nothing. This supersedes REQUEST.md item 7 'single portable .exe' and 'no installer'. macOS universal .dmg (min macOS 11, D-10) and Linux AppImage > 50 MB accepted (D-04).",
+        "source_ref": "A5",
+        "locator": "D-03, D-04, D-10"
+      },
+      {
+        "id": "F5",
+        "statement": "Training decisions: D-05 FSRS (not Leitner) in v1; D-06 singing exercises in v1; D-07 ear-l6-u2 optional with review_required; D-08 laid-back/pushed defaults tuned with a teacher and user-configurable; D-14 MIDI input in v1; D-15 odd meters allowed in Ear backing grooves.",
+        "source_ref": "A5",
+        "locator": "D-05…D-08, D-14, D-15"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.md",
+      "purpose": "Verbatim request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/SPEC.md",
+      "purpose": "Approved specification (after Phase 1 approval)"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ARCHITECTURE.md",
+      "purpose": "Architecture"
+    },
+    {
+      "id": "A4",
+      "path": "docs/STYLE_GUIDE.md",
+      "purpose": "Musical constraints"
+    },
+    {
+      "id": "A5",
+      "path": "docs/OPEN_DECISIONS.md",
+      "purpose": "Owner decisions D-01…D-16 (binding; supersede conflicting wording in REQUEST.md)"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Every lesson in content/ is playable end to end.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test:content-playable",
+        "expected_result": "each of the lessons loads, generates items and scores a scripted answer"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Generators and scoring have unit tests; answers are musically correct incl. enharmonic spelling.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml theory exercises",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Generated grooves and progressions pass STYLE_GUIDE C-xx constraints.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml style_constraints",
+        "expected_result": "all pass over seeded batches"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Progress survives restart.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml storage::roundtrip",
+        "expected_result": "pass"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "CI produces a Windows installer (WebView2 consent flow per D-03), a macOS universal dmg and a Linux AppImage, with sizes reported.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "GitHub Actions release workflow run; on a Windows 10 VM without WebView2, run the installer and both decline and accept the WebView2 prompt",
+        "expected_result": "three artifacts; Win/mac < 50 MB; decline installs nothing with an actionable message, accept installs WebView2 then the app"
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "Tested vs only-built platforms reported; Italian user README and per-OS QA checklist.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Read README.md and QA.md",
+        "expected_result": "present and explicit"
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "Phase 3 features (lessons, exercises, review, singing, MIDI, free practice, progress) emit activity-log events per SPEC §9.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test:content-playable -- --check-log",
+        "expected_result": "each scripted lesson run produces exercise.start/answer/end events with expected fields"
+      }
+    },
+    {
+      "id": "AC8",
+      "condition": "Review scheduling uses FSRS; singing and MIDI tap inputs are scored per SPEC §3.2 and §6.3.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml review midi exercises::singing",
+        "expected_result": "all pass"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "implementation_prompt": "Execute WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.md verbatim. Builds on Phase 2. Follow SPEC §2-7, STYLE_GUIDE constraints, docs/OPEN_DECISIONS.md decisions (binding). VexFlow 5 for notation. Revision 2: where REQUEST.md conflicts with docs/OPEN_DECISIONS.md, the decision wins — notably item 7 packaging (D-03 Windows installer with WebView2 consent), D-05 FSRS, D-06 singing, D-14 MIDI, D-15 odd meters, D-08 configurable feel offsets, D-16 activity logging for every new feature.",
+    "done_when": "Every acceptance criterion PASS with evidence; deviations from the spec listed."
+  },
+  "next_action": "Planner drafts plan.r1.json from prompt.r2.json; wait for human approval before Executor."
+}

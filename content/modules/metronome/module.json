@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "metronome",
+  "title": { "it": "Metronomo", "en": "Metronome" },
+  "description": { "it": "Allenare il tempo interno: il click si fa da parte, il groove resta.", "en": "Train internal time: the click steps aside, the groove stays." },
+  "levels": [
+    { "id": "metronome-l1", "order": 1, "prerequisites": [], "checkpoint": "metronome-l1-u2-l3",
+      "title": { "it": "Tempo interno", "en": "Internal time" },
+      "description": { "it": "Click sul 2 e 4 e battute mute.", "en": "Click on 2 and 4 and muted bars." },
+      "units": ["metronome-l1-u1", "metronome-l1-u2"] },
+    { "id": "metronome-l2", "order": 2, "prerequisites": ["metronome-l1"], "checkpoint": "metronome-l2-u2-l3",
+      "title": { "it": "Controllo del tempo", "en": "Tempo control" },
+      "description": { "it": "Tempo trainer, suddivisioni e stima dei BPM.", "en": "Tempo trainer, subdivisions and BPM estimation." },
+      "units": ["metronome-l2-u1", "metronome-l2-u2"] }
+  ]
+}

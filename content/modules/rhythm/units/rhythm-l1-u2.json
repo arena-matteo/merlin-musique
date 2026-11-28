@@ -1,0 +1,319 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm-l1-u2",
+  "module": "rhythm",
+  "level": "rhythm-l1",
+  "title": {
+    "it": "Le crome",
+    "en": "Eighth notes"
+  },
+  "description": {
+    "it": "Dividere il beat in due e trovare l'&.",
+    "en": "Split the beat in two and find the &."
+  },
+  "prerequisites": [
+    "rhythm-l1-u1"
+  ],
+  "skills": [
+    "rhythm-cell:ee",
+    "rhythm-cell:e-off",
+    "rhythm-cell:q-rest"
+  ],
+  "lessons": [
+    {
+      "id": "rhythm-l1-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Crome dritte",
+        "en": "Straight eighths"
+      },
+      "goal": {
+        "it": "Battere crome regolari sopra il backbeat.",
+        "en": "Tap even eighths over the backbeat."
+      },
+      "minutes": 3,
+      "sources": [
+        "S01",
+        "S05"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "1 &, 2 &",
+            "en": "1 &, 2 &"
+          },
+          "body": {
+            "it": "Due crome per beat: \"1 &, 2 &\". L'hi-hat del groove le suona già: copialo.",
+            "en": "Two eighths per beat: \"1 &, 2 &\". The hi-hat already plays them: copy it."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "backbeat-basic",
+              "bpm": 84
+            }
+          }
+        },
+        {
+          "id": "tap-eighths",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti.",
+            "en": "Read and tap."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee"
+              ],
+              "focus": [
+                "ee"
+              ],
+              "bars": 2,
+              "bpmMin": 72,
+              "bpmMax": 84,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l1-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "L'&",
+        "en": "The &"
+      },
+      "goal": {
+        "it": "Suonare in levare senza perdere il beat.",
+        "en": "Play the off-beat without losing the beat."
+      },
+      "minutes": 4,
+      "sources": [
+        "S04",
+        "S10"
+      ],
+      "prerequisites": [
+        "rhythm-l1-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "tap-offbeat",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Le crome in levare cadono sull'&. Batti solo dove c'è la nota.",
+            "en": "Off-beat eighths fall on the &. Tap only where there's a note."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "e-off",
+                "q-rest"
+              ],
+              "focus": [
+                "e-off"
+              ],
+              "bars": 2,
+              "bpmMin": 76,
+              "bpmMax": 88,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.offbeat_confused"
+          ]
+        },
+        {
+          "id": "repeat",
+          "type": "listen_and_repeat",
+          "prompt": {
+            "it": "Ascolta, poi ripeti a memoria.",
+            "en": "Listen, then play it back from memory."
+          },
+          "generator": {
+            "ref": "rhythm.listen_repeat",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "e-off"
+              ],
+              "bars": 1,
+              "bpmMin": 80,
+              "bpmMax": 90,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l1-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: crome e backbeat",
+        "en": "Checkpoint: eighths and backbeat"
+      },
+      "goal": {
+        "it": "Mettere insieme pulse, crome, levare e l'uno.",
+        "en": "Put pulse, eighths, off-beats and the one together."
+      },
+      "minutes": 5,
+      "checkpoint": true,
+      "sources": [
+        "S01",
+        "S09",
+        "S14"
+      ],
+      "prerequisites": [
+        "rhythm-l1-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "read",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Due battute da leggere.",
+            "en": "Two bars to read."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "e-off",
+                "q-rest"
+              ],
+              "bars": 2,
+              "bpmMin": 84,
+              "bpmMax": 96,
+              "backing": "backbeat-push"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "repeat",
+          "type": "listen_and_repeat",
+          "prompt": {
+            "it": "Ascolta e ripeti.",
+            "en": "Listen and repeat."
+          },
+          "generator": {
+            "ref": "rhythm.listen_repeat",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "e-off",
+                "q-rest"
+              ],
+              "bars": 1,
+              "bpmMin": 84,
+              "bpmMax": 96,
+              "backing": "backbeat-push"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "one",
+          "type": "find_the_one",
+          "prompt": {
+            "it": "Trova l'uno.",
+            "en": "Find the one."
+          },
+          "generator": {
+            "ref": "rhythm.find_the_one",
+            "params": {
+              "grooves": [
+                "backbeat-basic",
+                "backbeat-push"
+              ],
+              "startOffsets": "eighths"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "rhythm.one_wrong"
+          ]
+        }
+      ]
+    }
+  ]
+}

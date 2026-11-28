@@ -1,0 +1,270 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l5-u1",
+  "module": "ear",
+  "level": "ear-l5",
+  "title": {
+    "it": "Estensioni",
+    "en": "Extensions"
+  },
+  "description": {
+    "it": "9, 11, 13 e le dominanti alterate.",
+    "en": "9, 11, 13 and altered dominants."
+  },
+  "prerequisites": [
+    "ear-l4-u2"
+  ],
+  "skills": [
+    "interval:M9",
+    "chord:dom9",
+    "chord:m9",
+    "chord:m11",
+    "chord:dom13",
+    "chord:7s9",
+    "chord:9sus4"
+  ],
+  "lessons": [
+    {
+      "id": "ear-l5-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "La nona",
+        "en": "The ninth"
+      },
+      "goal": {
+        "it": "Sentire la nona sopra il basso e nell'accordo.",
+        "en": "Hear the ninth over the bass and in the chord."
+      },
+      "minutes": 4,
+      "sources": [
+        "S38",
+        "S30"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Oltre l'ottava",
+            "en": "Past the octave"
+          },
+          "body": {
+            "it": "La nona è una seconda più un'ottava. Aggiunta a un 7 o m7 dà il suono pieno del funk e dell'R&B.",
+            "en": "The ninth is a second plus an octave. Added to a 7 or m7 it gives the full funk and R&B sound."
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "dom9",
+                "m9"
+              ],
+              "instrument": "guitar"
+            }
+          }
+        },
+        {
+          "id": "ninths",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Nona minore, maggiore o aumentata?",
+            "en": "Minor, major or augmented ninth?"
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "m9",
+                "M9",
+                "A9"
+              ],
+              "modes": [
+                "harmonic"
+              ],
+              "context": "drone",
+              "instrument": "ep"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "ext",
+          "type": "chord_extension_identify",
+          "prompt": {
+            "it": "C'è la nona?",
+            "en": "Is there a ninth?"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "dom7",
+                "dom9",
+                "m7",
+                "m9"
+              ],
+              "answer": "extension",
+              "instrument": "ep"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow",
+            "ear.extension"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l5-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Undicesima e tredicesima",
+        "en": "Eleventh and thirteenth"
+      },
+      "goal": {
+        "it": "m11 e 13: i colori più ricchi.",
+        "en": "m11 and 13: the richest colours."
+      },
+      "minutes": 4,
+      "sources": [
+        "S38"
+      ],
+      "prerequisites": [
+        "ear-l5-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "compound",
+          "type": "interval_identify",
+          "prompt": {
+            "it": "Che intervallo è?",
+            "en": "Which interval is it?"
+          },
+          "generator": {
+            "ref": "pitch.interval",
+            "params": {
+              "set": [
+                "P11",
+                "A11",
+                "M13",
+                "M9"
+              ],
+              "modes": [
+                "harmonic"
+              ],
+              "context": "drone",
+              "instrument": "ep"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.interval_confused",
+            "ear.direction",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "ext",
+          "type": "chord_extension_identify",
+          "prompt": {
+            "it": "Quale estensione?",
+            "en": "Which extension?"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "m9",
+                "m11",
+                "dom9",
+                "dom13"
+              ],
+              "answer": "extension",
+              "instrument": "ep"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow",
+            "ear.extension"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l5-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "7♯9 e sus",
+        "en": "7♯9 and sus"
+      },
+      "goal": {
+        "it": "Dominanti alterate e sospese.",
+        "en": "Altered and suspended dominants."
+      },
+      "minutes": 3,
+      "sources": [
+        "S38",
+        "S39"
+      ],
+      "prerequisites": [
+        "ear-l5-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "alt",
+          "type": "chord_quality_identify",
+          "prompt": {
+            "it": "Che dominante è?",
+            "en": "Which dominant?"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "dom7",
+                "7s9",
+                "7sus4",
+                "9sus4"
+              ],
+              "answer": "quality",
+              "instrument": "guitar"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow",
+            "ear.sus",
+            "ear.extension"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://merlinmusique.app/schema/feedback.schema.json",
+  "title": "Error-feedback catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "messages"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/semver" },
+    "messages": {
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/feedbackCode" },
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["it", "en"],
+        "properties": {
+          "it": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "en": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "placeholders": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

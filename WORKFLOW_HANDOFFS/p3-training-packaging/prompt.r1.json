@@ -1,0 +1,147 @@
+{
+  "schema_version": "1.0",
+  "task_id": "p3-training-packaging",
+  "handoff_id": "p3-training-packaging.prompt.r1",
+  "revision": 1,
+  "created_at": "2026-11-28T16:45:52Z",
+  "stage": "prompt",
+  "producer": "Prompter",
+  "consumer": "Planner",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/p3-training-packaging/brief.r1.json",
+    "handoff_id": "p3-training-packaging.brief.r1",
+    "revision": 1
+  },
+  "intent": {
+    "objective": "Implement rhythm and ear training, progression system, free practice, progress dashboard and CI packaging.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "content",
+      ".github/workflows",
+      "docs",
+      "README.md",
+      "QA.md",
+      "package.json",
+      "package-lock.json",
+      "WORKFLOW_HANDOFFS/p3-training-packaging"
+    ],
+    "exclusions": [
+      "Code signing and notarization"
+    ],
+    "constraints": [
+      "Requires approved Phase 1 (p1-knowledge-base) before planning",
+      "No telemetry, accounts or network at runtime",
+      "No proprietary assets, icons or logos",
+      "Original content only"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Implement rhythm and ear training, progression system, free practice, progress dashboard and CI packaging.",
+        "source_ref": "A1",
+        "locator": "Objective"
+      },
+      {
+        "id": "F2",
+        "statement": "Audio I/O and timing live in Rust; the webview never uses getUserMedia.",
+        "source_ref": "A3",
+        "locator": "§3-4"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.md",
+      "purpose": "Verbatim request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/SPEC.md",
+      "purpose": "Approved specification (after Phase 1 approval)"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ARCHITECTURE.md",
+      "purpose": "Architecture"
+    },
+    {
+      "id": "A4",
+      "path": "docs/STYLE_GUIDE.md",
+      "purpose": "Musical constraints"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Every lesson in content/ is playable end to end.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test:content-playable",
+        "expected_result": "each of the lessons loads, generates items and scores a scripted answer"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Generators and scoring have unit tests; answers are musically correct incl. enharmonic spelling.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml theory exercises",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Generated grooves and progressions pass STYLE_GUIDE C-xx constraints.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml style_constraints",
+        "expected_result": "all pass over seeded batches"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Progress survives restart.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml storage::roundtrip",
+        "expected_result": "pass"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "CI produces Windows portable exe, macOS universal dmg, Linux AppImage with sizes reported.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "GitHub Actions release workflow run",
+        "expected_result": "three artifacts; Win/mac < 50 MB"
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "Tested vs only-built platforms reported; Italian user README and per-OS QA checklist.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Read README.md and QA.md",
+        "expected_result": "present and explicit"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "implementation_prompt": "Execute WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.md verbatim. Builds on Phase 2. Follow SPEC §2-7, STYLE_GUIDE constraints, OPEN_DECISIONS defaults unless changed. VexFlow 5 for notation.",
+    "done_when": "Every acceptance criterion PASS with evidence; deviations from the spec listed."
+  },
+  "next_action": "Planner drafts plan.r1.json; wait for human approval before Executor."
+}

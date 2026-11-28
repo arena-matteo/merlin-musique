@@ -1,0 +1,70 @@
+{
+  "$schema": "../schema/generators.schema.json",
+  "schemaVersion": "1.0.0",
+  "namespace": "metronome",
+  "description": "Internal-time training built on the metronome/groove engine. All exercises score the user's quarter-note (or backbeat) taps against the engine clock with calibrated latency.",
+  "sources": ["S28", "S09", "S08", "S20"],
+  "generators": [
+    {
+      "id": "click_2_4",
+      "description": "Click (or snare) only on beats 2 and 4; the user taps all four beats or only the backbeat. Bars 1-2 add a count-in click on every beat.",
+      "constraints": ["C-01", "C-40"],
+      "params": {
+        "bpmMin": { "type": "integer", "min": 40, "max": 200, "default": 80 },
+        "bpmMax": { "type": "integer", "min": 40, "max": 200, "default": 96 },
+        "bars": { "type": "integer", "min": 2, "max": 16, "default": 8 },
+        "sound": { "type": "string", "enum": ["click", "snare", "clap"], "default": "click" },
+        "tapTarget": { "type": "string", "enum": ["quarters", "backbeat"], "default": "quarters" }
+      }
+    },
+    {
+      "id": "muted_bars",
+      "description": "Periodic (play X / mute Y) or random (probability p per bar, never two-in-a-row unless maxConsecutive > 1) muted bars over a click or drum loop.",
+      "constraints": ["C-01", "C-40"],
+      "params": {
+        "mode": { "type": "string", "enum": ["periodic", "random"], "default": "periodic" },
+        "playBars": { "type": "integer", "min": 1, "max": 8, "default": 2 },
+        "muteBars": { "type": "integer", "min": 1, "max": 8, "default": 1 },
+        "probability": { "type": "number", "min": 0.1, "max": 0.7, "default": 0.3 },
+        "maxConsecutive": { "type": "integer", "min": 1, "max": 4, "default": 1 },
+        "bars": { "type": "integer", "min": 4, "max": 32, "default": 12 },
+        "bpm": { "type": "integer", "min": 40, "max": 200, "default": 90 },
+        "sound": { "type": "string", "dataRef": "groove:patterns", "default": "click-quarters" }
+      }
+    },
+    {
+      "id": "trainer",
+      "description": "Tempo trainer: start BPM, +step every N bars until end BPM; user taps quarters; score is accuracy per tempo stage, the exercise ends early if accuracy drops below threshold for 2 stages.",
+      "constraints": ["C-40"],
+      "params": {
+        "startBpm": { "type": "integer", "min": 30, "max": 300, "default": 80 },
+        "endBpm": { "type": "integer", "min": 30, "max": 300, "default": 110 },
+        "stepBpm": { "type": "integer", "min": 1, "max": 20, "default": 5 },
+        "everyBars": { "type": "integer", "min": 1, "max": 16, "default": 4 },
+        "sound": { "type": "string", "dataRef": "groove:patterns", "default": "backbeat-basic" }
+      }
+    },
+    {
+      "id": "subdivision_switch",
+      "description": "Click on quarters; every barsEach bars the target subdivision changes (shown on screen); the user taps the subdivision.",
+      "constraints": ["C-40"],
+      "params": {
+        "subdivisions": { "type": "string[]", "enum": ["quarter", "eighth", "triplet", "sixteenth"] },
+        "barsEach": { "type": "integer", "min": 1, "max": 8, "default": 2 },
+        "bpm": { "type": "integer", "min": 40, "max": 140, "default": 72 }
+      }
+    },
+    {
+      "id": "tempo_estimate",
+      "description": "Plays 2 bars of a groove at a random tempo; the user guesses the BPM (slider or tap). Correct within toleranceBpm.",
+      "constraints": ["C-40"],
+      "params": {
+        "grooves": { "type": "string[]", "dataRef": "groove:patterns" },
+        "bpmMin": { "type": "integer", "min": 50, "max": 200, "default": 70 },
+        "bpmMax": { "type": "integer", "min": 50, "max": 200, "default": 130 },
+        "toleranceBpm": { "type": "integer", "min": 1, "max": 20, "default": 8 }
+      }
+    }
+  ],
+  "data": {}
+}

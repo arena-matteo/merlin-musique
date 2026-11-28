@@ -1,0 +1,33 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear",
+  "title": { "it": "Orecchio", "en": "Ear" },
+  "description": { "it": "Intervalli, linee di basso, accordi e giri armonici ascoltati sopra un groove.", "en": "Intervals, bass lines, chords and progressions heard over a groove." },
+  "levels": [
+    { "id": "ear-l1", "order": 1, "prerequisites": [], "checkpoint": "ear-l1-u2-l3",
+      "title": { "it": "Gli intervalli del basso", "en": "Bass intervals" },
+      "description": { "it": "Ottava, quinta e quarta: le mosse di base del basso.", "en": "Octave, fifth and fourth: the bass player's basic moves." },
+      "units": ["ear-l1-u1", "ear-l1-u2"] },
+    { "id": "ear-l2", "order": 2, "prerequisites": ["ear-l1"], "checkpoint": "ear-l2-u2-l3",
+      "title": { "it": "Terze, settime e passi", "en": "Thirds, sevenths and steps" },
+      "description": { "it": "I colori dei riff: terze, settime, seconde, seste, cromatismi.", "en": "Riff colours: thirds, sevenths, seconds, sixths, chromatics." },
+      "units": ["ear-l2-u1", "ear-l2-u2"] },
+    { "id": "ear-l3", "order": 3, "prerequisites": ["ear-l2"], "checkpoint": "ear-l3-u2-l3",
+      "title": { "it": "Scale e linee di basso", "en": "Scales and bass lines" },
+      "description": { "it": "Pentatoniche, blues, dorica, misolidia e dettato di linee di basso.", "en": "Pentatonics, blues, Dorian, Mixolydian and bass-line dictation." },
+      "units": ["ear-l3-u1", "ear-l3-u2"] },
+    { "id": "ear-l4", "order": 4, "prerequisites": ["ear-l3"], "checkpoint": "ear-l4-u2-l3",
+      "title": { "it": "Triadi e settime", "en": "Triads and sevenths" },
+      "description": { "it": "Qualità, sus e rivolti; maj7, m7, 7, m7b5.", "en": "Qualities, sus and inversions; maj7, m7, 7, m7b5." },
+      "units": ["ear-l4-u1", "ear-l4-u2"] },
+    { "id": "ear-l5", "order": 5, "prerequisites": ["ear-l4"], "checkpoint": "ear-l5-u2-l3",
+      "title": { "it": "Estensioni e voicing", "en": "Extensions and voicings" },
+      "description": { "it": "9, 11, 13, 7#9, slash chord e voicing funk/R&B.", "en": "9, 11, 13, 7#9, slash chords and funk/R&B voicings." },
+      "units": ["ear-l5-u1", "ear-l5-u2"] },
+    { "id": "ear-l6", "order": 6, "prerequisites": ["ear-l5"], "checkpoint": "ear-l6-u2-l3",
+      "title": { "it": "Giri armonici", "en": "Progressions" },
+      "description": { "it": "Vamp, I-IV, ii-V-I, backdoor, dominanti secondarie, prestiti, passaggi gospel, turnaround.", "en": "Vamps, I-IV, ii-V-I, backdoor, secondary dominants, borrowed chords, gospel passing chords, turnarounds." },
+      "units": ["ear-l6-u1", "ear-l6-u2"] }
+  ]
+}

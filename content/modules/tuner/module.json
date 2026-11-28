@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "tuner",
+  "title": { "it": "Accordatore", "en": "Tuner" },
+  "description": { "it": "Accordare bene e sentire quando una nota è calante o crescente.", "en": "Tune properly and hear when a note is flat or sharp." },
+  "levels": [
+    { "id": "tuner-l1", "order": 1, "prerequisites": [], "checkpoint": "tuner-l1-u2-l3",
+      "title": { "it": "Conosci il tuo strumento", "en": "Know your instrument" },
+      "description": { "it": "Corde, accordature standard e alternative.", "en": "Strings, standard and alternate tunings." },
+      "units": ["tuner-l1-u1", "tuner-l1-u2"] },
+    { "id": "tuner-l2", "order": 2, "prerequisites": ["tuner-l1"], "checkpoint": "tuner-l2-u1-l3",
+      "title": { "it": "Orecchio fine", "en": "Fine ear" },
+      "description": { "it": "Calante o crescente? Intonare su un riferimento.", "en": "Flat or sharp? Matching a reference." },
+      "units": ["tuner-l2-u1"] }
+  ]
+}

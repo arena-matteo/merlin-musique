@@ -1,0 +1,281 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "rhythm-l4-u1",
+  "module": "rhythm",
+  "level": "rhythm-l4",
+  "title": {
+    "it": "Terzine, swing e shuffle",
+    "en": "Triplets, swing and shuffle"
+  },
+  "description": {
+    "it": "Dal tre-per-beat allo shuffle.",
+    "en": "From three-per-beat to shuffle."
+  },
+  "prerequisites": [
+    "rhythm-l3-u2"
+  ],
+  "skills": [
+    "rhythm-cell:t-full",
+    "rhythm-cell:t-shuf",
+    "feel:swing",
+    "feel:shuffle"
+  ],
+  "lessons": [
+    {
+      "id": "rhythm-l4-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Terzine",
+        "en": "Triplets"
+      },
+      "goal": {
+        "it": "Tre colpi uguali per beat.",
+        "en": "Three even hits per beat."
+      },
+      "minutes": 3,
+      "sources": [
+        "S25"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Tre nel tempo di due",
+            "en": "Three in the time of two"
+          },
+          "body": {
+            "it": "Una terzina mette tre note dove di solito ce ne stanno due. Conta \"1 trip let\".",
+            "en": "A triplet fits three notes where two usually go. Count \"1 trip let\"."
+          },
+          "generator": {
+            "ref": "groove.loop",
+            "params": {
+              "pattern": "shuffle-a",
+              "bpm": 84,
+              "feel": "shuffle"
+            }
+          }
+        },
+        {
+          "id": "tap",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti.",
+            "en": "Read and tap."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "t-full",
+                "t-q"
+              ],
+              "focus": [
+                "t-full"
+              ],
+              "bars": 1,
+              "bpmMin": 66,
+              "bpmMax": 80,
+              "backing": "click-quarters"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging",
+            "rhythm.triplet_vs_sixteenth"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l4-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Dritto o swing?",
+        "en": "Straight or swing?"
+      },
+      "goal": {
+        "it": "Sentire la differenza tra crome pari e lunga-corta.",
+        "en": "Hear even vs long-short eighths."
+      },
+      "minutes": 4,
+      "sources": [
+        "S02",
+        "S11"
+      ],
+      "prerequisites": [
+        "rhythm-l4-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "identify",
+          "type": "identify_feel",
+          "prompt": {
+            "it": "Dritto o swing?",
+            "en": "Straight or swing?"
+          },
+          "generator": {
+            "ref": "rhythm.identify_feel",
+            "params": {
+              "options": [
+                "straight",
+                "swing"
+              ],
+              "grooves": [
+                "backbeat-basic"
+              ],
+              "exaggeration": 3
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.feel_swing_straight"
+          ]
+        },
+        {
+          "id": "repeat",
+          "type": "listen_and_repeat",
+          "prompt": {
+            "it": "Ascolta e ripeti con lo swing.",
+            "en": "Listen and repeat, swung."
+          },
+          "generator": {
+            "ref": "rhythm.listen_repeat",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "e-off"
+              ],
+              "bars": 1,
+              "bpmMin": 88,
+              "bpmMax": 100,
+              "backing": "backbeat-basic",
+              "feel": "swing8"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "ok"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rhythm-l4-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Lo shuffle",
+        "en": "The shuffle"
+      },
+      "goal": {
+        "it": "Leggere e riconoscere lo shuffle.",
+        "en": "Read and recognise the shuffle."
+      },
+      "minutes": 4,
+      "sources": [
+        "S12",
+        "S02"
+      ],
+      "prerequisites": [
+        "rhythm-l4-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "tap",
+          "type": "read_and_tap",
+          "prompt": {
+            "it": "Leggi e batti sopra lo shuffle.",
+            "en": "Read and tap over the shuffle."
+          },
+          "generator": {
+            "ref": "rhythm.cells",
+            "params": {
+              "pool": [
+                "t-shuf",
+                "t-q",
+                "t-let"
+              ],
+              "focus": [
+                "t-shuf"
+              ],
+              "bars": 2,
+              "bpmMin": 96,
+              "bpmMax": 112,
+              "backing": "shuffle-a",
+              "feel": "shuffle"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8,
+            "timingWindow": "good"
+          },
+          "feedback": [
+            "rhythm.early",
+            "rhythm.late",
+            "rhythm.missed_note",
+            "rhythm.extra_tap",
+            "rhythm.rushing",
+            "rhythm.dragging"
+          ]
+        },
+        {
+          "id": "identify",
+          "type": "identify_feel",
+          "prompt": {
+            "it": "Dritto, swing o shuffle?",
+            "en": "Straight, swing or shuffle?"
+          },
+          "generator": {
+            "ref": "rhythm.identify_feel",
+            "params": {
+              "options": [
+                "straight",
+                "swing",
+                "shuffle"
+              ],
+              "grooves": [
+                "backbeat-basic",
+                "shuffle-a"
+              ],
+              "exaggeration": 3
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "rhythm.feel_swing_straight",
+            "rhythm.feel_shuffle"
+          ]
+        }
+      ]
+    }
+  ]
+}

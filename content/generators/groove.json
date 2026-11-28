@@ -1,0 +1,106 @@
+{
+  "$schema": "../schema/generators.schema.json",
+  "schemaVersion": "1.0.0",
+  "namespace": "groove",
+  "description": "Original drum-loop templates (one bar). Lanes: kick, snare, ghost (snare at low velocity), hat (closed), open (open hat), click, accent. 'x' = hit. Grid '16th' = 4 slots per quarter, 'triplet' = 3 per quarter, '8th' = 1 per eighth pulse. Constraints C-01..C-06 and C-42 are checked by tools/validate-content.mjs.",
+  "sources": ["S05", "S07", "S09", "S12", "S14", "S15", "S24"],
+  "generators": [
+    {
+      "id": "loop",
+      "description": "Renders a pattern at a tempo with feel. Variation 0 = exact template; 1 = add/remove up to 2 ghost notes and 1 kick on non-downbeat slots; 2 = also an open-hat or fill on the last beat every 4 bars. Variations re-checked against constraints before playback.",
+      "constraints": ["C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-41", "C-42"],
+      "params": {
+        "pattern": { "type": "string", "dataRef": "groove:patterns" },
+        "bpm": { "type": "integer", "min": 30, "max": 300, "default": 96 },
+        "feel": { "type": "string", "enum": ["straight", "swing8", "swing16", "shuffle", "laidback", "pushed"], "default": "straight" },
+        "swing": { "type": "number", "min": 50, "max": 75, "default": 50 },
+        "variation": { "type": "integer", "min": 0, "max": 2, "default": 0 }
+      }
+    }
+  ],
+  "data": {
+    "patterns": {
+      "click-quarters": { "style": "click", "meter": "4-4", "grid": "16th", "lanes": { "click": "x...x...x...x...", "accent": "x..............." } },
+      "click-24":       { "style": "click", "meter": "4-4", "grid": "16th", "lanes": { "click": "....x.......x...", "accent": "................" } },
+      "click-eighths":  { "style": "click", "meter": "4-4", "grid": "16th", "lanes": { "click": "x.x.x.x.x.x.x.x.", "accent": "x...x...x...x..." } },
+      "backbeat-basic": { "style": "backbeat", "meter": "4-4", "grid": "16th", "lanes": {
+        "kick":  "x.......x.......",
+        "snare": "....x.......x...",
+        "hat":   "x.x.x.x.x.x.x.x." } },
+      "backbeat-push":  { "style": "backbeat", "meter": "4-4", "grid": "16th", "lanes": {
+        "kick":  "x.......x.x.....",
+        "snare": "....x.......x...",
+        "hat":   "x.x.x.x.x.x.x.x." } },
+      "funk-a":         { "style": "funk", "meter": "4-4", "grid": "16th", "lanes": {
+        "kick":  "x..x..x...x.....",
+        "snare": "....x.......x...",
+        "ghost": ".......x.x....x.",
+        "hat":   "xxxxxxxxxxxxxxxx" } },
+      "funk-b":         { "style": "funk", "meter": "4-4", "grid": "16th", "lanes": {
+        "kick":  "x.x...x...x..x..",
+        "snare": "....x.......x...",
+        "ghost": ".x.....x..x.....",
+        "hat":   "x.x.x.x.x.x.x...",
+        "open":  "..............x." } },
+      "funk-sparse":    { "style": "funk", "meter": "4-4", "grid": "16th", "lanes": {
+        "kick":  "x.....x...x.....",
+        "snare": "....x.......x...",
+        "ghost": "..x......x.....x",
+        "hat":   "x.x.x.x.x.x.x.x." } },
+      "halftime-a":     { "style": "halftime", "meter": "4-4", "grid": "16th", "lanes": {
+        "kick":  "x.........x.....",
+        "snare": "........x.......",
+        "ghost": "...x.......x..x.",
+        "hat":   "x.x.x.x.x.x.x.x." } },
+      "halftime-b":     { "style": "halftime", "meter": "4-4", "grid": "16th", "lanes": {
+        "kick":  "x..x......x..x..",
+        "snare": "........x.......",
+        "ghost": "......x.....x...",
+        "hat":   "xxxxxxxxxxxxxxxx" } },
+      "shuffle-a":      { "style": "shuffle", "meter": "4-4", "grid": "triplet", "lanes": {
+        "kick":  "x.....x.....",
+        "snare": "...x.....x..",
+        "ghost": ".....x......",
+        "hat":   "x.xx.xx.xx.x" } },
+      "shuffle-b":      { "style": "shuffle", "meter": "4-4", "grid": "triplet", "lanes": {
+        "kick":  "x....xx.....",
+        "snare": "...x.....x..",
+        "ghost": "..x.......x.",
+        "hat":   "x.xx.xx.xx.x" } },
+      "rnb-swing16":    { "style": "funk", "meter": "4-4", "grid": "16th", "defaultFeel": "swing16", "defaultSwing": 60, "lanes": {
+        "kick":  "x......x..x.....",
+        "snare": "....x.......x...",
+        "ghost": "..x......x....x.",
+        "hat":   "xxxxxxxxxxxxxxxx" } },
+      "backbeat-3-4":   { "style": "backbeat", "meter": "3-4", "grid": "16th", "lanes": {
+        "kick":  "x.......x...",
+        "snare": "....x.......",
+        "hat":   "x.x.x.x.x.x." } },
+      "odd-5-8-32":     { "style": "odd", "meter": "5-8-32", "grid": "8th", "lanes": {
+        "kick":  "x....",
+        "snare": "...x.",
+        "hat":   "xxxxx" } },
+      "odd-5-8-23":     { "style": "odd", "meter": "5-8-23", "grid": "8th", "lanes": {
+        "kick":  "x.x..",
+        "snare": "..x..",
+        "hat":   "xxxxx" } },
+      "odd-7-8-223":    { "style": "odd", "meter": "7-8-223", "grid": "8th", "lanes": {
+        "kick":  "x.x....",
+        "snare": "....x..",
+        "hat":   "xxxxxxx" } },
+      "odd-7-8-322":    { "style": "odd", "meter": "7-8-322", "grid": "8th", "lanes": {
+        "kick":  "x..x...",
+        "snare": ".....x.",
+        "hat":   "xxxxxxx" } },
+      "odd-7-8-232":    { "style": "odd", "meter": "7-8-232", "grid": "8th", "lanes": {
+        "kick":  "x.x....",
+        "snare": ".....x.",
+        "hat":   "xxxxxxx" } },
+      "odd-5-4":        { "style": "odd", "meter": "5-4", "grid": "16th", "lanes": {
+        "kick":  "x.....x.........x...",
+        "snare": "............x.......",
+        "ghost": "..........x.......x.",
+        "hat":   "x.x.x.x.x.x.x.x.x.x." } }
+    }
+  }
+}

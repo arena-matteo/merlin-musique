@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://merlinmusique.app/schema/module.schema.json",
+  "title": "Module learning path (levels -> units)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "title", "description", "levels"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/semver" },
+    "id": { "enum": ["rhythm", "ear", "metronome", "tuner"] },
+    "title": { "$ref": "common.schema.json#/$defs/localized" },
+    "description": { "$ref": "common.schema.json#/$defs/localized" },
+    "levels": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "order", "title", "description", "prerequisites", "units", "checkpoint"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "order": { "type": "integer", "minimum": 1 },
+          "title": { "$ref": "common.schema.json#/$defs/localized" },
+          "description": { "$ref": "common.schema.json#/$defs/localized" },
+          "prerequisites": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/id" } },
+          "units": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/id" } },
+          "checkpoint": { "$ref": "common.schema.json#/$defs/id", "description": "Lesson ID that unlocks the next level." }
+        }
+      }
+    }
+  }
+}

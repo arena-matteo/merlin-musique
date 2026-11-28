@@ -1,0 +1,258 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l5-u2",
+  "module": "ear",
+  "level": "ear-l5",
+  "title": {
+    "it": "Voicing e slash chord",
+    "en": "Voicings and slash chords"
+  },
+  "description": {
+    "it": "Forme funk alla chitarra, voicing rootless al piano elettrico, triadi sopra il basso.",
+    "en": "Funk guitar shapes, rootless electric-piano voicings, triads over a bass."
+  },
+  "prerequisites": [
+    "ear-l5-u1"
+  ],
+  "skills": [
+    "voicing:guitar",
+    "voicing:ep",
+    "chord:slash"
+  ],
+  "lessons": [
+    {
+      "id": "ear-l5-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Forme alla chitarra",
+        "en": "Guitar shapes"
+      },
+      "goal": {
+        "it": "Accordo di nona funk, 7♯9, m7, 13.",
+        "en": "Funk ninth, 7♯9, m7, 13."
+      },
+      "minutes": 3,
+      "sources": [
+        "S38",
+        "S18"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "gtr",
+          "type": "voicing_identify",
+          "prompt": {
+            "it": "Che forma è?",
+            "en": "Which shape?"
+          },
+          "generator": {
+            "ref": "harmony.voicing",
+            "params": {
+              "voicings": [
+                "gtr-funk9",
+                "gtr-7s9",
+                "gtr-m7",
+                "gtr-13"
+              ],
+              "keys": [
+                "C",
+                "F",
+                "G",
+                "D",
+                "Bb",
+                "Eb",
+                "A",
+                "E"
+              ]
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "ear.extension"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l5-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Piano elettrico senza fondamentale",
+        "en": "Rootless electric piano"
+      },
+      "goal": {
+        "it": "Voicing R&B sopra il basso.",
+        "en": "R&B voicings over the bass."
+      },
+      "minutes": 3,
+      "sources": [
+        "S38",
+        "S18"
+      ],
+      "prerequisites": [
+        "ear-l5-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "ep",
+          "type": "voicing_identify",
+          "prompt": {
+            "it": "Che voicing è?",
+            "en": "Which voicing?"
+          },
+          "generator": {
+            "ref": "harmony.voicing",
+            "params": {
+              "voicings": [
+                "ep-m9-a",
+                "ep-9",
+                "ep-13",
+                "ep-maj9",
+                "ep-m11-quartal"
+              ],
+              "keys": [
+                "C",
+                "F",
+                "G",
+                "D",
+                "Bb",
+                "Eb",
+                "A",
+                "E"
+              ]
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "ear.extension"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l5-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: slash chord ed estensioni",
+        "en": "Checkpoint: slash chords and extensions"
+      },
+      "goal": {
+        "it": "Triadi sopra il basso e colori estesi.",
+        "en": "Triads over a bass and extended colours."
+      },
+      "minutes": 5,
+      "checkpoint": true,
+      "sources": [
+        "S40",
+        "S38"
+      ],
+      "prerequisites": [
+        "ear-l5-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "La barra",
+            "en": "The slash"
+          },
+          "body": {
+            "it": "F/G: triade di Fa sopra un Sol al basso. Suona come un G9sus4, più leggero. Prima della barra l'accordo, dopo il basso.",
+            "en": "F/G: an F triad over a G bass. It sounds like a lighter G9sus4. Chord before the slash, bass after."
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "vamp-IVoverV-I"
+              ],
+              "keys": [
+                "C",
+                "F"
+              ]
+            }
+          }
+        },
+        {
+          "id": "slash",
+          "type": "voicing_identify",
+          "prompt": {
+            "it": "Slash chord, nona o 7sus4?",
+            "en": "Slash chord, ninth or 7sus4?"
+          },
+          "generator": {
+            "ref": "harmony.voicing",
+            "params": {
+              "voicings": [
+                "ep-9sus4-upper",
+                "ep-9",
+                "gtr-7sus4"
+              ],
+              "keys": [
+                "C",
+                "F",
+                "G",
+                "D",
+                "Bb",
+                "Eb",
+                "A",
+                "E"
+              ]
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "ear.slash",
+            "ear.sus"
+          ]
+        },
+        {
+          "id": "ext",
+          "type": "chord_extension_identify",
+          "prompt": {
+            "it": "Quale estensione?",
+            "en": "Which extension?"
+          },
+          "generator": {
+            "ref": "harmony.chord",
+            "params": {
+              "qualities": [
+                "dom7",
+                "dom9",
+                "dom13",
+                "m7",
+                "m9",
+                "m11",
+                "7s9"
+              ],
+              "answer": "extension",
+              "instrument": "mixed"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "ear.quality_confused",
+            "general.try_slow",
+            "ear.extension"
+          ]
+        }
+      ]
+    }
+  ]
+}

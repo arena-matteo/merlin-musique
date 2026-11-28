@@ -1,0 +1,111 @@
+# Sources Log
+
+Every theory claim in `docs/` and every lesson in `content/` cites one or more IDs from this table (`sources: ["S07", ...]`). `tools/validate-content.mjs` rejects unknown IDs.
+
+**Usage policy.** Sources are used to *verify concepts and terminology only*. No text, notation, audio or examples are copied; all lesson text, grooves, bass lines and progressions in `content/` are original. Copyleft sources (CC BY-SA) are cited, not adapted, so their share-alike terms are not triggered. Paywalled or all-rights-reserved papers are cited as references only.
+
+**Verification column.** `web 2026-11-28` = the URL was returned by a live web search on that date. `ref` = not re-fetched. As of 2026-11-28 no source is `ref`: all 50 former `ref` entries were re-fetched (Wikipedia API / HTTP), checked for the cited concept, and redirected titles were updated (D-12).
+
+## A. Groove, style and feel
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S01 | Open Music Theory 2e (Gotham et al.), whole book | https://viva.pressbooks.pub/openmusictheory/ | CC BY-SA 4.0 | Terminology baseline for rhythm, harmony, pop-music chapters | web 2026-11-28 |
+| S02 | OMT — Swing Rhythms | https://viva.pressbooks.pub/openmusictheory/chapter/swing-rhythms/ | CC BY-SA 4.0 | Swing 8ths, backbeat, syncopation definitions | web 2026-11-28 |
+| S03 | OMT — Rhythm and Meter in Pop Music | https://human.libretexts.org/Bookshelves/Music/Music_Theory/Open_Music_Theory_2e_(Gotham_et_al.)/07%3A_Popular_Music/7.01%3A_Rhythm_and_Meter_in_Pop_Music | CC BY-SA 4.0 | Syncopation as shifted "square" rhythm, anticipations, tresillo-type 3+3+2 | web 2026-11-28 |
+| S04 | OMT — Other Rhythmic Essentials | https://viva.pressbooks.pub/openmusictheory/chapter/other-rhythmic-essentials/ | CC BY-SA 4.0 | Syncopation via ties, dots, rests, accents | web 2026-11-28 |
+| S05 | OMT — Part XI Rhythm and Meter (Drumbeats chapter included) | https://viva.pressbooks.pub/openmusictheory/part/rhythm-and-meter/ | CC BY-SA 4.0 | Drumbeat archetypes, meter hierarchy | web 2026-11-28 |
+| S06 | OMT — Part VII Popular Music | https://viva.pressbooks.pub/openmusictheory/?p=385 | CC BY-SA 4.0 | Pop/rock harmony schemas, loops, modal pop | web 2026-11-28 |
+| S07 | Wikipedia — Ghost note | https://en.wikipedia.org/wiki/Ghost_note | CC BY-SA 4.0 | Ghost note definition, parenthesis notation, 16th feel under backbeat | web 2026-11-28 |
+| S08 | Wikipedia — Groove (music) | https://en.wikipedia.org/wiki/Groove_(music) | CC BY-SA 4.0 | Groove, "in the pocket" | web 2026-11-28 |
+| S09 | Wikipedia — Beat (music), Backbeat section | https://en.wikipedia.org/wiki/Beat_(music)#Backbeat | CC BY-SA 4.0 | Backbeat on 2 and 4 | web 2026-11-28 |
+| S10 | Wikipedia — Syncopation | https://en.wikipedia.org/wiki/Syncopation | CC BY-SA 4.0 | Anticipation, off-beat accent, push | web 2026-11-28 |
+| S11 | Wikipedia — Swing time (formerly "Swing (jazz performance style)") | https://en.wikipedia.org/wiki/Swing_time | CC BY-SA 4.0 | Swing ratio range (≈ 1:1 to 3:1) | web 2026-11-28 |
+| S12 | Wikipedia — Swing time, "Swing as a rhythmic style" (formerly "Shuffle rhythm") | https://en.wikipedia.org/wiki/Swing_time#Swing_as_a_rhythmic_style | CC BY-SA 4.0 | Shuffle as triplet-based long-short | web 2026-11-28 |
+| S13 | Wikipedia — Call and response (music) | https://en.wikipedia.org/wiki/Call_and_response_(music) | CC BY-SA 4.0 | Call-and-response in soul/funk | web 2026-11-28 |
+| S14 | Wikipedia — Funk | https://en.wikipedia.org/wiki/Funk | CC BY-SA 4.0 | Emphasis on "the one", interlocking parts, extended chords, instrumentation | web 2026-11-28 |
+| S15 | Wikipedia — Half-time (music) | https://en.wikipedia.org/wiki/Half-time_(music) | CC BY-SA 4.0 | Half-time feel (backbeat on 3) | web 2026-11-28 |
+| S16 | Wikipedia — Tresillo (rhythm) | https://en.wikipedia.org/wiki/Tresillo_(rhythm) | CC BY-SA 4.0 | 3+3+2 cell in pop/R&B grooves | web 2026-11-28 |
+| S17 | Wikipedia — Bassline | https://en.wikipedia.org/wiki/Bassline | CC BY-SA 4.0 | Bass function, root-on-the-one, walking vs. riff bass | web 2026-11-28 |
+| S18 | Wikipedia — Comping (jazz) | https://en.wikipedia.org/wiki/Comping_(jazz) | CC BY-SA 4.0 | Comping concept (applied to funk guitar/EP) | web 2026-11-28 |
+| S19 | Wikipedia — Ostinato, "Vamp" section (formerly "Vamp (music)") | https://en.wikipedia.org/wiki/Ostinato#Vamp | CC BY-SA 4.0 | One- and two-chord vamps | web 2026-11-28 |
+| S20 | Camara, G. S. — "Timing is everything… or is it?" (PhD, Univ. of Oslo / RITMO) | https://duo.uio.no/handle/10852/79965 | Open access (DUO repository), cite only | Laid-back / on-beat / pushed microtiming in drummers; onset + intensity cues | web 2026-11-28 |
+| S21 | Danielsen et al. — "Shaping rhythm: timing and sound in five groove-based genres", *Popular Music* (2023) | https://resolve.cambridge.org/core/services/aop-cambridge-core/content/view/BBC410F9849DB982AEBFACEA14D38F32/S0261143023000041a.pdf/shaping-rhythm-timing-and-sound-in-five-groove-based-genres.pdf | Open access (Cambridge), cite only | Genre-specific timing/sound shaping in groove music | web 2026-11-28 |
+| S22 | Northwestern University dissertation on pocket and feel (Arch repository) | https://arch.stack.rdc.library.northwestern.edu/downloads/v692t659j?locale=en | Repository terms, cite only | Qualitative vocabulary: loose/tight pocket, laying back, on top | web 2026-11-28 |
+
+## B. Rhythm, meter and notation
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S23 | Wikipedia — Time signature (simple, compound, irregular) | https://en.wikipedia.org/wiki/Time_signature | CC BY-SA 4.0 | Meter types, 5/8, 7/8 groupings | web 2026-11-28 |
+| S24 | Wikipedia — Additive rhythm and divisive rhythm | https://en.wikipedia.org/wiki/Additive_rhythm_and_divisive_rhythm | CC BY-SA 4.0 | 2+2+3 style groupings | web 2026-11-28 |
+| S25 | Wikipedia — Tuplet | https://en.wikipedia.org/wiki/Tuplet | CC BY-SA 4.0 | Triplets | web 2026-11-28 |
+| S26 | Wikipedia — Dotted note | https://en.wikipedia.org/wiki/Dotted_note | CC BY-SA 4.0 | Dotted figures | web 2026-11-28 |
+| S27 | Wikipedia — Tie (music) | https://en.wikipedia.org/wiki/Tie_(music) | CC BY-SA 4.0 | Ties across the beat | web 2026-11-28 |
+| S28 | Wikipedia — Metronome | https://en.wikipedia.org/wiki/Metronome | CC BY-SA 4.0 | BPM, practice usage | web 2026-11-28 |
+## C. Pitch: intervals, scales, chords, progressions
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S30 | Wikipedia — Interval (music) | https://en.wikipedia.org/wiki/Interval_(music) | CC BY-SA 4.0 | Interval names, semitone sizes, compound intervals | web 2026-11-28 |
+| S31 | Wikipedia — Enharmonic equivalence | https://en.wikipedia.org/wiki/Enharmonic_equivalence | CC BY-SA 4.0 | Spelling rules (A#4 vs Bb4 etc.) | web 2026-11-28 |
+| S32 | Wikipedia — Pentatonic scale | https://en.wikipedia.org/wiki/Pentatonic_scale | CC BY-SA 4.0 | Major/minor pentatonic | web 2026-11-28 |
+| S33 | Wikipedia — Blues scale | https://en.wikipedia.org/wiki/Blues_scale | CC BY-SA 4.0 | Hexatonic blues scale, b5 blue note | web 2026-11-28 |
+| S34 | Wikipedia — Dorian mode | https://en.wikipedia.org/wiki/Dorian_mode | CC BY-SA 4.0 | Dorian degrees, natural 6 color | web 2026-11-28 |
+| S35 | Wikipedia — Mixolydian mode | https://en.wikipedia.org/wiki/Mixolydian_mode | CC BY-SA 4.0 | Mixolydian degrees, b7 over dominant vamp | web 2026-11-28 |
+| S36 | Wikipedia — Nonchord tone (approach / chromatic neighbor) | https://en.wikipedia.org/wiki/Nonchord_tone | CC BY-SA 4.0 | Chromatic approach notes in bass lines | web 2026-11-28 |
+| S37 | Wikipedia — Chord notation (formerly "Chord names and symbols (popular music)") | https://en.wikipedia.org/wiki/Chord_notation | CC BY-SA 4.0 | Lead-sheet symbols (Dm7, G13, C/E) | web 2026-11-28 |
+| S38 | Wikipedia — Extended chord | https://en.wikipedia.org/wiki/Extended_chord | CC BY-SA 4.0 | 9/11/13, omitted 5th/11th conventions | web 2026-11-28 |
+| S39 | Wikipedia — Suspended chord | https://en.wikipedia.org/wiki/Suspended_chord | CC BY-SA 4.0 | sus2/sus4, 9sus4 | web 2026-11-28 |
+| S40 | Wikipedia — Slash chord | https://en.wikipedia.org/wiki/Slash_chord | CC BY-SA 4.0 | Slash chords, upper-structure over bass | web 2026-11-28 |
+| S41 | Wikipedia — Inversion (music) | https://en.wikipedia.org/wiki/Inversion_(music) | CC BY-SA 4.0 | Chord inversions | web 2026-11-28 |
+| S42 | Wikipedia — Half-diminished seventh chord | https://en.wikipedia.org/wiki/Half-diminished_seventh_chord | CC BY-SA 4.0 | m7b5 structure and function | web 2026-11-28 |
+| S43 | Wikipedia — ii–V–I progression | https://en.wikipedia.org/wiki/Ii%E2%80%93V%E2%80%93I_progression | CC BY-SA 4.0 | ii-V-I | web 2026-11-28 |
+| S44 | Wikipedia — Backdoor progression | https://en.wikipedia.org/wiki/Backdoor_progression | CC BY-SA 4.0 | ivm7–bVII7–I | web 2026-11-28 |
+| S45 | Wikipedia — Secondary chord, "Secondary dominant" section | https://en.wikipedia.org/wiki/Secondary_chord#Secondary_dominant | CC BY-SA 4.0 | V/x chords | web 2026-11-28 |
+| S46 | Wikipedia — Borrowed chord | https://en.wikipedia.org/wiki/Borrowed_chord | CC BY-SA 4.0 | Modal mixture (bVI, bVII, iv) | web 2026-11-28 |
+| S47 | Wikipedia — Turnaround (music) | https://en.wikipedia.org/wiki/Turnaround_(music) | CC BY-SA 4.0 | I–vi–ii–V and variants | web 2026-11-28 |
+| S48 | Wikipedia — Passing chord | https://en.wikipedia.org/wiki/Passing_chord | CC BY-SA 4.0 | Passing diminished / chromatic passing chords (gospel usage, see D-07) | web 2026-11-28 |
+| S49 | Wikipedia — Chord progression | https://en.wikipedia.org/wiki/Chord_progression | CC BY-SA 4.0 | Roman-numeral analysis, I–IV vamps | web 2026-11-28 |
+| S50 | Wikipedia — Solfège (fixed-do naming) | https://en.wikipedia.org/wiki/Solf%C3%A8ge | CC BY-SA 4.0 | Do-Re-Mi fixed-do naming used in Italy | web 2026-11-28 |
+| S51 | Wikipedia — Ear training | https://en.wikipedia.org/wiki/Ear_training | CC BY-SA 4.0 | Interval/chord/progression recognition practice types | web 2026-11-28 |
+## D. Instruments, tuning and acoustics
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S52 | Wikipedia — Guitar tunings | https://en.wikipedia.org/wiki/Guitar_tunings | CC BY-SA 4.0 | Standard, Eb, D, Drop D, Drop C, Open G, Open D | web 2026-11-28 |
+| S53 | Wikipedia — DADGAD | https://en.wikipedia.org/wiki/DADGAD | CC BY-SA 4.0 | DADGAD pitches | web 2026-11-28 |
+| S54 | Wikipedia — Bass guitar tuning | https://en.wikipedia.org/wiki/Bass_guitar_tuning | CC BY-SA 4.0 | 4-string, Drop D, Eb, 5-string low B | web 2026-11-28 |
+| S55 | Wikipedia — Concert pitch | https://en.wikipedia.org/wiki/Concert_pitch | CC BY-SA 4.0 | A4 = 440 Hz standard; historical/orchestral variants 430–450 | web 2026-11-28 |
+| S56 | Wikipedia — Cent (music) | https://en.wikipedia.org/wiki/Cent_(music) | CC BY-SA 4.0 | cents = 1200·log2(f/fref) | web 2026-11-28 |
+| S57 | Wikipedia — MIDI tuning standard (replaces "12 equal temperament", now a redirect without the formula) | https://en.wikipedia.org/wiki/MIDI_tuning_standard | CC BY-SA 4.0 | f = 440·2^((n−69)/12) | web 2026-11-28 |
+| S58 | de Cheveigné & Kawahara — "YIN, a fundamental frequency estimator for speech and music", JASA 111(4), 2002 | https://cagnazzo.wp.imt.fr/files/2013/05/2002_JASA_YIN.pdf | © ASA, cite only | YIN algorithm (difference function, CMNDF, parabolic interpolation) | web 2026-11-28 |
+| S59 | McLeod — "Fast, Accurate Pitch Detection Tools for Music Analysis" (PhD thesis, Otago 2008); McLeod & Wyvill, "A smarter way to find pitch", ICMC 2005 | https://www.cs.otago.ac.nz/graphics/Geoff/tartini/papers/Philip_McLeod_PhD.pdf | Academic, cite only | MPM / NSDF algorithm | web 2026-11-28 |
+| S60 | Wikipedia — Pitch detection algorithm | https://en.wikipedia.org/wiki/Pitch_detection_algorithm | CC BY-SA 4.0 | Overview, YIN/MPM comparison | web 2026-11-28 |
+
+## E. Learning science
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S61 | Wikipedia — Spaced repetition | https://en.wikipedia.org/wiki/Spaced_repetition | CC BY-SA 4.0 | Expanding intervals, error-driven review | web 2026-11-28 |
+| S62 | Wikipedia — Leitner system | https://en.wikipedia.org/wiki/Leitner_system | CC BY-SA 4.0 | Box-based scheduling (v1 algorithm) | web 2026-11-28 |
+| S63 | Open Spaced Repetition — FSRS | https://github.com/open-spaced-repetition | MIT (implementations; fsrs-rs reported BSD-3 — check) | Candidate v2 scheduler (D-05) | web 2026-11-28 |
+
+## F. Technology stack
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S70 | Tauri blog (2.12 announcement) | https://v2.tauri.app/blog/ | CC BY 4.0 docs / MIT-Apache code | Current stable line: 2.12 | web 2026-11-28 |
+| S71 | Tauri — Webview Versions | https://v2.tauri.app/reference/webview-versions/ | CC BY 4.0 | WebView2 / WKWebView / WebKitGTK per OS | web 2026-11-28 |
+| S72 | Tauri release notes (v2.8.3, WebView2 fixed-runtime detection fix; `webview_install_mode`) | https://v2.tauri.app/release/tauri/v2.8.3/ | CC BY 4.0 | Windows WebView2 distribution options | web 2026-11-28 |
+| S73 | Microsoft — Distribute your app and the WebView2 Runtime | https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution | MS docs terms | Evergreen vs fixed runtime; Win11 preinstalled | web 2026-11-28 |
+| S74 | cpal on docs.rs (0.18.2) | https://docs.rs/crate/cpal/latest | Apache-2.0 | Audio I/O backends (WASAPI, CoreAudio, ALSA) | web 2026-11-28 |
+| S75 | moq-audio — macOS mic permission pre-check source | https://docs.rs/crate/moq-audio/0.0.11/source/src/capture/permission.rs | MIT/Apache (crate) | Evidence that cpal cannot see macOS TCC; denied mic yields silence | web 2026-11-28 |
+| S76 | Apple — NSMicrophoneUsageDescription | https://developer.apple.com/documentation/bundleresources/information-property-list/nsmicrophoneusagedescription | Apple docs terms | Info.plist requirement | web 2026-11-28 |
+| S77 | MDN — AudioContext.baseLatency / outputLatency | https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/baseLatency | CC BY-SA 2.5 | Web Audio latency model (reason to avoid webview audio) | web 2026-11-28 |
+| S78 | WebKit Bugzilla 214258 — latencyHint / underruns | https://bugs.webkit.org/show_bug.cgi?id=214258 | WebKit terms | WebKit Web Audio limitations | web 2026-11-28 |
+| S79 | Svelte releases (5.57.3, Oct 2026) | https://endoflife.date/svelte | CC BY-SA 4.0 (endoflife.date) | Current Svelte 5 line | web 2026-11-28 |
+| S80 | VexFlow on npm (5.0.0, MIT) | https://www.npmjs.com/package/vexflow | MIT | Notation rendering library (Phase 3) | web 2026-11-28 |
+| S81 | AppImage documentation | https://docs.appimage.org/ | MIT (docs) | Executable bit, FUSE requirement | web 2026-11-28 |
+| S82 | Apple — Open a Mac app from an unknown developer | https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac | Apple docs terms | Gatekeeper caveat for unsigned builds | web 2026-11-28 |
+| S83 | Wails Windows guide (WebView2 embed bootstrapper ≈150 kB) | https://wails.io/docs/guides/windows | MIT | Comparison data point for stack choice | web 2026-11-28 |
