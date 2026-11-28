@@ -1,0 +1,396 @@
+//! Tauri commands and events — thin layer over the core modules.
+
+use crate::audio::devices::{self, AudioError, DeviceList};
+use crate::audio::engine::Command;
+use crate::audio::input::AudioInput;
+use crate::audio::output::{AudioOutput, OutputStatus};
+use crate::audio::synth::Sound;
+use crate::logging::{self, Logger, Source, UiEvent};
+use crate::sequencer::SeqParams;
+use crate::storage::{self, DataDir, Settings};
+use serde::Serialize;
+use serde_json::json;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use tauri::State;
+
+pub struct AppState {
+    pub data: DataDir,
+    pub settings: Mutex<Settings>,
+    pub logger: Arc<Logger>,
+    pub output: AudioOutput,
+    pub input: AudioInput,
+}
+
+/// Error returned to the UI: a stable code plus a human-readable detail.
+#[derive(Debug, Serialize)]
+pub struct CmdError {
+    pub code: &'static str,
+    pub detail: String,
+}
+
+impl CmdError {
+    pub fn new(code: &'static str, detail: impl ToString) -> Self {
+        Self {
+            code,
+            detail: detail.to_string(),
+        }
+    }
+}
+
+type CmdResult<T> = Result<T, CmdError>;
+
+/// Audio errors keep their actionable code for the UI banner.
+#[derive(Debug, Serialize)]
+pub struct AudioCmdError {
+    pub code: devices::AudioErrorCode,
+    pub detail: String,
+}
+
+impl From<AudioError> for AudioCmdError {
+    fn from(e: AudioError) -> Self {
+        Self {
+            code: e.code,
+            detail: e.detail,
+        }
+    }
+}
+
+type AudioResult<T> = Result<T, AudioCmdError>;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppInfo {
+    pub version: &'static str,
+    pub os: &'static str,
+    pub arch: &'static str,
+    pub data_dir: PathBuf,
+    pub portable: bool,
+    pub logs_dir: PathBuf,
+    pub session: String,
+}
+
+#[tauri::command]
+pub fn get_app_info(state: State<'_, AppState>) -> AppInfo {
+    AppInfo {
+        version: env!("CARGO_PKG_VERSION"),
+        os: std::env::consts::OS,
+        arch: std::env::consts::ARCH,
+        data_dir: state.data.path.clone(),
+        portable: state.data.portable,
+        logs_dir: state.data.logs(),
+        session: state.logger.session().to_string(),
+    }
+}
+
+#[tauri::command]
+pub fn get_settings(state: State<'_, AppState>) -> CmdResult<Settings> {
+    state
+        .settings
+        .lock()
+        .map(|s| s.clone())
+        .map_err(|e| CmdError::new("state_poisoned", e))
+}
+
+/// Replace settings; every changed leaf is logged as `settings.change`.
+#[tauri::command]
+pub fn update_settings(state: State<'_, AppState>, settings: Settings) -> CmdResult<Settings> {
+    let new = settings.sanitized();
+    let mut guard = state
+        .settings
+        .lock()
+        .map_err(|e| CmdError::new("state_poisoned", e))?;
+    for (path, from, to) in storage::settings_diff(&guard, &new) {
+        state.logger.info(
+            Source::Storage,
+            "settings.change",
+            json!({"path": path, "from": from, "to": to}),
+        );
+    }
+    if let Err(e) = storage::save_settings(&state.data, &new) {
+        state.logger.error(
+            Source::Storage,
+            "settings.save_error",
+            json!({"error": e.to_string()}),
+        );
+        return Err(CmdError::new("settings_save_failed", e));
+    }
+    state.logger.set_level(new.log_level);
+    let audio_changed = guard.audio.output_device != new.audio.output_device
+        || guard.audio.buffer_frames != new.audio.buffer_frames;
+    *guard = new.clone();
+    drop(guard);
+    if audio_changed
+        && state.output.status().open
+        && let Err(e) = state
+            .output
+            .reopen(new.audio.output_device.as_deref(), new.audio.buffer_frames)
+    {
+        state.logger.error(
+            Source::Audio,
+            "audio.reopen_error",
+            json!({"code": e.code, "detail": e.detail}),
+        );
+    }
+    Ok(new)
+}
+
+#[tauri::command]
+pub fn log_ui_events(state: State<'_, AppState>, events: Vec<UiEvent>) -> usize {
+    state.logger.ingest_ui(events)
+}
+
+/// Write a zip of the last `days` days of logs to `dest` (chosen by the user in a save dialog).
+#[tauri::command]
+pub fn export_logs(
+    state: State<'_, AppState>,
+    dest: PathBuf,
+    days: Option<i64>,
+) -> CmdResult<usize> {
+    state.logger.flush();
+    let today = time::OffsetDateTime::now_utc().date();
+    let days = days
+        .unwrap_or(logging::KEEP_DAYS)
+        .clamp(1, logging::KEEP_DAYS);
+    match logging::export_logs(&state.data.logs(), &dest, today, days) {
+        Ok(n) => {
+            state.logger.info(
+                Source::Storage,
+                "logs.export",
+                json!({"files": n, "days": days, "dest": dest.display().to_string()}),
+            );
+            Ok(n)
+        }
+        Err(e) => {
+            state.logger.error(
+                Source::Storage,
+                "logs.export_error",
+                json!({"error": e.to_string()}),
+            );
+            Err(CmdError::new("logs_export_failed", e))
+        }
+    }
+}
+
+// ---------------------------------------------------------------- audio
+
+fn audio_send(state: &AppState, cmd: Command, what: &str) -> AudioResult<()> {
+    let (device, buffer) = {
+        let s = state
+            .settings
+            .lock()
+            .map_err(|_| AudioError::new(devices::AudioErrorCode::Backend, "state poisoned"))?;
+        (s.audio.output_device.clone(), s.audio.buffer_frames)
+    };
+    state
+        .output
+        .send(device.as_deref(), buffer, cmd)
+        .map_err(|e| {
+            state.logger.error(
+                Source::Audio,
+                "audio.command_error",
+                json!({"command": what, "code": e.code, "detail": e.detail}),
+            );
+            e.into()
+        })
+}
+
+fn checked(state: &AppState, params: &SeqParams) -> AudioResult<()> {
+    params.validate().map_err(|e| {
+        state.logger.warn(
+            Source::Audio,
+            "metronome.invalid_params",
+            json!({"error": e.to_string()}),
+        );
+        AudioCmdError {
+            code: devices::AudioErrorCode::UnsupportedConfig,
+            detail: e.to_string(),
+        }
+    })
+}
+
+#[tauri::command]
+pub fn list_audio_devices(state: State<'_, AppState>) -> DeviceList {
+    let list = devices::list_devices();
+    state.logger.debug(
+        Source::Audio,
+        "audio.devices",
+        json!({"host": list.host, "outputs": list.outputs.iter().map(|d| &d.name).collect::<Vec<_>>(),
+               "inputs": list.inputs.iter().map(|d| &d.name).collect::<Vec<_>>()}),
+    );
+    list
+}
+
+#[tauri::command]
+pub fn audio_status(state: State<'_, AppState>) -> OutputStatus {
+    state.output.status()
+}
+
+#[tauri::command]
+pub fn metronome_start(state: State<'_, AppState>, params: SeqParams) -> AudioResult<()> {
+    checked(&state, &params)?;
+    audio_send(&state, Command::SetParams(params), "set_params")?;
+    // short delay so the first click is not cut by a partially rendered block
+    let delay = state.output.sample_rate().unwrap_or(48_000) / 20;
+    audio_send(&state, Command::Start { delay }, "start")?;
+    state.logger.info(
+        Source::Audio,
+        "metronome.start",
+        serde_json::to_value(params).unwrap_or_default(),
+    );
+    Ok(())
+}
+
+#[tauri::command]
+pub fn metronome_stop(state: State<'_, AppState>) -> AudioResult<()> {
+    if !state.output.status().open {
+        return Ok(());
+    }
+    audio_send(&state, Command::Stop, "stop")?;
+    state
+        .logger
+        .info(Source::Audio, "metronome.stop", json!({}));
+    Ok(())
+}
+
+#[tauri::command]
+pub fn metronome_set_params(state: State<'_, AppState>, params: SeqParams) -> AudioResult<()> {
+    checked(&state, &params)?;
+    if !state.output.status().open {
+        return Ok(());
+    }
+    audio_send(&state, Command::SetParams(params), "set_params")
+}
+
+#[tauri::command]
+pub fn audio_set_volume(state: State<'_, AppState>, volume: f32) -> AudioResult<()> {
+    if !state.output.status().open {
+        return Ok(());
+    }
+    audio_send(&state, Command::SetVolume(volume), "set_volume")
+}
+
+#[tauri::command]
+pub fn audio_preview(
+    state: State<'_, AppState>,
+    sound: Sound,
+    gain: Option<f32>,
+) -> AudioResult<()> {
+    audio_send(
+        &state,
+        Command::Preview {
+            sound,
+            gain: gain.unwrap_or(0.8),
+        },
+        "preview",
+    )
+}
+
+// ---------------------------------------------------------------- presets
+
+#[tauri::command]
+pub fn list_presets(state: State<'_, AppState>) -> CmdResult<storage::Presets> {
+    storage::load_presets(&state.data).map_err(|e| CmdError::new("presets_load_failed", e))
+}
+
+#[tauri::command]
+pub fn save_preset(
+    state: State<'_, AppState>,
+    preset: storage::MetronomePreset,
+) -> CmdResult<storage::Presets> {
+    if preset.name.trim().is_empty() || preset.name.len() > 60 {
+        return Err(CmdError::new("preset_name_invalid", "1-60 characters"));
+    }
+    preset
+        .params
+        .validate()
+        .map_err(|e| CmdError::new("preset_params_invalid", e))?;
+    let name = preset.name.trim().to_string();
+    let r = storage::upsert_preset(&state.data, preset)
+        .map_err(|e| CmdError::new("presets_save_failed", e))?;
+    state
+        .logger
+        .info(Source::Storage, "preset.save", json!({"name": name}));
+    Ok(r)
+}
+
+#[tauri::command]
+pub fn delete_preset(state: State<'_, AppState>, name: String) -> CmdResult<storage::Presets> {
+    let r = storage::delete_preset(&state.data, &name)
+        .map_err(|e| CmdError::new("presets_save_failed", e))?;
+    state
+        .logger
+        .info(Source::Storage, "preset.delete", json!({"name": name}));
+    Ok(r)
+}
+
+// ---------------------------------------------------------------- tuner
+
+#[tauri::command]
+pub fn tuner_start(state: State<'_, AppState>) -> AudioResult<()> {
+    let device = state
+        .settings
+        .lock()
+        .map(|s| s.audio.input_device.clone())
+        .unwrap_or(None);
+    state.input.start(device.as_deref()).map_err(|e| {
+        state.logger.error(
+            Source::Audio,
+            "tuner.start_error",
+            json!({"code": e.code, "detail": e.detail}),
+        );
+        AudioCmdError::from(e)
+    })?;
+    state.logger.info(Source::Audio, "tuner.start", json!({}));
+    Ok(())
+}
+
+#[tauri::command]
+pub fn tuner_stop(state: State<'_, AppState>) {
+    if state.input.is_open() {
+        state.input.stop();
+        state.logger.info(Source::Audio, "tuner.stop", json!({}));
+    }
+}
+
+/// Reference tone for a string: `seconds` = None holds until `tuner_stop_tone`.
+#[tauri::command]
+pub fn tuner_reference_tone(
+    state: State<'_, AppState>,
+    freq: f32,
+    seconds: Option<f32>,
+) -> AudioResult<()> {
+    if !(20.0..=2_000.0).contains(&freq) {
+        return Err(AudioCmdError {
+            code: devices::AudioErrorCode::UnsupportedConfig,
+            detail: "frequency out of range".into(),
+        });
+    }
+    let sr = state.output.sample_rate().unwrap_or(48_000) as f32;
+    let hold = seconds
+        .map(|s| (s.clamp(0.1, 30.0) * sr) as u32)
+        .unwrap_or(u32::MAX);
+    audio_send(
+        &state,
+        Command::Tone {
+            freq,
+            gain: 0.7,
+            hold,
+        },
+        "tone",
+    )?;
+    state.logger.info(
+        Source::Audio,
+        "tuner.reference_tone",
+        json!({"freq": freq, "seconds": seconds}),
+    );
+    Ok(())
+}
+
+#[tauri::command]
+pub fn tuner_stop_tone(state: State<'_, AppState>) -> AudioResult<()> {
+    if state.output.status().open {
+        audio_send(&state, Command::StopTone, "stop_tone")?;
+    }
+    Ok(())
+}

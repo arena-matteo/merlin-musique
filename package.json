@@ -4,13 +4,38 @@
   "private": true,
   "description": "Merlin Musique: groove-based desktop music education app (Tauri 2 + Rust + Svelte).",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "validate:content": "node tools/validate-content.mjs",
-    "validate:handoffs": "python3 tools/validate_handoffs.py"
+    "validate:handoffs": "python3 tools/validate_handoffs.py",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "vitest run",
+    "tauri": "tauri",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml"
   },
   "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@tauri-apps/cli": "^2.13.0",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^22.20.7",
     "ajv": "^8.17.1",
-    "ajv-formats": "^3.0.1"
+    "ajv-formats": "^3.0.1",
+    "jsdom": "^31.0.1",
+    "svelte": "^5.59.2",
+    "svelte-check": "^4.7.8",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@lucide/svelte": "^1.83.0",
+    "@tauri-apps/api": "~2.11",
+    "@tauri-apps/plugin-dialog": "~2.7",
+    "@tauri-apps/plugin-opener": "~2.5"
   }
 }

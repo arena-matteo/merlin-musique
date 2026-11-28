@@ -1,0 +1,188 @@
+{
+  "schema_version": "1.0",
+  "task_id": "p2-shell-audio-tools",
+  "handoff_id": "p2-shell-audio-tools.report.S6.r1",
+  "revision": 1,
+  "created_at": "2026-11-28T19:43:30Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/plan.r1.approved.json",
+    "handoff_id": "p2-shell-audio-tools.plan.r1.approved",
+    "revision": 1,
+    "sha256": "04dabc468441c65e15b8c9287d9072f9f03d8879af04a6893e27693f360c69a4"
+  },
+  "intent": {
+    "objective": "Implement the app shell, design system, Rust audio engine, metronome/groove machine and tuner.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "index.html",
+      "vite.config.ts",
+      "tsconfig.json",
+      "svelte.config.js",
+      "package.json",
+      "package-lock.json",
+      ".github/workflows",
+      "docs",
+      "README.md",
+      "WORKFLOW_HANDOFFS/p2-shell-audio-tools"
+    ],
+    "exclusions": [
+      "Code signing and notarization"
+    ],
+    "constraints": [
+      "Requires approved Phase 1 (p1-knowledge-base) before planning",
+      "No telemetry, accounts or network at runtime",
+      "No proprietary assets, icons or logos",
+      "Original content only",
+      "Local activity log from the first build: every user action and system event logged per SPEC §9 / ARCHITECTURE `logging` (D-16); local only, never transmitted"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Implement the app shell, design system, Rust audio engine, metronome/groove machine and tuner.",
+        "source_ref": "A1",
+        "locator": "Objective"
+      },
+      {
+        "id": "F2",
+        "statement": "Audio I/O and timing live in Rust; the webview never uses getUserMedia.",
+        "source_ref": "A3",
+        "locator": "§3-4"
+      },
+      {
+        "id": "F3",
+        "statement": "Owner decision D-16: log every user activity and system event locally from the first build, for debugging; JSON Lines in <data>/logs with rotation, manual export, no transmission.",
+        "source_ref": "A5",
+        "locator": "D-16"
+      },
+      {
+        "id": "F4",
+        "statement": "Phase-2-relevant decisions: D-09 synthesis + CC0 samples (licence per file), D-11 MPM + YIN check, D-13 macOS data folder next to .app else Application Support.",
+        "source_ref": "A5",
+        "locator": "D-09, D-11, D-13"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/REQUEST.md",
+      "purpose": "Verbatim request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/SPEC.md",
+      "purpose": "Approved specification (after Phase 1 approval)"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ARCHITECTURE.md",
+      "purpose": "Architecture"
+    },
+    {
+      "id": "A4",
+      "path": "docs/STYLE_GUIDE.md",
+      "purpose": "Musical constraints"
+    },
+    {
+      "id": "A5",
+      "path": "docs/OPEN_DECISIONS.md",
+      "purpose": "Owner decisions D-01…D-16 (binding; supersede conflicting wording in REQUEST.md)"
+    },
+    {
+      "id": "P1",
+      "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/plan.r1.approved.json",
+      "purpose": "Approved plan executed",
+      "sha256": "04dabc468441c65e15b8c9287d9072f9f03d8879af04a6893e27693f360c69a4"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Tuner accuracy within +-1 cent on synthetic tones 30 Hz-1 kHz.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml dsp::pitch",
+        "expected_result": "all pitch tests pass"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Metronome drift < 5 ms over 10 minutes at 120 BPM with UI under load.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml sequencer::drift",
+        "expected_result": "max deviation < 5 ms"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "App starts and both tools work offline on the development OS.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "npm run tauri dev with network disabled; use tuner and metronome",
+        "expected_result": "Both tools functional; missing device / denied mic show actionable messages"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Settings persist in the portable data folder with OS fallback.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml storage",
+        "expected_result": "data-folder resolution tests pass"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "Activity log records user actions and system events per SPEC §9 with rotation and export, without touching the audio callback.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml logging",
+        "expected_result": "event schema, rotation/cap, UI batch ingestion and panic-hook tests pass; a manual tuner+metronome session produces logs/activity-<date>.jsonl covering navigation, controls, settings and device events"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "P1",
+    "step_id": "S6",
+    "status": "PASS",
+    "changed_paths": [
+      "src-tauri",
+      "src"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "cargo test dsp::pitch (debug and --release): 549 tones (sine, band-limited saw, plucked with weak fundamental) from 30 Hz to 1 kHz in 1/3-semitone steps with -30 dB white noise, worst |error| 0.897 cents (pure sine at 30 Hz; harmonic tones <= 0.2 cents); open strings B0..E4 <= 1 cent; weak-fundamental bass E1 not octave-shifted; silence/noise give no pitch. Deviation: low-note window cascade 4096/8192/16384 samples (ARCHITECTURE said 8192 max) plus multi-period refinement."
+      },
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "S6 portion: live microphone test opened 'Default Audio Device' 48 kHz and streamed events; acoustic loopback (speakers -> mic) read a 220 Hz reference tone as 220.0 Hz after settling. Tuner view: chromatic and per-string modes, all 8 guitar and 4 bass tunings, A4 430-450, needle with ±5 cent zone, stability, reference tone per string, no-device / permission / no-signal banners with actions; NSMicrophoneUsageDescription in Info.plist. Deviation: macOS AVFoundation authorization pre-check not implemented (no macOS test machine); the 3 s no-signal warning covers the denied-permission case."
+      },
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "Core: tuner.start/stop, tuner.input_open/closed, tuner.reading (throttled 2 Hz), tuner.no_signal, tuner.stream_error, tuner.start_error, tuner.reference_tone. UI: tuner.start_request/stop_request, tuner.string_select, tuner.in_tune, tuner.reference_tone(_stop), tuner.no_signal_shown, tuner.error, plus ui.change for mode/tuning/A4."
+      }
+    ],
+    "next_step": "S7"
+  },
+  "next_action": "Executor continues with S7."
+}
