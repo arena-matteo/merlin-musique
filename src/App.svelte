@@ -12,6 +12,7 @@
   import Settings from './views/Settings.svelte';
   import ComingSoon from './views/ComingSoon.svelte';
   import Metronome from './views/Metronome.svelte';
+  import Tuner from './views/Tuner.svelte';
   import { metronome } from './lib/audio/metronome.svelte';
 
   onMount(() => {
@@ -81,6 +82,8 @@
           <Settings />
         {:else if app.activeView === 'metronomo'}
           <Metronome />
+        {:else if app.activeView === 'accordatore'}
+          <Tuner />
         {:else}
           <ComingSoon view={app.activeView} />
         {/if}

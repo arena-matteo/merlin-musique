@@ -2,6 +2,7 @@
 
 use crate::audio::devices::{self, AudioError, DeviceList};
 use crate::audio::engine::Command;
+use crate::audio::input::AudioInput;
 use crate::audio::output::{AudioOutput, OutputStatus};
 use crate::audio::synth::Sound;
 use crate::logging::{self, Logger, Source, UiEvent};
@@ -18,6 +19,7 @@ pub struct AppState {
     pub settings: Mutex<Settings>,
     pub logger: Arc<Logger>,
     pub output: AudioOutput,
+    pub input: AudioInput,
 }
 
 /// Error returned to the UI: a stable code plus a human-readable detail.
@@ -320,4 +322,75 @@ pub fn delete_preset(state: State<'_, AppState>, name: String) -> CmdResult<stor
         .logger
         .info(Source::Storage, "preset.delete", json!({"name": name}));
     Ok(r)
+}
+
+// ---------------------------------------------------------------- tuner
+
+#[tauri::command]
+pub fn tuner_start(state: State<'_, AppState>) -> AudioResult<()> {
+    let device = state
+        .settings
+        .lock()
+        .map(|s| s.audio.input_device.clone())
+        .unwrap_or(None);
+    state.input.start(device.as_deref()).map_err(|e| {
+        state.logger.error(
+            Source::Audio,
+            "tuner.start_error",
+            json!({"code": e.code, "detail": e.detail}),
+        );
+        AudioCmdError::from(e)
+    })?;
+    state.logger.info(Source::Audio, "tuner.start", json!({}));
+    Ok(())
+}
+
+#[tauri::command]
+pub fn tuner_stop(state: State<'_, AppState>) {
+    if state.input.is_open() {
+        state.input.stop();
+        state.logger.info(Source::Audio, "tuner.stop", json!({}));
+    }
+}
+
+/// Reference tone for a string: `seconds` = None holds until `tuner_stop_tone`.
+#[tauri::command]
+pub fn tuner_reference_tone(
+    state: State<'_, AppState>,
+    freq: f32,
+    seconds: Option<f32>,
+) -> AudioResult<()> {
+    if !(20.0..=2_000.0).contains(&freq) {
+        return Err(AudioCmdError {
+            code: devices::AudioErrorCode::UnsupportedConfig,
+            detail: "frequency out of range".into(),
+        });
+    }
+    let sr = state.output.sample_rate().unwrap_or(48_000) as f32;
+    let hold = seconds
+        .map(|s| (s.clamp(0.1, 30.0) * sr) as u32)
+        .unwrap_or(u32::MAX);
+    audio_send(
+        &state,
+        Command::Tone {
+            freq,
+            gain: 0.7,
+            hold,
+        },
+        "tone",
+    )?;
+    state.logger.info(
+        Source::Audio,
+        "tuner.reference_tone",
+        json!({"freq": freq, "seconds": seconds}),
+    );
+    Ok(())
+}
+
+#[tauri::command]
+pub fn tuner_stop_tone(state: State<'_, AppState>) -> AudioResult<()> {
+    if state.output.status().open {
+        audio_send(&state, Command::StopTone, "stop_tone")?;
+    }
+    Ok(())
 }

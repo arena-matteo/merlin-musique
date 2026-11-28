@@ -67,11 +67,19 @@ pub fn run() {
                     let _ = handle.emit("audio", ev);
                 }),
             );
+            let handle = app.handle().clone();
+            let input = audio::input::AudioInput::new(
+                logger.clone(),
+                std::sync::Arc::new(move |ev| {
+                    let _ = handle.emit("tuner", ev);
+                }),
+            );
             app.manage(AppState {
                 data,
                 settings: Mutex::new(settings),
                 logger,
                 output,
+                input,
             });
             Ok(())
         })
@@ -91,6 +99,10 @@ pub fn run() {
             commands::list_presets,
             commands::save_preset,
             commands::delete_preset,
+            commands::tuner_start,
+            commands::tuner_stop,
+            commands::tuner_reference_tone,
+            commands::tuner_stop_tone,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Merlin Musique")
@@ -98,6 +110,7 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event
                 && let Some(state) = app.try_state::<AppState>()
             {
+                state.input.stop();
                 state.output.close();
                 state.logger.info(Source::Core, "app.stop", json!({}));
                 state.logger.shutdown();
