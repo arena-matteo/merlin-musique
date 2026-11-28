@@ -283,3 +283,41 @@ pub fn audio_preview(
         "preview",
     )
 }
+
+// ---------------------------------------------------------------- presets
+
+#[tauri::command]
+pub fn list_presets(state: State<'_, AppState>) -> CmdResult<storage::Presets> {
+    storage::load_presets(&state.data).map_err(|e| CmdError::new("presets_load_failed", e))
+}
+
+#[tauri::command]
+pub fn save_preset(
+    state: State<'_, AppState>,
+    preset: storage::MetronomePreset,
+) -> CmdResult<storage::Presets> {
+    if preset.name.trim().is_empty() || preset.name.len() > 60 {
+        return Err(CmdError::new("preset_name_invalid", "1-60 characters"));
+    }
+    preset
+        .params
+        .validate()
+        .map_err(|e| CmdError::new("preset_params_invalid", e))?;
+    let name = preset.name.trim().to_string();
+    let r = storage::upsert_preset(&state.data, preset)
+        .map_err(|e| CmdError::new("presets_save_failed", e))?;
+    state
+        .logger
+        .info(Source::Storage, "preset.save", json!({"name": name}));
+    Ok(r)
+}
+
+#[tauri::command]
+pub fn delete_preset(state: State<'_, AppState>, name: String) -> CmdResult<storage::Presets> {
+    let r = storage::delete_preset(&state.data, &name)
+        .map_err(|e| CmdError::new("presets_save_failed", e))?;
+    state
+        .logger
+        .info(Source::Storage, "preset.delete", json!({"name": name}));
+    Ok(r)
+}

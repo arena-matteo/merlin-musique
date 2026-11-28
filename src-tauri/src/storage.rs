@@ -558,3 +558,112 @@ mod tests {
         assert_eq!(d[0].0, "a4Hz");
     }
 }
+
+// ---------------------------------------------------------------- presets
+
+pub const PRESETS_FILE: &str = "presets.json";
+pub const MAX_PRESETS: usize = 100;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MetronomePreset {
+    pub name: String,
+    pub params: crate::sequencer::SeqParams,
+    pub volume: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Presets {
+    pub schema: u32,
+    pub metronome: Vec<MetronomePreset>,
+}
+
+impl Default for Presets {
+    fn default() -> Self {
+        Self {
+            schema: 1,
+            metronome: Vec::new(),
+        }
+    }
+}
+
+pub fn load_presets(dir: &DataDir) -> Result<Presets, StorageError> {
+    Ok(read_json(&dir.file(PRESETS_FILE))?.unwrap_or_default())
+}
+
+/// Insert or replace (by case-insensitive name) a preset and persist.
+pub fn upsert_preset(dir: &DataDir, preset: MetronomePreset) -> Result<Presets, StorageError> {
+    let mut p = load_presets(dir)?;
+    let name = preset.name.trim().to_string();
+    let preset = MetronomePreset {
+        name: name.clone(),
+        ..preset
+    };
+    match p
+        .metronome
+        .iter_mut()
+        .find(|x| x.name.to_lowercase() == name.to_lowercase())
+    {
+        Some(existing) => *existing = preset,
+        None => {
+            p.metronome.push(preset);
+            if p.metronome.len() > MAX_PRESETS {
+                p.metronome.remove(0);
+            }
+        }
+    }
+    write_json(&dir.file(PRESETS_FILE), &p)?;
+    Ok(p)
+}
+
+pub fn delete_preset(dir: &DataDir, name: &str) -> Result<Presets, StorageError> {
+    let mut p = load_presets(dir)?;
+    p.metronome
+        .retain(|x| x.name.to_lowercase() != name.to_lowercase());
+    write_json(&dir.file(PRESETS_FILE), &p)?;
+    Ok(p)
+}
+
+#[cfg(test)]
+mod preset_tests {
+    use super::*;
+    use crate::sequencer::SeqParams;
+
+    #[test]
+    fn presets_roundtrip_upsert_and_delete() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = DataDir {
+            path: dir.path().to_path_buf(),
+            portable: true,
+        };
+        assert!(load_presets(&d).unwrap().metronome.is_empty());
+        let mut params = SeqParams::with_meter(96.0, 7, 8);
+        params.swing = 0.6;
+        upsert_preset(
+            &d,
+            MetronomePreset {
+                name: " Funk 7/8 ".into(),
+                params,
+                volume: 0.7,
+            },
+        )
+        .unwrap();
+        let p = upsert_preset(
+            &d,
+            MetronomePreset {
+                name: "funk 7/8".into(),
+                params: SeqParams::default(),
+                volume: 0.5,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            p.metronome.len(),
+            1,
+            "same name (case-insensitive) replaces"
+        );
+        assert_eq!(load_presets(&d).unwrap(), p);
+        assert!(delete_preset(&d, "FUNK 7/8").unwrap().metronome.is_empty());
+    }
+}

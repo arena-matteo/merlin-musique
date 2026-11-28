@@ -995,3 +995,35 @@ mod tests {
         assert_eq!(n, 0);
     }
 }
+
+#[cfg(test)]
+mod json_contract {
+    use super::*;
+
+    /// Shape produced by `src/lib/audio/metronome.ts` (`defaultParams` + edits).
+    #[test]
+    fn ui_json_deserializes() {
+        let json = r#"{
+            "bpm": 96, "numerator": 7, "denominator": 8,
+            "groups": [2,2,3,0,0,0,0,0,0,0,0,0,0,0,0,0], "nGroups": 3,
+            "beats": ["accent","normal","mute","normal","normal","normal","normal","normal",
+                      "normal","normal","normal","normal","normal","normal","normal","normal"],
+            "subdivision": "sixteenth", "swing": 0.58,
+            "sound": {"kind": "click", "style": "wood"},
+            "only2And4": false,
+            "mute": {"mode": "periodic", "play": 3, "mute": 1},
+            "trainer": {"enabled": true, "stepBpm": 2, "everyBars": 4, "targetBpm": 120},
+            "seed": 1592594996
+        }"#;
+        let p: SeqParams = serde_json::from_str(json).expect("UI JSON must match SeqParams");
+        p.validate().unwrap();
+        assert_eq!(p.grouping(), &[2, 2, 3]);
+        assert_eq!(p.sound, SoundSet::Click(ClickKind::Wood));
+        assert_eq!(p.mute, MuteMode::Periodic { play: 3, mute: 1 });
+        let groove: SoundSet = serde_json::from_str(r#"{"kind":"groove","style":"half_time"}"#).unwrap();
+        assert_eq!(groove, SoundSet::Groove(GrooveStyle::HalfTime));
+        // round trip keeps the UI field names
+        let back = serde_json::to_value(p).unwrap();
+        assert!(back.get("only2And4").is_some() && back.get("nGroups").is_some());
+    }
+}

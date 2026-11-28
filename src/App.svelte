@@ -11,9 +11,12 @@
   import Home from './views/Home.svelte';
   import Settings from './views/Settings.svelte';
   import ComingSoon from './views/ComingSoon.svelte';
+  import Metronome from './views/Metronome.svelte';
+  import { metronome } from './lib/audio/metronome.svelte';
 
   onMount(() => {
     void app.load();
+    void metronome.init();
     const ro = new ResizeObserver(([entry]) => entry && app.setWidth(entry.contentRect.width));
     ro.observe(document.documentElement);
     return () => ro.disconnect();
@@ -76,6 +79,8 @@
           <Home />
         {:else if app.activeView === 'impostazioni'}
           <Settings />
+        {:else if app.activeView === 'metronomo'}
+          <Metronome />
         {:else}
           <ComingSoon view={app.activeView} />
         {/if}

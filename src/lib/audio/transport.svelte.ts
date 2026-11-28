@@ -35,8 +35,8 @@ class Transport {
       await this.backend?.play();
       this.playing = true;
     } catch (e) {
-      track('transport.error', { action: 'play', error: String(e) }, 'error');
-      throw e;
+      // the metronome store shows the actionable banner; here we only log
+      track('transport.error', { action: 'play', error: JSON.stringify(e) }, 'error');
     }
   }
 

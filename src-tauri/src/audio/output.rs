@@ -450,10 +450,25 @@ mod live_tests {
         let logger = Logger::start(dir.path().to_path_buf(), LogLevel::Debug);
         let seen = Arc::new(Mutex::new(Vec::new()));
         let s2 = seen.clone();
-        let out = AudioOutput::new(logger.clone(), Arc::new(move |e| s2.lock().unwrap().push(e)));
-        out.send(None, 256, Command::Preview { sound: crate::audio::synth::Sound::ClickWood, gain: 0.5 })
-            .expect("open output");
-        out.send(None, 256, Command::SetParams(SeqParams::with_meter(120.0, 4, 4))).unwrap();
+        let out = AudioOutput::new(
+            logger.clone(),
+            Arc::new(move |e| s2.lock().unwrap().push(e)),
+        );
+        out.send(
+            None,
+            256,
+            Command::Preview {
+                sound: crate::audio::synth::Sound::ClickWood,
+                gain: 0.5,
+            },
+        )
+        .expect("open output");
+        out.send(
+            None,
+            256,
+            Command::SetParams(SeqParams::with_meter(120.0, 4, 4)),
+        )
+        .unwrap();
         out.send(None, 256, Command::Start { delay: 0 }).unwrap();
         std::thread::sleep(Duration::from_millis(1100));
         out.send(None, 256, Command::Stop).unwrap();
@@ -463,10 +478,19 @@ mod live_tests {
         out.close();
         let ev = seen.lock().unwrap().clone();
         println!("events: {ev:?}");
-        let beats = ev.iter().filter(|e| matches!(e, UiAudioEvent::Beat { .. })).count();
+        let beats = ev
+            .iter()
+            .filter(|e| matches!(e, UiAudioEvent::Beat { .. }))
+            .count();
         assert!(st.open);
-        assert!((2..=4).contains(&beats), "{beats} beats in 1.1 s at 120 BPM");
-        assert!(ev.iter().any(|e| matches!(e, UiAudioEvent::State { playing: false })));
+        assert!(
+            (2..=4).contains(&beats),
+            "{beats} beats in 1.1 s at 120 BPM"
+        );
+        assert!(
+            ev.iter()
+                .any(|e| matches!(e, UiAudioEvent::State { playing: false }))
+        );
         logger.flush();
     }
 }

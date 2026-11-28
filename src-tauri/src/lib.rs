@@ -88,6 +88,9 @@ pub fn run() {
             commands::metronome_set_params,
             commands::audio_set_volume,
             commands::audio_preview,
+            commands::list_presets,
+            commands::save_preset,
+            commands::delete_preset,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Merlin Musique")
