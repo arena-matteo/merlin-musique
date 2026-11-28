@@ -7,7 +7,7 @@ Status: **approved 2026-11-28** (Phase 1, `WORKFLOW_HANDOFFS/p1-knowledge-base/p
 | Layer | Choice | Version line (2026-11) |
 | --- | --- | --- |
 | Shell | Tauri 2 | 2.12 [S70] |
-| Core | Rust stable | ≥ 1.85 (dev 1.100) |
+| Core | Rust stable | ≥ 1.88 (let-chains; dev 1.100) |
 | Audio I/O | cpal | 0.18 [S74] |
 | MIDI input | midir (D-14) | version and licence to verify in Phase 3 |
 | Review scheduler | FSRS, Rust implementation (D-05) [S63] | version and licence to verify in Phase 3 |

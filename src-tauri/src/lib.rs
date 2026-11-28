@@ -9,9 +9,79 @@ pub mod sequencer;
 pub mod storage;
 pub mod theory;
 
+use commands::AppState;
+use logging::{Logger, Source};
+use serde_json::json;
+use std::path::PathBuf;
+use std::sync::Mutex;
+use tauri::Manager;
+
+/// Resolve the data folder for this run (portable first, OS fallback).
+fn data_dir(app: &tauri::AppHandle) -> Result<storage::DataDir, storage::StorageError> {
+    let exe = std::env::current_exe().ok();
+    let appimage = std::env::var_os("APPIMAGE").map(PathBuf::from);
+    let base = exe
+        .as_deref()
+        .and_then(|e| storage::portable_base(e, appimage.as_deref()));
+    let fallback = app
+        .path()
+        .app_data_dir()
+        .unwrap_or_else(|_| std::env::temp_dir().join("merlin-musique"));
+    storage::resolve_data_dir(base.as_deref(), &fallback)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .run(tauri::generate_context!())
-        .expect("error while running Merlin Musique");
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let data = data_dir(app.handle())?;
+            let (settings, settings_warning) = storage::load_settings(&data)?;
+            let logger = Logger::start(data.logs(), settings.log_level);
+            logging::install_panic_hook(logger.clone());
+            logging::install_tracing(logger.clone());
+            logger.info(
+                Source::Core,
+                "app.start",
+                json!({
+                    "version": env!("CARGO_PKG_VERSION"),
+                    "os": std::env::consts::OS,
+                    "arch": std::env::consts::ARCH,
+                    "dataDir": data.path.display().to_string(),
+                    "portable": data.portable,
+                    "logLevel": settings.log_level,
+                }),
+            );
+            if let Some(w) = settings_warning {
+                logger.warn(
+                    Source::Storage,
+                    "settings.corrupt_reset",
+                    json!({"error": w}),
+                );
+            }
+            app.manage(AppState {
+                data,
+                settings: Mutex::new(settings),
+                logger,
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_app_info,
+            commands::get_settings,
+            commands::update_settings,
+            commands::log_ui_events,
+            commands::export_logs,
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building Merlin Musique")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event
+                && let Some(state) = app.try_state::<AppState>()
+            {
+                state.logger.info(Source::Core, "app.stop", json!({}));
+                state.logger.shutdown();
+            }
+        });
 }
