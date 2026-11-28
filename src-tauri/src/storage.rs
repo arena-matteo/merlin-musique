@@ -231,7 +231,7 @@ impl Default for AudioSettings {
         Self {
             output_device: None,
             input_device: None,
-            buffer_frames: 256,
+            buffer_frames: 512,
             output_latency_ms: 0.0,
             input_latency_ms: 0.0,
         }

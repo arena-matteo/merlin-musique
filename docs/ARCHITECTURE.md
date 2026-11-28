@@ -61,7 +61,7 @@ The UI never schedules audio. It sends intents (`play_pattern`, `stop`, `set_bpm
 - **Look-ahead**: pattern engine fills a 1-bar look-ahead event list; edits apply at next bar or immediately (configurable).
 - **UI sync**: engine emits `beat` events with stream timestamp; UI maps to `performance.now()` using cpal `OutputCallbackInfo` timestamps + measured output latency, for visual pulse only.
 - **Tap timing**: key/mouse events timestamped in the webview (`performance.now()`), sent to Rust with an offset mapping established by periodic sync pings; corrected by calibrated input latency. MIDI note-on events are timestamped directly in Rust (midir) and skip the webview path. Calibration: tap along 16 clicks, median offset = user+system latency.
-- **Buffer**: default 256 frames @ 48 kHz (5.3 ms), user-selectable 128–1024.
+- **Buffer**: default 512 frames @ 48 kHz (10.7 ms, D-17), user-selectable 128–1024. Phase 3: underrun detection suggests a larger buffer; latency calibration compensates the constant offset for tap scoring.
 - **Input**: mono downmix, 48 kHz; analysis ≈ every 33 ms. Window cascade (Phase 2 measurement): 4096 samples, 8192 below 150 Hz, 16384 (≈ 340 ms) below 60 Hz — needed for ≤ 1 cent on a pure 30 Hz sine with −30 dB noise.
 
 ## 5. Pitch detection accuracy plan

@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   noteNaming: 'solfege',
   instrument: { type: 'guitar', strings: 6, tuningId: 'guitar-standard' },
-  audio: { outputDevice: null, inputDevice: null, bufferFrames: 256, outputLatencyMs: 0, inputLatencyMs: 0 },
+  audio: { outputDevice: null, inputDevice: null, bufferFrames: 512, outputLatencyMs: 0, inputLatencyMs: 0 },
   midi: { inputDevice: null, noteFilter: null, latencyMs: 0 },
   feel: structuredClone(DEFAULT_FEEL),
   a4Hz: 440,

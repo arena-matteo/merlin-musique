@@ -7,7 +7,7 @@ Branch `phase-2-shell-audio` · piano approvato `WORKFLOW_HANDOFFS/p2-shell-audi
 | ID | Criterio | Esito | Evidenza |
 | --- | --- | --- | --- |
 | AC1 | Accordatore entro ±1 cent su toni sintetici 30 Hz – 1 kHz | PASS | `cargo test dsp::pitch`: 549 toni (sinusoide, dente di sega, corda pizzicata con fondamentale debole), passi di 1/3 di semitono, rumore bianco a −30 dB. Errore peggiore **0,90 cent** (sinusoide pura a 30 Hz); toni con armonici ≤ 0,2 cent. Loopback acustico casse → microfono: tono di riferimento a 220 Hz letto come 220,0 Hz. |
-| AC2 | Deriva del metronomo < 5 ms su 10 min a 120 BPM, UI sotto carico | PASS con riserva | Offline: onset letti nell'audio reso, deriva massima < 0,05 ms su 10 min (blocchi da 509 campioni); 44,1 kHz/117 BPM entro ½ campione. Dal vivo (10 min, 8 core al 100%): con buffer **512** nessun underrun → audio continuo, onset esatti rispetto al clock della scheda; con buffer **256** (predefinito attuale) 1 underrun anche con priorità real-time (≈ 5 ms di slittamento udibile ciascuno). **Decisione aperta:** buffer predefinito 512. |
+| AC2 | Deriva del metronomo < 5 ms su 10 min a 120 BPM, UI sotto carico | PASS con riserva | Offline: onset letti nell'audio reso, deriva massima < 0,05 ms su 10 min (blocchi da 509 campioni); 44,1 kHz/117 BPM entro ½ campione. Dal vivo (10 min, 8 core al 100%): con buffer **512** nessun underrun → audio continuo, onset esatti rispetto al clock della scheda; con buffer **256** 1 underrun anche con priorità real-time (≈ 5 ms di slittamento udibile ciascuno). **Decisione D-17: predefinito 512.** |
 | AC3 | L'app si avvia e i due strumenti funzionano offline sul sistema di sviluppo | PASS (Linux) | Build release avviata in un namespace senza rete (`unshare -rn`, `curl` fallisce): `app.start` + `ui.ready` nel log. Output, microfono e loopback provati dal vivo (vedi sotto). Interazioni di interfaccia: checklist manuale qui sotto. |
 | AC4 | Impostazioni nella cartella portabile con fallback | PASS | `cargo test storage`: eseguibile, bundle `.app`, AppImage, cartella non scrivibile → cartella di sistema. Dal vivo: `merlin-data/` creato accanto al binario. |
 | AC5 | Log delle attività (D-16) | PASS | `cargo test logging` (11 test) + `track.test.ts`; ogni controllo UI richiede un `logId`; eventi core per audio, accordatore, impostazioni, preset. |
@@ -28,7 +28,7 @@ Nota sulla misura: lo scostamento dei battiti rispetto all'orologio di sistema (
 
 ## Deviazioni dalla specifica
 
-1. **Campioni CC0 (D-09):** caricatore WAV, kit con manifest e rifiuto di ogni licenza diversa da CC0-1.0 sono implementati e testati, ma **nessun campione è incluso**: serve scegliere una fonte verificata. Per ora suona il kit sintetizzato.
+1. **Campioni CC0 (D-09):** caricatore WAV, kit con manifest e rifiuto di ogni licenza diversa da CC0-1.0 sono implementati e testati, ma **nessun campione è incluso**: per decisione (D-09, aggiornamento) per ora si usa il kit sintetizzato; suoni migliori in una fase successiva.
 2. **Sequenze a metro variabile** (SPEC §3.4, non richieste dalla Fase 2): non implementate; il cambio di metro manuale avviene alla battuta successiva.
 3. **BPM nei metri x/8:** il BPM conta l'unità del denominatore (♪ in 7/8, ♩ in 4/4); l'interfaccia lo indica sotto il numero.
 4. **Groove (funk, backbeat, half-time, shuffle) solo in 4/4**, come da STYLE_GUIDE; lo swing del groove agisce sui sedicesimi.
