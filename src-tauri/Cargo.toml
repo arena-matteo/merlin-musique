@@ -1,0 +1,38 @@
+[package]
+name = "merlin-musique"
+version = "0.1.0"
+description = "Merlin Musique — groove-based music education desktop app"
+authors = ["Merlin Musique"]
+edition = "2024"
+rust-version = "1.85"
+publish = false
+
+[lib]
+name = "merlin_musique_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+cpal = "0.18"
+rtrb = "0.4.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+thiserror = "2"
+time = { version = "0.3.45", features = ["formatting", "macros", "local-offset", "parsing"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["json", "env-filter"] }
+uuid = { version = "1.26.1", features = ["v4"] }
+zip = { version = "7.3.0", default-features = false, features = ["deflate"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "unwind"
+strip = true
+
+[dev-dependencies]
+tempfile = "3.27.0"
