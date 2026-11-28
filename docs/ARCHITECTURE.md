@@ -62,10 +62,10 @@ The UI never schedules audio. It sends intents (`play_pattern`, `stop`, `set_bpm
 - **UI sync**: engine emits `beat` events with stream timestamp; UI maps to `performance.now()` using cpal `OutputCallbackInfo` timestamps + measured output latency, for visual pulse only.
 - **Tap timing**: key/mouse events timestamped in the webview (`performance.now()`), sent to Rust with an offset mapping established by periodic sync pings; corrected by calibrated input latency. MIDI note-on events are timestamped directly in Rust (midir) and skip the webview path. Calibration: tap along 16 clicks, median offset = user+system latency.
 - **Buffer**: default 256 frames @ 48 kHz (5.3 ms), user-selectable 128–1024.
-- **Input**: mono downmix, 48 kHz; tuner frame 4096 (covers 30 Hz: 2+ periods), hop 512; low-frequency path uses 8192 frame for f < 60 Hz.
+- **Input**: mono downmix, 48 kHz; analysis ≈ every 33 ms. Window cascade (Phase 2 measurement): 4096 samples, 8192 below 150 Hz, 16384 (≈ 340 ms) below 60 Hz — needed for ≤ 1 cent on a pure 30 Hz sine with −30 dB noise.
 
 ## 5. Pitch detection accuracy plan
-- MPM NSDF with parabolic peak interpolation; for low notes YIN CMNDF threshold 0.1 as confirmation.
+- MPM NSDF (autocorrelation by FFT, `rustfft`) with parabolic peak interpolation, then least-squares refinement over the peaks at n·τ (multi-period); below 120 Hz a YIN CMNDF check (threshold 0.15) prefers 2τ when the detected lag is a harmonic. Median of 5 readings for display.
 - Unit tests: synthetic sines and harmonic-rich saw/plucked tones 30 Hz–1 kHz in 1/3-semitone steps, ± noise at −30 dB; assert |error| ≤ 1 cent.
 
 ## 6. Persistence
@@ -87,7 +87,7 @@ The UI never schedules audio. It sends intents (`play_pattern`, `stop`, `set_bpm
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| macOS mic denied → silence (cpal blind to TCC) [S75] | Tuner looks broken | AVFoundation status check + no-signal timeout + Settings deep link |
+| macOS mic denied → silence (cpal blind to TCC) [S75] | Tuner looks broken | Phase 2: `NSMicrophoneUsageDescription` + 3 s no-signal warning + System Settings deep link. AVFoundation status pre-check deferred until a macOS test machine is available |
 | Win10 without WebView2 | UI won't start | Installer detects it and installs WebView2 after user consent (D-03); runtime check before window creation as fallback |
 | MIDI device timing/drivers vary | Tap scoring offset | Separate MIDI latency calibration; hot-plug handling |
 | Singing in noisy rooms / octave errors on voice | Wrong feedback | Confidence gate, octave-equivalence option, skippable items |

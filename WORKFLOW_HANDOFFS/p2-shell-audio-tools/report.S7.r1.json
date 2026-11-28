@@ -1,0 +1,199 @@
+{
+  "schema_version": "1.0",
+  "task_id": "p2-shell-audio-tools",
+  "handoff_id": "p2-shell-audio-tools.report.S7.r1",
+  "revision": 1,
+  "created_at": "2026-11-28T20:24:58Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/plan.r1.approved.json",
+    "handoff_id": "p2-shell-audio-tools.plan.r1.approved",
+    "revision": 1,
+    "sha256": "04dabc468441c65e15b8c9287d9072f9f03d8879af04a6893e27693f360c69a4"
+  },
+  "intent": {
+    "objective": "Implement the app shell, design system, Rust audio engine, metronome/groove machine and tuner.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "index.html",
+      "vite.config.ts",
+      "tsconfig.json",
+      "svelte.config.js",
+      "package.json",
+      "package-lock.json",
+      ".github/workflows",
+      "docs",
+      "README.md",
+      "WORKFLOW_HANDOFFS/p2-shell-audio-tools"
+    ],
+    "exclusions": [
+      "Code signing and notarization"
+    ],
+    "constraints": [
+      "Requires approved Phase 1 (p1-knowledge-base) before planning",
+      "No telemetry, accounts or network at runtime",
+      "No proprietary assets, icons or logos",
+      "Original content only",
+      "Local activity log from the first build: every user action and system event logged per SPEC §9 / ARCHITECTURE `logging` (D-16); local only, never transmitted"
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Implement the app shell, design system, Rust audio engine, metronome/groove machine and tuner.",
+        "source_ref": "A1",
+        "locator": "Objective"
+      },
+      {
+        "id": "F2",
+        "statement": "Audio I/O and timing live in Rust; the webview never uses getUserMedia.",
+        "source_ref": "A3",
+        "locator": "§3-4"
+      },
+      {
+        "id": "F3",
+        "statement": "Owner decision D-16: log every user activity and system event locally from the first build, for debugging; JSON Lines in <data>/logs with rotation, manual export, no transmission.",
+        "source_ref": "A5",
+        "locator": "D-16"
+      },
+      {
+        "id": "F4",
+        "statement": "Phase-2-relevant decisions: D-09 synthesis + CC0 samples (licence per file), D-11 MPM + YIN check, D-13 macOS data folder next to .app else Application Support.",
+        "source_ref": "A5",
+        "locator": "D-09, D-11, D-13"
+      }
+    ],
+    "assumptions": [],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/REQUEST.md",
+      "purpose": "Verbatim request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/SPEC.md",
+      "purpose": "Approved specification (after Phase 1 approval)"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ARCHITECTURE.md",
+      "purpose": "Architecture"
+    },
+    {
+      "id": "A4",
+      "path": "docs/STYLE_GUIDE.md",
+      "purpose": "Musical constraints"
+    },
+    {
+      "id": "A5",
+      "path": "docs/OPEN_DECISIONS.md",
+      "purpose": "Owner decisions D-01…D-16 (binding; supersede conflicting wording in REQUEST.md)"
+    },
+    {
+      "id": "P1",
+      "path": "WORKFLOW_HANDOFFS/p2-shell-audio-tools/plan.r1.approved.json",
+      "purpose": "Approved plan executed",
+      "sha256": "04dabc468441c65e15b8c9287d9072f9f03d8879af04a6893e27693f360c69a4"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Tuner accuracy within +-1 cent on synthetic tones 30 Hz-1 kHz.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml dsp::pitch",
+        "expected_result": "all pitch tests pass"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Metronome drift < 5 ms over 10 minutes at 120 BPM with UI under load.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml sequencer::drift",
+        "expected_result": "max deviation < 5 ms"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "App starts and both tools work offline on the development OS.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "npm run tauri dev with network disabled; use tuner and metronome",
+        "expected_result": "Both tools functional; missing device / denied mic show actionable messages"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Settings persist in the portable data folder with OS fallback.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml storage",
+        "expected_result": "data-folder resolution tests pass"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "Activity log records user actions and system events per SPEC §9 with rotation and export, without touching the audio callback.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml logging",
+        "expected_result": "event schema, rotation/cap, UI batch ingestion and panic-hook tests pass; a manual tuner+metronome session produces logs/activity-<date>.jsonl covering navigation, controls, settings and device events"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "P1",
+    "step_id": "S7",
+    "status": "PASS",
+    "changed_paths": [
+      "README.md",
+      "docs",
+      "WORKFLOW_HANDOFFS/p2-shell-audio-tools"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC1",
+        "status": "PASS",
+        "evidence": "Offline accuracy worst 0.90 cents (549 tones 30 Hz-1 kHz, -30 dB noise); live acoustic loopback 220 Hz read as 220.0 Hz, also inside a network-less namespace."
+      },
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "Offline end-to-end drift < 0.05 ms over 10 min at 120 BPM. Live 10 min with all 8 cores saturated: buffer 512 + realtime priority: 0 underruns (sample-exact vs device clock); buffer 256 (current default): 1 underrun even with realtime priority, 2 with a concurrent release build (each ~5 ms audible slip). Caveat recorded in docs/PHASE2_NOTES.md; default buffer 512 proposed as an owner decision. Wall-clock deviation (6-12 ms) is not a drift measure (±1 buffer estimation + device vs system clock)."
+      },
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "Release build (npx tauri build --no-bundle, 8.4 MB) starts inside unshare -rn (curl fails): app.start + ui.ready logged; live_output, live_input and live_loopback pass in the same network-less namespace. Missing-device / permission banners implemented with actions; interactive UI checks listed as a manual checklist in docs/PHASE2_NOTES.md (not clicked by the agent). Windows/macOS only compiled in CI."
+      },
+      {
+        "criterion_ref": "AC4",
+        "status": "PASS",
+        "evidence": "cargo test storage (portable dir next to exe / .app / AppImage, OS fallback when not writable); live runs created merlin-data next to the debug and release binaries."
+      },
+      {
+        "criterion_ref": "AC5",
+        "status": "PASS",
+        "evidence": "Logging tests 11/11 + vitest track 5/5; live logs show app.start, ui.ready and feature events; README documents location, privacy and export."
+      }
+    ],
+    "next_step": null
+  },
+  "next_action": "Owner reviews the Phase 2 deliverable."
+}

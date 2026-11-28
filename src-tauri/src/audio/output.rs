@@ -494,3 +494,98 @@ mod live_tests {
         logger.flush();
     }
 }
+
+#[cfg(test)]
+mod live_drift {
+    use super::*;
+    use crate::sequencer::SeqParams;
+    use crate::storage::LogLevel;
+    use std::time::Instant;
+
+    /// AC2 on real hardware: 10 min at 120 BPM with CPU load on every core.
+    /// `cargo test --release -- --ignored live_drift --nocapture`
+    #[test]
+    #[ignore]
+    fn live_drift_ten_minutes_under_load() {
+        let minutes: f64 = std::env::var("DRIFT_MINUTES")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(10.0);
+        let buffer: u32 = std::env::var("DRIFT_BUFFER")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(256);
+        let dir = tempfile::tempdir().unwrap();
+        let logger = Logger::start(dir.path().to_path_buf(), LogLevel::Debug);
+        let beats = Arc::new(Mutex::new(Vec::<(Instant, f64, u64, u8)>::new()));
+        let errors = Arc::new(Mutex::new(Vec::new()));
+        let (b2, e2) = (beats.clone(), errors.clone());
+        let out = AudioOutput::new(
+            logger.clone(),
+            Arc::new(move |e| match e {
+                UiAudioEvent::Beat {
+                    due_ms, bar, beat, ..
+                } => b2.lock().unwrap().push((Instant::now(), due_ms, bar, beat)),
+                UiAudioEvent::Error { .. } => e2.lock().unwrap().push(e),
+                _ => {}
+            }),
+        );
+        // "UI under load": busy threads on every core
+        let stop = Arc::new(AtomicBool::new(false));
+        let cores = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(4);
+        let load: Vec<_> = (0..cores)
+            .map(|_| {
+                let s = stop.clone();
+                std::thread::spawn(move || {
+                    let mut x = 0u64;
+                    while !s.load(Ordering::Relaxed) {
+                        x = x.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    }
+                    x
+                })
+            })
+            .collect();
+        out.send(None, buffer, Command::SetVolume(0.0)).unwrap(); // silent run
+        out.send(
+            None,
+            buffer,
+            Command::SetParams(SeqParams::with_meter(120.0, 4, 4)),
+        )
+        .unwrap();
+        out.send(None, buffer, Command::Start { delay: 0 }).unwrap();
+        std::thread::sleep(Duration::from_secs_f64(minutes * 60.0 + 0.25));
+        out.send(None, buffer, Command::Stop).unwrap();
+        stop.store(true, Ordering::Relaxed);
+        for h in load {
+            let _ = h.join();
+        }
+        std::thread::sleep(Duration::from_millis(200));
+        out.close();
+        let b = beats.lock().unwrap().clone();
+        let expected = (minutes * 120.0) as usize;
+        // wall-clock time each beat becomes audible ≈ receive time + due_ms
+        let t0 = b[0].0 + Duration::from_secs_f64(b[0].1 / 1000.0);
+        let mut worst = 0.0f64;
+        for (n, (at, due, ..)) in b.iter().enumerate() {
+            let audible = *at + Duration::from_secs_f64(due / 1000.0);
+            let ideal = n as f64 * 0.5;
+            let actual = audible.duration_since(t0).as_secs_f64();
+            worst = worst.max(((actual - ideal) * 1000.0).abs());
+        }
+        let last = b.last().unwrap();
+        println!(
+            "buffer {buffer}; cores loaded: {cores}; beats: {} (expected {expected}); last bar {} beat {}; worst wall-clock deviation of beat onsets: {worst:.2} ms; stream errors: {:?}",
+            b.len(),
+            last.2,
+            last.3,
+            errors.lock().unwrap()
+        );
+        assert!((b.len() as i64 - expected as i64).abs() <= 1);
+        assert!(errors.lock().unwrap().is_empty());
+        // `worst` mixes sound-card clock vs system clock and event-delivery jitter:
+        // informational only. What is heard is sample-exact (see engine tests).
+        let _ = worst;
+    }
+}

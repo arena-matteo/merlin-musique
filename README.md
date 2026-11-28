@@ -4,7 +4,7 @@ App desktop portatile per imparare la musica *groove-based*: funk minimale, soul
 Moduli: **Ritmo**, **Orecchio**, **Accordatore** (chitarra/basso), **Metronomo / groove machine**.
 Interfaccia in italiano (predefinita) e inglese. Offline, senza account, senza telemetria.
 
-> **Stato:** Fase 1 completata (knowledge base, specifiche, contenuti). **In attesa di approvazione** prima dell'implementazione (Fase 2).
+> **Stato:** Fase 1 approvata il 2026-11-28. Fase 2 (shell, motore audio, metronomo, accordatore) implementata sul branch `phase-2-shell-audio`, in attesa di revisione: vedi [`docs/PHASE2_NOTES.md`](docs/PHASE2_NOTES.md).
 
 ## Fasi
 
@@ -25,7 +25,41 @@ content/                contenuti didattici versionati (schema, generatori, modu
 tools/                  validatori (contenuti e handoff)
 ```
 
-## Verifiche
+## Avviare l'app (sviluppo)
+
+Requisiti: Node ≥ 20, Rust stable ≥ 1.88, e le dipendenze di sistema di Tauri 2.
+
+| Sistema | Dipendenze |
+| --- | --- |
+| Fedora | `sudo dnf install webkit2gtk4.1-devel gtk3-devel libsoup3-devel librsvg2-devel openssl-devel alsa-lib-devel` |
+| Debian/Ubuntu | `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev libssl-dev libasound2-dev` |
+| macOS | Xcode Command Line Tools (`xcode-select --install`) |
+| Windows | Microsoft C++ Build Tools + WebView2 (già presente su Windows 11) |
+
+```bash
+npm ci
+npm run tauri dev          # app con ricarica automatica dell'interfaccia
+npx tauri build --no-bundle  # binario release in src-tauri/target/release/
+```
+
+I dati (impostazioni, preset, log) finiscono in `merlin-data/` accanto all'eseguibile; se la cartella non è scrivibile, nella cartella dati utente del sistema operativo. In sviluppo: `src-tauri/target/debug/merlin-data/`.
+
+### Log delle attività (diagnostica)
+
+L'app registra ogni azione dell'utente ed evento di sistema in `merlin-data/logs/activity-AAAA-MM-GG.jsonl` (una riga JSON per evento; crash in `crash-*.txt`). I log restano sul computer: niente viene inviato. Da **Impostazioni → Diagnostica** si apre la cartella o si esporta uno zip da allegare a una segnalazione. Formato ed eventi: `docs/SPEC.md` §9.
+
+## Test
+
+```bash
+npm run check                                     # svelte-check (TypeScript + a11y)
+npm test                                          # vitest: UI, i18n, contrasto WCAG, teoria, modelli metronomo/accordatore
+cargo test --manifest-path src-tauri/Cargo.toml   # Rust: storage, logging, sequencer, motore audio, pitch detection
+# prove su hardware reale (servono casse e microfono):
+cargo test --manifest-path src-tauri/Cargo.toml --release -- --ignored live_output live_input live_loopback
+cargo test --manifest-path src-tauri/Cargo.toml --release -- --ignored live_drift --nocapture   # 10 minuti
+```
+
+## Verifiche dei contenuti
 
 Requisiti: Node ≥ 20, Python ≥ 3.11.
 
@@ -36,14 +70,13 @@ pip install -r requirements-dev.txt
 python tools/validate_handoffs.py        # handoff del workflow AI
 ```
 
-La CI (`.github/workflows/content.yml`) esegue entrambe le verifiche su ogni push/PR.
+La CI esegue queste verifiche (`content.yml`) e build/test di frontend e Rust su Linux, Windows e macOS (`ci.yml`) su ogni push/PR.
 
 ## Pubblicazione su GitHub (repo privato)
 
 ```bash
-git add -A
-git commit -m "chore: phase 1 knowledge base, spec and content"
 gh repo create merlin-musique --private --source=. --remote=origin --push
+git push -u origin phase-2-shell-audio
 ```
 
 Consigliato dopo la creazione: proteggere `main` (PR obbligatoria + check `content / validate`).

@@ -15,7 +15,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-cpal = "0.18"
+cpal = { version = "0.18", features = ["realtime", "realtime-dbus"] }
 rtrb = "0.4.1"
 rustfft = "6"
 serde = { version = "1", features = ["derive"] }
