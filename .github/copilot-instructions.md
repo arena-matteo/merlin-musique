@@ -24,7 +24,7 @@ Portable desktop music-education app for groove-based music (minimalist funk, so
 - Agents: `.github/agents/*.agent.md`. Scoped instructions: `instructions/*.instructions.md`. Skills: `skills/*/SKILL.md`.
 - Docs: `docs/SPEC.md`, `docs/STYLE_GUIDE.md`, `docs/ARCHITECTURE.md`, `docs/SOURCES.md`, `docs/OPEN_DECISIONS.md`, research notes in `docs/research/`.
 - Content: `content/schema/` (JSON Schema 2020-12), `content/modules/<module>/`, `content/generators/`, `content/feedback/`.
-- Branches: `main` protected; work on `feat/*`, `fix/*`, `docs/*`, `content/*`. Conventional Commits.
+- Branches: `main` protected; work on `phase/<task-slug>`, `feat/*`, `fix/*`, `docs/*`, `content/*`. Conventional Commits. After each PASS step: `tools/phase-sync.sh` (D-20, `docs/ai-workflow/GITHUB_SYNC.md`).
 
 ## Musical and Legal Boundaries (non-negotiable)
 

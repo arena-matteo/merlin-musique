@@ -1,0 +1,313 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.1.0",
+  "id": "composition-l1-u2",
+  "module": "composition",
+  "level": "composition-l1",
+  "title": {
+    "it": "Dal foglio allo strumento",
+    "en": "From the page to the instrument"
+  },
+  "description": {
+    "it": "Trovare sul pianoforte, sulla chitarra e sul basso le note scritte.",
+    "en": "Find written notes on piano, guitar and bass."
+  },
+  "prerequisites": [
+    "composition-l1-u1"
+  ],
+  "skills": [
+    "comp-map:piano",
+    "comp-map:guitar",
+    "comp-map:bass"
+  ],
+  "lessons": [
+    {
+      "id": "composition-l1-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Sul pianoforte",
+        "en": "On the piano"
+      },
+      "goal": {
+        "it": "Collegare ogni nota scritta al suo tasto.",
+        "en": "Link each written note to its key."
+      },
+      "minutes": 4,
+      "sources": [
+        "S84",
+        "S92"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Stessa altezza",
+            "en": "Same pitch"
+          },
+          "body": {
+            "it": "Il pianoforte suona esattamente ciò che è scritto. Ogni nota del pentagramma ha un solo tasto: il Do centrale è il Do più vicino al centro della tastiera.",
+            "en": "The piano sounds exactly what is written. Each staff note has one key: middle C is the C nearest the middle of the keyboard."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "grand",
+              "topic": "grand-staff",
+              "view": "piano",
+              "range": "grand-middle"
+            }
+          }
+        },
+        {
+          "id": "staff-to-piano",
+          "type": "staff_to_instrument",
+          "prompt": {
+            "it": "Suona sul pianoforte la nota scritta.",
+            "en": "Play the written note on the piano."
+          },
+          "generator": {
+            "ref": "composition.instrument_map",
+            "params": {
+              "instrument": "piano",
+              "range": "grand-full"
+            }
+          },
+          "items": 10,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.octave_shift",
+            "comp.other_position",
+            "comp.wrong_octave",
+            "comp.line_space"
+          ]
+        },
+        {
+          "id": "piano-to-staff",
+          "type": "instrument_to_staff",
+          "prompt": {
+            "it": "Scrivi la nota del tasto evidenziato.",
+            "en": "Write the note of the highlighted key."
+          },
+          "generator": {
+            "ref": "composition.instrument_map",
+            "params": {
+              "instrument": "piano",
+              "range": "grand-middle"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.octave_shift",
+            "comp.other_position",
+            "comp.wrong_octave",
+            "comp.line_space"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l1-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Sulla chitarra",
+        "en": "On the guitar"
+      },
+      "goal": {
+        "it": "Leggere la chitarra: si scrive un'ottava sopra.",
+        "en": "Read guitar: it is written an octave higher."
+      },
+      "minutes": 4,
+      "sources": [
+        "S91",
+        "S97",
+        "S52"
+      ],
+      "prerequisites": [
+        "composition-l1-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Un'ottava sotto",
+            "en": "An octave below"
+          },
+          "body": {
+            "it": "La chitarra si scrive in chiave di violino ma suona un'ottava sotto. Il Mi sul primo spazio sotto il rigo è la sesta corda a vuoto (Mi2 reale). La stessa nota può stare in più posizioni.",
+            "en": "Guitar is written in treble clef but sounds an octave lower. The E below the staff is the open low string (sounding E2). The same note can sit in several positions."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "octave-shift",
+              "view": "guitar",
+              "range": "guitar-first-position"
+            }
+          }
+        },
+        {
+          "id": "staff-to-guitar",
+          "type": "staff_to_instrument",
+          "prompt": {
+            "it": "Trova la nota sul manico (tasti 0–5).",
+            "en": "Find the note on the neck (frets 0–5)."
+          },
+          "generator": {
+            "ref": "composition.instrument_map",
+            "params": {
+              "instrument": "guitar",
+              "tuning": "gtr-standard",
+              "range": "guitar-first-position",
+              "maxFret": 5
+            }
+          },
+          "items": 10,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.octave_shift",
+            "comp.other_position",
+            "comp.wrong_octave",
+            "comp.line_space"
+          ]
+        },
+        {
+          "id": "guitar-to-staff",
+          "type": "instrument_to_staff",
+          "prompt": {
+            "it": "Scrivi la nota del tasto evidenziato.",
+            "en": "Write the note of the highlighted fret."
+          },
+          "generator": {
+            "ref": "composition.instrument_map",
+            "params": {
+              "instrument": "guitar",
+              "tuning": "gtr-standard",
+              "range": "guitar-first-position",
+              "maxFret": 5
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.octave_shift",
+            "comp.other_position",
+            "comp.wrong_octave",
+            "comp.line_space"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l1-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Sul basso",
+        "en": "On the bass"
+      },
+      "goal": {
+        "it": "Leggere il basso in chiave di Fa e trovarlo sul manico.",
+        "en": "Read bass in F clef and find it on the neck."
+      },
+      "minutes": 4,
+      "sources": [
+        "S91",
+        "S54",
+        "S17"
+      ],
+      "prerequisites": [
+        "composition-l1-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Il basso legge in chiave di Fa",
+            "en": "Bass reads the F clef"
+          },
+          "body": {
+            "it": "Anche il basso suona un'ottava sotto lo scritto. Il Mi sotto il rigo, sul terzo taglio, è la quarta corda a vuoto. Lo scheletro del groove (fondamentale sull'uno) sta tutto nei primi cinque tasti.",
+            "en": "Bass also sounds an octave below what is written. The E below the staff, on the third ledger line, is the open low string. The groove skeleton (root on the one) fits in the first five frets."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "bass",
+              "topic": "octave-shift",
+              "view": "bass",
+              "range": "bass-first-position"
+            }
+          }
+        },
+        {
+          "id": "staff-to-bass",
+          "type": "staff_to_instrument",
+          "prompt": {
+            "it": "Trova la nota sul basso.",
+            "en": "Find the note on the bass."
+          },
+          "generator": {
+            "ref": "composition.instrument_map",
+            "params": {
+              "instrument": "bass",
+              "tuning": "bass4-standard",
+              "range": "bass-first-position",
+              "maxFret": 5
+            }
+          },
+          "items": 10,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.octave_shift",
+            "comp.other_position",
+            "comp.wrong_octave",
+            "comp.line_space"
+          ]
+        },
+        {
+          "id": "mixed",
+          "type": "staff_to_instrument",
+          "prompt": {
+            "it": "Ripasso: pianoforte, chitarra e basso.",
+            "en": "Review: piano, guitar and bass."
+          },
+          "generator": {
+            "ref": "composition.instrument_map",
+            "params": {
+              "instrument": "guitar",
+              "tuning": "gtr-standard",
+              "range": "guitar-first-position",
+              "maxFret": 7
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.octave_shift",
+            "comp.other_position",
+            "comp.wrong_octave",
+            "comp.line_space"
+          ]
+        }
+      ],
+      "checkpoint": true
+    }
+  ]
+}

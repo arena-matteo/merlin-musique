@@ -15,7 +15,8 @@
         "chord_quality_identify", "chord_inversion_identify", "chord_extension_identify", "voicing_identify",
         "progression_identify", "progression_dictation",
         "click_on_2_4", "muted_bars", "tempo_trainer", "subdivision_switch", "tempo_estimate",
-        "tune_string", "sharp_or_flat", "match_reference", "identify_string"
+        "tune_string", "sharp_or_flat", "match_reference", "identify_string",
+        "note_name_identify", "note_place", "staff_to_instrument", "instrument_to_staff", "key_signature_identify", "rhythm_notate", "compose_task"
       ]
     },
     "prompt": { "$ref": "common.schema.json#/$defs/localized" },

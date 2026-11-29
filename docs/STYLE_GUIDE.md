@@ -50,6 +50,13 @@ Inspiration is limited to *stylistic traits* of contemporary minimalist funk ban
 - **[C-41]** Swing 50–75 %; triplet swing = 66.7 %. Laid-back offsets +10…+30 ms on backbeat, pushed −10…−25 ms (see D-08). These are defaults: tuned in beta with a teacher and user-configurable in Impostazioni.
 - **[C-42]** Odd meters: groupings of 2s and 3s only; kick on group 1; backbeat on the first pulse of the last group (e.g. 7/8 2+2+3 → snare on pulse 5) [S24].
 
+### Notation and composition (EV-01, D-19; research `research/07-composition-notation.md`)
+- **[C-50]** Beaming follows the beat: beams never cross a beat in simple meters (quarter beat; half bar in 2/2), group by dotted quarter in compound meters and by the 2/3 groups in odd meters; a note that would hide beat 3 in 4/4 is written as tied notes [S86, S24].
+- **[C-51]** Clef and range: treble-clef material within A3–C6 (≤ 2 ledger lines below, 3 above), bass-clef material within C2–E4, piano parts on the grand staff with C4 as the default split; bass-guitar parts in bass clef, guitar parts in treble clef, down to written E3 (open low E, below the third ledger line) [S84, S85].
+- **[C-52]** Guitar and bass guitar are written one octave above sounding pitch; fretboard views and playback apply −12 semitones unless the staff is set to concert pitch; piano and grand staff are at concert pitch [S91, S97].
+- **[C-53]** Composition tasks are scored only against explicit rules (the C-xx constraints named in the task brief plus bar completeness and key spelling), never against one "correct" answer; every failed rule produces a feedback message naming the bar and the rule.
+- **[C-54]** Notebook defaults: grand staff (treble + bass), 4/4, C major / A minor signature, 96 BPM, 8 bars; clef (grand, treble, bass), key signature (up to 6 ♯/♭), time signature (metronome meters) and tempo are user-selectable per document.
+
 ## 4. Sound palette
 
 | Voice | Character | Implementation (Phase 2/3) |

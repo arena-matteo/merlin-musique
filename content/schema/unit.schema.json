@@ -9,7 +9,7 @@
     "$schema": { "type": "string" },
     "schemaVersion": { "$ref": "common.schema.json#/$defs/semver" },
     "id": { "$ref": "common.schema.json#/$defs/id" },
-    "module": { "enum": ["rhythm", "ear", "metronome", "tuner"] },
+    "module": { "enum": ["rhythm", "ear", "metronome", "tuner", "composition"] },
     "level": { "$ref": "common.schema.json#/$defs/id" },
     "title": { "$ref": "common.schema.json#/$defs/localized" },
     "description": { "$ref": "common.schema.json#/$defs/localized" },

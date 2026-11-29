@@ -1,0 +1,273 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.1.0",
+  "id": "composition-l1-u1",
+  "module": "composition",
+  "level": "composition-l1",
+  "title": {
+    "it": "Chiavi e righe",
+    "en": "Clefs and lines"
+  },
+  "description": {
+    "it": "Chiave di violino, chiave di basso e il Do centrale sul doppio pentagramma.",
+    "en": "Treble clef, bass clef and middle C on the grand staff."
+  },
+  "prerequisites": [],
+  "skills": [
+    "comp-read:treble",
+    "comp-read:bass",
+    "comp-read:grand"
+  ],
+  "lessons": [
+    {
+      "id": "composition-l1-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "La chiave di violino",
+        "en": "The treble clef"
+      },
+      "goal": {
+        "it": "Leggere le note sul pentagramma in chiave di violino.",
+        "en": "Read notes on the treble staff."
+      },
+      "minutes": 4,
+      "sources": [
+        "S85",
+        "S96"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Righe e spazi",
+            "en": "Lines and spaces"
+          },
+          "body": {
+            "it": "Cinque righe, quattro spazi. In chiave di violino le righe dal basso sono Mi Sol Si Re Fa, gli spazi Fa La Do Mi. È la chiave di tastiere, voce e chitarra.",
+            "en": "Five lines, four spaces. In treble clef the lines from the bottom are E G B D F, the spaces F A C E. It is the clef of keys, voice and guitar."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "clefs",
+              "range": "treble-staff"
+            }
+          }
+        },
+        {
+          "id": "name-treble",
+          "type": "note_name_identify",
+          "prompt": {
+            "it": "Che nota è?",
+            "en": "Which note is it?"
+          },
+          "generator": {
+            "ref": "composition.staff_note",
+            "params": {
+              "clef": "treble",
+              "range": "treble-staff"
+            }
+          },
+          "items": 10,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.line_space",
+            "comp.clef_confused",
+            "comp.wrong_octave",
+            "comp.ledger"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l1-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "La chiave di basso",
+        "en": "The bass clef"
+      },
+      "goal": {
+        "it": "Leggere le note in chiave di basso, la casa del bassista.",
+        "en": "Read bass-clef notes, the bassist's home."
+      },
+      "minutes": 4,
+      "sources": [
+        "S85",
+        "S96"
+      ],
+      "prerequisites": [
+        "composition-l1-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "La chiave di Fa",
+            "en": "The F clef"
+          },
+          "body": {
+            "it": "I due punti della chiave di basso abbracciano la riga del Fa. Righe dal basso: Sol Si Re Fa La; spazi: La Do Mi Sol. Qui vivono bass line e mano sinistra.",
+            "en": "The two dots of the bass clef hug the F line. Lines from the bottom: G B D F A; spaces: A C E G. Bass lines and the left hand live here."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "bass",
+              "topic": "clefs",
+              "range": "bass-staff"
+            }
+          }
+        },
+        {
+          "id": "name-bass",
+          "type": "note_name_identify",
+          "prompt": {
+            "it": "Che nota è?",
+            "en": "Which note is it?"
+          },
+          "generator": {
+            "ref": "composition.staff_note",
+            "params": {
+              "clef": "bass",
+              "range": "bass-staff"
+            }
+          },
+          "items": 10,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.line_space",
+            "comp.clef_confused",
+            "comp.wrong_octave",
+            "comp.ledger"
+          ]
+        },
+        {
+          "id": "place-bass",
+          "type": "note_place",
+          "prompt": {
+            "it": "Scrivi la nota sul pentagramma.",
+            "en": "Write the note on the staff."
+          },
+          "generator": {
+            "ref": "composition.staff_note",
+            "params": {
+              "clef": "bass",
+              "range": "bass-staff"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.line_space",
+            "comp.clef_confused",
+            "comp.wrong_octave",
+            "comp.ledger"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l1-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Il doppio pentagramma",
+        "en": "The grand staff"
+      },
+      "goal": {
+        "it": "Passare da una chiave all'altra attraverso il Do centrale.",
+        "en": "Move between clefs through middle C."
+      },
+      "minutes": 4,
+      "sources": [
+        "S84",
+        "S92"
+      ],
+      "prerequisites": [
+        "composition-l1-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Il Do centrale",
+            "en": "Middle C"
+          },
+          "body": {
+            "it": "Violino sopra, basso sotto, uniti da una graffa. Il Do centrale (Do4) sta sul primo taglio addizionale: sotto il violino o sopra il basso, stessa nota.",
+            "en": "Treble above, bass below, joined by a brace. Middle C (C4) sits on the first ledger line: below the treble or above the bass, same note."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "grand",
+              "topic": "grand-staff",
+              "range": "grand-middle",
+              "view": "piano"
+            }
+          }
+        },
+        {
+          "id": "name-grand",
+          "type": "note_name_identify",
+          "prompt": {
+            "it": "Che nota è? Attento alla chiave.",
+            "en": "Which note? Mind the clef."
+          },
+          "generator": {
+            "ref": "composition.staff_note",
+            "params": {
+              "clef": "grand",
+              "range": "grand-middle"
+            }
+          },
+          "items": 10,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.line_space",
+            "comp.clef_confused",
+            "comp.wrong_octave",
+            "comp.ledger"
+          ]
+        },
+        {
+          "id": "ledger",
+          "type": "note_name_identify",
+          "prompt": {
+            "it": "Note sui tagli addizionali.",
+            "en": "Notes on ledger lines."
+          },
+          "generator": {
+            "ref": "composition.staff_note",
+            "params": {
+              "clef": "grand",
+              "range": "grand-full"
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.75
+          },
+          "feedback": [
+            "comp.line_space",
+            "comp.clef_confused",
+            "comp.wrong_octave",
+            "comp.ledger"
+          ]
+        }
+      ]
+    }
+  ]
+}

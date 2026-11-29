@@ -108,6 +108,6 @@ new approval. Present its exact path/IDs/revision and this human-readable view:
 - Do NOT exceed 5 correction cycles. Report and stop.
 - Do NOT modify files outside the current plan step, except its explicitly authorized workflow report artifact.
 - Do NOT execute production database changes, alter frozen scripts, or include unmasked banking/customer secrets.
-- Do NOT commit, push, deploy, or create branches unless explicitly authorized by the user.
+- Do NOT commit, push, deploy, or create branches unless explicitly authorized by the user. Standing authorization (D-20): after a PASS step, sync with `tools/phase-sync.sh` on the phase branch (`docs/ai-workflow/GITHUB_SYNC.md`); never push to `main`, never merge.
 - Mark assumptions as `[ASSUMPTION]`; never present them as verified evidence.
 - If a required tool is not in the declared tool list, stop and state the missing capability.

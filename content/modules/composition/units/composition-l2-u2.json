@@ -1,0 +1,270 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.1.0",
+  "id": "composition-l2-u2",
+  "module": "composition",
+  "level": "composition-l2",
+  "title": {
+    "it": "Sincope sulla carta",
+    "en": "Syncopation on paper"
+  },
+  "description": {
+    "it": "Legature, punti e anticipi scritti per mostrare il tempo.",
+    "en": "Ties, dots and anticipations written so the beat stays visible."
+  },
+  "prerequisites": [
+    "composition-l2-u1"
+  ],
+  "skills": [
+    "comp-rhythm:ties",
+    "comp-rhythm:anticipation",
+    "comp-rhythm:dictation"
+  ],
+  "lessons": [
+    {
+      "id": "composition-l2-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Legatura o punto?",
+        "en": "Tie or dot?"
+      },
+      "goal": {
+        "it": "Scegliere tra legatura e punto senza nascondere il tempo.",
+        "en": "Choose between tie and dot without hiding the beat."
+      },
+      "minutes": 4,
+      "sources": [
+        "S86",
+        "S27",
+        "S26"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Non nascondere il 3",
+            "en": "Don't hide beat 3"
+          },
+          "body": {
+            "it": "In 4/4 una nota che attraversa il centro della battuta si scrive con due note legate: il tempo 3 deve restare visibile. Il punto va bene dentro un tempo (croma puntata + semicroma).",
+            "en": "In 4/4 a note that crosses the middle of the bar is written as two tied notes: beat 3 must stay visible. A dot is fine inside a beat (dotted eighth + sixteenth)."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "ties",
+              "meter": "4-4"
+            }
+          }
+        },
+        {
+          "id": "ties",
+          "type": "rhythm_notate",
+          "prompt": {
+            "it": "Scrivi il ritmo: usa la legatura dove serve.",
+            "en": "Write the rhythm: tie where needed."
+          },
+          "generator": {
+            "ref": "composition.rhythm_notate",
+            "params": {
+              "pool": [
+                "e-off",
+                "de-s",
+                "s-de",
+                "q"
+              ],
+              "meter": "4-4",
+              "bars": 1,
+              "bpmMin": 84,
+              "bpmMax": 96,
+              "backing": "backbeat-push",
+              "allowTies": true
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.75
+          },
+          "feedback": [
+            "comp.slot_wrong",
+            "comp.beam_hides_beat",
+            "comp.bar_length",
+            "rhythm.tie_attacked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l2-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "L'anticipo dell'uno",
+        "en": "Anticipating the one"
+      },
+      "goal": {
+        "it": "Scrivere una nota che arriva una semicroma prima della battuta.",
+        "en": "Write a note that lands a sixteenth before the bar."
+      },
+      "minutes": 4,
+      "sources": [
+        "S03",
+        "S10"
+      ],
+      "prerequisites": [
+        "composition-l2-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Legata oltre la stanghetta",
+            "en": "Tied over the bar line"
+          },
+          "body": {
+            "it": "L'anticipo cade sull'ultima semicroma (\"a\" del 4) e si lega all'uno della battuta dopo. Sulla carta: semicroma legata, non un'uno spostato.",
+            "en": "The anticipation falls on the last sixteenth (the \"a\" of 4) and is tied to the next bar's one. On paper: a tied sixteenth, not a moved downbeat."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "bass",
+              "topic": "ties",
+              "meter": "4-4"
+            }
+          }
+        },
+        {
+          "id": "anticipation",
+          "type": "rhythm_notate",
+          "prompt": {
+            "it": "Scrivi la bass line anticipata (2 battute).",
+            "en": "Write the anticipated bass line (2 bars)."
+          },
+          "generator": {
+            "ref": "composition.rhythm_notate",
+            "params": {
+              "pool": [
+                "q",
+                "a-only",
+                "and-a",
+                "e-off"
+              ],
+              "meter": "4-4",
+              "bars": 2,
+              "bpmMin": 88,
+              "bpmMax": 100,
+              "backing": "funk-b"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.75
+          },
+          "feedback": [
+            "comp.slot_wrong",
+            "comp.beam_hides_beat",
+            "comp.bar_length",
+            "rhythm.tie_attacked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l2-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Dettato di groove",
+        "en": "Groove dictation"
+      },
+      "goal": {
+        "it": "Trascrivere due battute di groove, anche in 7/8.",
+        "en": "Transcribe two bars of groove, including 7/8."
+      },
+      "minutes": 5,
+      "sources": [
+        "S86",
+        "S24",
+        "S103"
+      ],
+      "prerequisites": [
+        "composition-l2-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "dictation-44",
+          "type": "rhythm_notate",
+          "prompt": {
+            "it": "Ascolta e trascrivi (4/4).",
+            "en": "Listen and transcribe (4/4)."
+          },
+          "generator": {
+            "ref": "composition.rhythm_notate",
+            "params": {
+              "pool": [
+                "ssss",
+                "e-ss",
+                "de-s",
+                "e-off",
+                "a-only",
+                "q-rest"
+              ],
+              "meter": "4-4",
+              "bars": 2,
+              "bpmMin": 88,
+              "bpmMax": 104,
+              "backing": "funk-a"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.slot_wrong",
+            "comp.beam_hides_beat",
+            "comp.bar_length",
+            "rhythm.tie_attacked"
+          ]
+        },
+        {
+          "id": "dictation-78",
+          "type": "rhythm_notate",
+          "prompt": {
+            "it": "Ascolta e trascrivi (7/8, 2+2+3).",
+            "en": "Listen and transcribe (7/8, 2+2+3)."
+          },
+          "generator": {
+            "ref": "composition.rhythm_notate",
+            "params": {
+              "pool": [
+                "p",
+                "p-ss",
+                "p-rest",
+                "p-e"
+              ],
+              "meter": "7-8-223",
+              "bars": 2,
+              "bpmMin": 100,
+              "bpmMax": 120
+            }
+          },
+          "items": 2,
+          "pass": {
+            "minAccuracy": 0.75
+          },
+          "feedback": [
+            "comp.slot_wrong",
+            "comp.beam_hides_beat",
+            "comp.bar_length",
+            "rhythm.tie_attacked"
+          ]
+        }
+      ],
+      "checkpoint": true
+    }
+  ]
+}

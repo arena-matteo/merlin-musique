@@ -15,7 +15,7 @@
       "type": "array", "minItems": 4,
       "items": {
         "type": "object", "additionalProperties": false, "required": ["id", "path"],
-        "properties": { "id": { "enum": ["rhythm", "ear", "metronome", "tuner"] }, "path": { "type": "string" } }
+        "properties": { "id": { "enum": ["rhythm", "ear", "metronome", "tuner", "composition"] }, "path": { "type": "string" } }
       }
     },
     "generators": { "type": "array", "minItems": 1, "items": { "type": "string" } },

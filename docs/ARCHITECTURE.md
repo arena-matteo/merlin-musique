@@ -1,6 +1,6 @@
 # Merlin Musique — Architecture
 
-Status: **approved 2026-11-28** (Phase 1, `WORKFLOW_HANDOFFS/p1-knowledge-base/plan.r1.approved.json`); updated 2026-11-28 with owner decisions D-02…D-15 (`OPEN_DECISIONS.md`). Version evidence: `docs/research/06-stack-verification.md`.
+Status: **approved 2026-11-28** (Phase 1, `WORKFLOW_HANDOFFS/p1-knowledge-base/plan.r1.approved.json`); updated 2026-11-28 with owner decisions D-02…D-15 and 2026-11-29 with CR-01 (D-18), EV-01 (D-19) and the per-phase GitHub sync (D-20) (`OPEN_DECISIONS.md`). Version evidence: `docs/research/06-stack-verification.md`.
 
 ## 1. Stack
 
@@ -12,7 +12,7 @@ Status: **approved 2026-11-28** (Phase 1, `WORKFLOW_HANDOFFS/p1-knowledge-base/p
 | MIDI input | midir (D-14) | version and licence to verify in Phase 3 |
 | Review scheduler | FSRS, Rust implementation (D-05) [S63] | version and licence to verify in Phase 3 |
 | UI | Svelte 5 + TypeScript + Vite | Svelte 5.57 [S79] |
-| Notation | VexFlow | 5.0 (MIT) [S80] |
+| Notation | VexFlow + SMuFL font Bravura (SIL OFL 1.1) | 5.0 (MIT) [S80, S98, S99] |
 | Icons | Lucide (ISC) | — |
 | Content validation | ajv 8 (JSON Schema 2020-12) | 8.20 |
 
@@ -43,12 +43,15 @@ src-tauri/          (Phase 2) Rust: audio/, dsp/, theory/, exercises/, storage/,
 | `midi` | MIDI input via midir (D-14): device enumeration/hot-plug, note-on → tap events timestamped in Rust and mapped to the output-stream clock; separate calibrated latency. |
 | `dsp::pitch` | MPM/NSDF + YIN CMNDF, parabolic interpolation, octave-error guard; f → (note, cents). Shared by the tuner and singing exercises (D-06; voice range 80 Hz–1 kHz, smoothing and hold detection). |
 | `sequencer` | Metronome/groove patterns at PPQ 48: meter + grouping, accents, mutes, swing, muted-bar modes, tempo trainer. Pure, deterministic, unit-testable (renders to event list). |
+| `score` | (EV-01, Phase 4) Score model for the Composizione notebook: document → parts (clef, instrument) → measures → notes/rests (pitch with spelling, duration, dots, ties) + chord symbols; validation of bar length, beaming groups (C-50), ranges (C-51), written/sounding mapping (C-52); rule checker for composition briefs (C-53) reusing `theory` and the C-1x/C-3x checks of `exercises`; conversion to sequencer events for playback; (de)serialization of `compositions/*.json`. Pure and unit-tested. |
 | `theory` | Pitch classes with spelling (letter + accidental), intervals, scales, chords, voicings, Roman-numeral progressions, note naming (Do-Re-Mi / C-D-E). |
 | `exercises` | Content loader (bundled JSON), generators, answer keys, scoring (timing windows, accuracy, singing cents tolerance). Feel offsets (laid-back/pushed) come from user settings (D-08). Ear backing grooves accept any meter/grouping from `sequencer` (D-15). Deterministic with seed. |
 | `review` | FSRS scheduler (D-05): rating mapping, per-item memory state, due queue. |
 | `storage` | Data-folder resolution, atomic JSON writes, schema migrations. |
 | `logging` | Activity log (D-16, SPEC §9): `tracing` subscriber writing JSON Lines to `<data>/logs/` with daily rotation and size cap (crate choice — e.g. `tracing-appender` — to verify in Phase 2); `log_ui_events` command receives batched webview events; panic hook writes `crash-<ts>.txt`; audio/MIDI threads report via a lock-free queue, never from the callback. |
 | `commands` | Tauri commands/events — thin layer. |
+
+**Shared UI components (built in Phase 3, reused by Composizione in Phase 4)** — `src/lib/notation/`: `Staff` (VexFlow; treble, bass or grand staff with brace; key and time signature; beaming by groups; ties; rests; highlight and playhead; click-to-place hit testing, rendered off the audio path), `ChordSymbols`; `src/lib/instruments/`: `Keyboard` (2–4 octaves, scrollable) and `Fretboard` (guitar 6 / bass 4–5 strings from `tuner:tunings`, frets 0–12, all positions of a pitch, written/sounding toggle per C-52). The Ear module uses the same components for its on-screen keyboard and fretboard, the Rhythm module uses `Staff` for notation, so the notebook adds only the editor, the score model and the rule checker.
 
 Every UI interaction goes through a single `track(event, data)` helper in `src/lib/log` that batches events to `log_ui_events`; `window.onerror` / `unhandledrejection` are forwarded as `ui.error`.
 
@@ -62,7 +65,7 @@ The UI never schedules audio. It sends intents (`play_pattern`, `stop`, `set_bpm
 - **UI sync**: engine emits `beat` events with stream timestamp; UI maps to `performance.now()` using cpal `OutputCallbackInfo` timestamps + measured output latency, for visual pulse only.
 - **Tap timing**: key/mouse events timestamped in the webview (`performance.now()`), sent to Rust with an offset mapping established by periodic sync pings; corrected by calibrated input latency. MIDI note-on events are timestamped directly in Rust (midir) and skip the webview path. Calibration: tap along 16 clicks, median offset = user+system latency.
 - **Buffer**: default 512 frames @ 48 kHz (10.7 ms, D-17), user-selectable 128–1024. Phase 3: underrun detection suggests a larger buffer; latency calibration compensates the constant offset for tap scoring.
-- **Input**: mono downmix, 48 kHz; analysis ≈ every 33 ms. Window cascade (Phase 2 measurement): 4096 samples, 8192 below 150 Hz, 16384 (≈ 340 ms) below 60 Hz — needed for ≤ 1 cent on a pure 30 Hz sine with −30 dB noise.
+- **Input**: mono downmix; sample rate per device (CR-01, D-18): default "Automatica (massima)" = highest **native** rate (ALSA lists each device twice, hardware with discrete rates and a resampling "plug" entry with a continuous range — entries are merged by name and the native list wins; resampling-only devices default to their default config rate), user-selectable among the standard rates 8–192 kHz the device supports; refused rate → fallback to automatic + `audio.input_rate_fallback`. Analysis windows scale with the rate (same duration as at 48 kHz) or the signal is decimated to ≤ 48 kHz first, so tuner accuracy is rate-independent. Analysis ≈ every 33 ms. Window cascade (Phase 2 measurement): 4096 samples, 8192 below 150 Hz, 16384 (≈ 340 ms) below 60 Hz — needed for ≤ 1 cent on a pure 30 Hz sine with −30 dB noise.
 
 ## 5. Pitch detection accuracy plan
 - MPM NSDF (autocorrelation by FFT, `rustfft`) with parabolic peak interpolation, then least-squares refinement over the peaks at n·τ (multi-period); below 120 Hz a YIN CMNDF check (threshold 0.15) prefers 2τ when the detected lag is a harmonic. Median of 5 readings for display.
@@ -81,7 +84,8 @@ The UI never schedules audio. It sends intents (`play_pattern`, `stop`, `set_bpm
 
 ## 9. CI (now)
 - `content.yml`: on push/PR → `npm ci`, `npm run validate:content`, handoff validation.
-- Phase 2 adds `ci.yml` (cargo fmt/clippy/test, svelte-check, vitest); Phase 3 adds `release.yml`.
+- `ci.yml` (Phase 2): cargo fmt/clippy/test on Linux/Windows/macOS, svelte-check, vitest, build. Phase 3 adds `release.yml`.
+- **Per-step / per-phase GitHub sync (D-20)**: `tools/phase-sync.sh` runs the same checks locally (content, handoffs, svelte-check, vitest, build, cargo fmt/clippy/test) and only if all pass commits, pushes the phase branch and opens or updates its pull request (draft until the phase's last step, then ready for review). It refuses to run on `main`; the owner merges. See `docs/ai-workflow/GITHUB_SYNC.md`.
 
 ## 10. Risks
 
@@ -97,4 +101,6 @@ The UI never schedules audio. It sends intents (`play_pattern`, `stop`, `set_bpm
 | Unsigned macOS | Gatekeeper friction | Documented right-click → Open / `xattr -dr com.apple.quarantine` |
 | Content claims wrong/unsourced | Pedagogical errors | Source IDs required by schema; validator; expert review flag |
 | Activity log grows or slows the app | Disk use, jank | Rotation + cap, batching, logger thread off the audio path; no per-frame events |
+| Notation editor complexity (input, layout, beaming) | Phase 4 overrun | Score model first with unit tests; VexFlow does layout; feature set capped by SPEC §3.4b; piano roll and MusicXML/MIDI export behind D-21 |
+| Input rates above 48 kHz | CPU, pitch-window mismatch | Rate-scaled windows or decimation; offline accuracy test at 16–192 kHz |
 | Copyright | Legal | Original-only content; banned-terms check; samples only CC0 with licence recorded per file (D-09) |

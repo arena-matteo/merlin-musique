@@ -1,14 +1,15 @@
 {
   "$schema": "./schema/manifest.schema.json",
-  "schemaVersion": "1.0.0",
-  "contentVersion": "0.1.0",
+  "schemaVersion": "1.1.0",
+  "contentVersion": "0.2.0",
   "languages": ["it", "en"],
   "defaultLanguage": "it",
   "modules": [
     { "id": "rhythm", "path": "modules/rhythm/module.json" },
     { "id": "ear", "path": "modules/ear/module.json" },
     { "id": "metronome", "path": "modules/metronome/module.json" },
-    { "id": "tuner", "path": "modules/tuner/module.json" }
+    { "id": "tuner", "path": "modules/tuner/module.json" },
+    { "id": "composition", "path": "modules/composition/module.json" }
   ],
   "generators": [
     "generators/rhythm.json",
@@ -17,7 +18,8 @@
     "generators/bass.json",
     "generators/harmony.json",
     "generators/metronome.json",
-    "generators/tuner.json"
+    "generators/tuner.json",
+    "generators/composition.json"
   ],
   "feedback": "feedback/feedback.json"
 }

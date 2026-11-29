@@ -16,7 +16,7 @@
     },
     "sourceIds": {
       "type": "array", "minItems": 1, "uniqueItems": true,
-      "items": { "type": "string", "pattern": "^S\\d{2}$" }
+      "items": { "type": "string", "pattern": "^S\\d{2,3}$" }
     },
     "feedbackCode": { "type": "string", "pattern": "^[a-z]+(\\.[a-z0-9_]+)+$" },
     "generatorRef": { "type": "string", "pattern": "^[a-z]+\\.[a-z0-9_]+$" }

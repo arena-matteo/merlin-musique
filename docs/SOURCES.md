@@ -109,3 +109,57 @@ Every theory claim in `docs/` and every lesson in `content/` cites one or more I
 | S81 | AppImage documentation | https://docs.appimage.org/ | MIT (docs) | Executable bit, FUSE requirement | web 2026-11-28 |
 | S82 | Apple — Open a Mac app from an unknown developer | https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac | Apple docs terms | Gatekeeper caveat for unsigned builds | web 2026-11-28 |
 | S83 | Wails Windows guide (WebView2 embed bootstrapper ≈150 kB) | https://wails.io/docs/guides/windows | MIT | Comparison data point for stack choice | web 2026-11-28 |
+
+## G. Notation, composition and input quality (added 2026-11-29: EV-01 / CR-01)
+
+Sources for `docs/research/07-composition-notation.md` and `08-input-quality.md`. Commercial products (S101–S103) are cited as **feature references only**: no code, text, graphics or sounds are taken from them.
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S84 | OMT — The Keyboard and Grand Staff | https://viva.pressbooks.pub/openmusictheory/chapter/the-keyboard-and-grand-staff/ | CC BY-SA 4.0 | Grand staff, brace, middle C on ledger lines | web 2026-11-29 |
+| S85 | OMT — Clefs; Notation of Notes, Clefs and Ledger Lines | https://pressbooks.nebraska.edu/openmusictheory/chapter/clefs | CC BY-SA 4.0 | Treble/bass clef line and space names, ledger lines | web 2026-11-29 |
+| S86 | OMT — Simple Meter and Time Signatures | https://viva.pressbooks.pub/openmusictheory/chapter/simple-meter-and-time-signatures/ | CC BY-SA 4.0 | Beaming by beat, time-signature meaning | web 2026-11-29 |
+| S87 | OMT — Major Scales (key signatures) | https://viva.pressbooks.pub/openmusictheory/chapter/major-scales/ | CC BY-SA 4.0 | Key signatures from scales | web 2026-11-29 |
+| S88 | OMT — Introduction to Form in Popular Music | https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-form-in-popular-music/ | CC BY-SA 4.0 | Section length 8–24 bars, 2–4 phrases, labels | web 2026-11-29 |
+| S89 | OMT — Verse-Chorus Form | https://viva.pressbooks.pub/openmusictheory/chapter/verse-chorus-form/ | CC BY-SA 4.0 | Verse/chorus roles, hook in chorus, optional sections | web 2026-11-29 |
+| S90 | Wikipedia — Key signature | https://en.wikipedia.org/wiki/Key_signature | CC BY-SA 4.0 | Order of sharps/flats, tonic from last sharp | web 2026-11-29 |
+| S91 | Wikipedia — Transposing instrument | https://en.wikipedia.org/wiki/Transposing_instrument | CC BY-SA 4.0 | Guitar and bass guitar sound an octave below written | web 2026-11-29 |
+| S92 | Wikipedia — Scientific pitch notation | https://en.wikipedia.org/wiki/Scientific_pitch_notation | CC BY-SA 4.0 | C4 = middle C = MIDI 60; vendor octave-label differences | web 2026-11-29 |
+| S93 | Wikipedia — Lead sheet | https://en.wikipedia.org/wiki/Lead_sheet | CC BY-SA 4.0 | Melody + chord symbols + lyrics; chord chart | web 2026-11-29 |
+| S94 | Wikipedia — Riff | https://en.wikipedia.org/wiki/Riff | CC BY-SA 4.0 | Riff definition, funk usage, riff ≈ ostinato | web 2026-11-29 |
+| S95 | Wikipedia — Motif (music) | https://en.wikipedia.org/wiki/Motif_(music) | CC BY-SA 4.0 | Motif and its development (repetition, sequence, variation) | web 2026-11-29 |
+| S96 | Wikipedia — Staff (music) | https://en.wikipedia.org/wiki/Staff_(music) | CC BY-SA 4.0 | Staff, ledger lines, staff groups | web 2026-11-29 |
+| S97 | MusicXML 4.0 (W3C Music Notation CG) — octave-change element | https://www.w3.org/2021/06/musicxml40/musicxml-reference/examples/octave-change-element | W3C Community Final Specification Agreement | Guitar written an octave higher; future export format | web 2026-11-29 |
+| S98 | SMuFL — Fonts (Bravura, Petaluma) | https://www.smufl.org/fonts/ | SIL OFL 1.1 (fonts) | Music glyph font licence for VexFlow rendering | web 2026-11-29 |
+| S99 | VexFlow wiki — Tutorial and FAQ | https://github.com/0xfe/vexflow/wiki/Tutorial | MIT | Stave, clef, time signature, StaveConnector brace, multi-stave formatting | web 2026-11-29 |
+| S100 | MuseScore Studio Handbook — Entering notes and rests | https://handbook.musescore.org/basics/entering-notes-and-rests | CC BY-SA 4.0 | Feature reference: duration-then-pitch input | web 2026-11-29 |
+| S101 | MuseScore Studio README | https://raw.githubusercontent.com/musescore/MuseScore/main/README.md | GPL-3.0 (software) | Feature reference only; no code reuse | web 2026-11-29 |
+| S102 | Ableton Live 12 Manual — Editing MIDI Notes and Velocities | https://www.ableton.com/en/live-manual/12/editing-midi-notes-and-velocities/ | Ableton terms (all rights reserved) | Feature reference: piano-roll editing, draw mode, grid | web 2026-11-29 |
+| S103 | EarMaster — product page | https://earmaster.com/products/ear-training-sight-singing/earmaster-software.html | Proprietary | Feature reference: rhythm/melodic dictation on an empty staff | web 2026-11-29 |
+| S104 | Wikipedia — Comparison of MIDI editors and sequencers | https://en.wikipedia.org/wiki/Comparison_of_MIDI_editors_and_sequencers | CC BY-SA 4.0 | Piano roll vs. staff editors in open tools | web 2026-11-29 |
+| S105 | Rideout — "Creativity and Songwriting" (MA thesis, Univ. of Huddersfield, 2014) | https://eprints.hud.ac.uk/id/eprint/25896/ | Repository terms (cited, not adapted) | Songwriting tasks and creativity outcomes | web 2026-11-29 |
+| S106 | Audacity Manual — Audio Settings Preferences | https://manual.audacityteam.org/man/devices_preferences.html | Audacity Team docs (cited only) | Project/default sample rate, device settings | web 2026-11-29 |
+| S107 | Audacity Manual — Sample Rates | https://manual.audacityteam.org/man/sample_rates.html | Audacity Team docs (cited only) | Common rates, 44.1 kHz default | web 2026-11-29 |
+| S108 | Wikipedia — Sampling (signal processing), "Audio sampling" | https://en.wikipedia.org/wiki/Sampling_(signal_processing) | CC BY-SA 4.0 | Nyquist limit, 44.1/48/96 kHz uses, AES recommendation | web 2026-11-29 |
+| S109 | Blue Yeti quick-start guide (specifications) | https://www.glencoelibrary.org/wp-content/uploads/2023/02/User-guide.pdf | Manufacturer document (cited only) | Yeti: 48 kHz / 16-bit | web 2026-11-29 |
+| S110 | PDF.js (Mozilla) | https://github.com/mozilla/pdf.js | Apache-2.0 | PDF page rendering for score import (D-24 a) | web 2026-11-29 |
+| S111 | Audiveris (OMR) | https://github.com/Audiveris/audiveris | AGPL-3.0 | Candidate OMR engine, MusicXML 4.0 export (D-24 c, open) | web 2026-11-29 |
+| S112 | Wikipedia — Optical music recognition | https://en.wikipedia.org/wiki/Optical_music_recognition | CC BY-SA 4.0 | OMR background and limits | web 2026-11-29 |
+| S113 | VexFlow — TabStave / TabNote / FretHandFinger API docs | https://unpkg.com/vexflow@3.0.9/releases/docs/tabnote.html | MIT | TAB staff, fret positions and finger numbers rendering (D-22) | web 2026-11-29 |
+
+## H. Score import (OMR) and live input (added 2026-11-29: D-24 c, D-21 b, CR-02, CR-03)
+
+Sources for `docs/research/09-score-import-live-input.md`. OMR engines and models are **candidates**: nothing is bundled until its licence is re-checked in the Phase 4 step that adds it.
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S114 | Audiveris handbook — Install (binaries, bundled JRE) and CLI options | https://audiveris.github.io/audiveris/_pages/guides/advanced/cli/ | AGPL-3.0 (software docs) | Batch CLI `-batch -transcribe -export -output`; installers bundle a JRE (Win/macOS/Linux) | web 2026-11-29 |
+| S115 | Audiveris releases (5.11.0 latest) and Quick tour "Load" (PDF, TIFF, JPG, PNG, BMP input) | https://github.com/Audiveris/audiveris/releases | AGPL-3.0 | Version and input formats for the external-engine adapter (D-24 c1) | web 2026-11-29 |
+| S116 | oemer — end-to-end OMR | https://github.com/BreezeWhite/oemer | MIT (code; weights licence to verify) | Candidate engine, images → MusicXML (D-24 c2, not proposed) | web 2026-11-29 |
+| S117 | homr — OMR for camera pictures and PDFs | https://github.com/liebharc/homr | AGPL-3.0 | Candidate second external engine (D-24 c3) | web 2026-11-29 |
+| S118 | Spotify basic-pitch — README | https://github.com/spotify/basic-pitch | Apache-2.0 | Polyphonic, instrument-agnostic audio → note events; mono 22.05 kHz (CR-03 level 2) | web 2026-11-29 |
+| S119 | basic-pitch saved_models/icassp_2022 (nmp.onnx, nmp.tflite, CoreML, SavedModel) | https://github.com/spotify/basic-pitch/tree/main/basic_pitch/saved_models/icassp_2022 | Apache-2.0 (repository; separate weights notice to verify) | Model file for CR-03 level 2 | web 2026-11-29 |
+| S120 | sonos/tract — ONNX/NNEF inference in Rust | https://github.com/sonos/tract | Apache-2.0 OR MIT | Candidate runtime for the basic-pitch model, no native library | web 2026-11-29 |
+| S121 | pykeio/ort — Rust wrapper for ONNX Runtime | https://github.com/pykeio/ort | Apache-2.0 OR MIT | Alternative runtime (native ONNX Runtime library) | web 2026-11-29 |
+| S122 | midir — cross-platform MIDI I/O for Rust | https://github.com/Boddlnagg/midir | MIT | MIDI note events for CR-02 (already chosen for D-14) | web 2026-11-29 |
+| S123 | Fujishima, "Realtime Chord Recognition of Musical Sound" (ICMC 1999), summary by J. O. Smith (CCRMA) | https://ccrma.stanford.edu/~jos/mus423h/Real_Time_Chord_Recognition_Musical.html | Cited only | Pitch-class profile (chroma) + template matching for live chord recognition (CR-03 level 1) | web 2026-11-29 |

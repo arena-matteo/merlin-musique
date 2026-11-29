@@ -59,4 +59,4 @@ Attempt [N/5] failed.
 - Do NOT skip the relevant deterministic check. If no check exists, report observable evidence or BLOCKED; never invent a passing result.
 - Do NOT produce speculative explanations — base all statements on actual output.
 - Do NOT execute production database changes, include unmasked banking identifiers, or change frozen behavior-producing scripts/artifact semantics without explicit compatibility-preserving authorization.
-- Do NOT commit, push, deploy, create branches, or add dependencies/tools unless explicitly authorized.
+- Do NOT commit, push, deploy, create branches, or add dependencies/tools unless explicitly authorized. **Standing authorization (D-20):** after a step ends with PASS and its report validates, commit and push the phase branch only through `tools/phase-sync.sh` (`docs/ai-workflow/GITHUB_SYNC.md`); never push to `main`, never merge.

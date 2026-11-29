@@ -1,0 +1,613 @@
+{
+ "$schema": "../schema/generators.schema.json",
+ "schemaVersion": "1.1.0",
+ "namespace": "composition",
+ "description": "Staff notebook and composition training (EV-01): reading/writing notes on treble, bass and grand staff, mapping written notes to piano and fretboard (written vs sounding octave), key signatures, rhythm notation and rule-checked composition briefs.",
+ "sources": [
+  "S84",
+  "S85",
+  "S86",
+  "S87",
+  "S90",
+  "S91",
+  "S92",
+  "S93",
+  "S94",
+  "S95",
+  "S96",
+  "S97",
+  "S13",
+  "S17",
+  "S24"
+ ],
+ "generators": [
+  {
+   "id": "example",
+   "description": "Concept display: renders a staff (and optionally the piano/fretboard view) with the given clef, key and meter; plays the example on request. Not scored.",
+   "constraints": [
+    "C-50",
+    "C-51",
+    "C-52"
+   ],
+   "params": {
+    "clef": {
+     "type": "string",
+     "enum": [
+      "treble",
+      "bass",
+      "grand"
+     ],
+     "default": "grand"
+    },
+    "key": {
+     "type": "string",
+     "dataRef": "composition:keySignatures",
+     "default": "C"
+    },
+    "meter": {
+     "type": "string",
+     "dataRef": "rhythm:meters",
+     "default": "4-4"
+    },
+    "view": {
+     "type": "string",
+     "enum": [
+      "staff",
+      "piano",
+      "guitar",
+      "bass",
+      "all"
+     ],
+     "default": "staff"
+    },
+    "range": {
+     "type": "string",
+     "dataRef": "composition:ranges"
+    },
+    "topic": {
+     "type": "string",
+     "enum": [
+      "clefs",
+      "grand-staff",
+      "ledger",
+      "octave-shift",
+      "beaming",
+      "ties",
+      "rests",
+      "key-signature",
+      "modal-signature",
+      "accidentals",
+      "riff",
+      "motif",
+      "call-response",
+      "lead-sheet",
+      "form"
+     ]
+    }
+   }
+  },
+  {
+   "id": "staff_note",
+   "description": "Picks notes in the range (diatonic to the key unless accidentals is true). note_name_identify: the note is shown, the learner names it. note_place: the name (or the sound, if byEar) is given, the learner places it on the staff.",
+   "constraints": [
+    "C-51",
+    "C-23"
+   ],
+   "params": {
+    "clef": {
+     "type": "string",
+     "enum": [
+      "treble",
+      "bass",
+      "grand"
+     ]
+    },
+    "range": {
+     "type": "string",
+     "dataRef": "composition:ranges"
+    },
+    "key": {
+     "type": "string",
+     "dataRef": "composition:keySignatures",
+     "default": "C"
+    },
+    "accidentals": {
+     "type": "boolean",
+     "default": false
+    },
+    "byEar": {
+     "type": "boolean",
+     "default": false
+    },
+    "timeLimitS": {
+     "type": "integer",
+     "min": 0,
+     "max": 20,
+     "default": 0
+    }
+   }
+  },
+  {
+   "id": "instrument_map",
+   "description": "staff_to_instrument: a written note is shown, the learner plays/clicks it on the piano or fretboard (any valid string/fret within maxFret). instrument_to_staff: a key or fret is highlighted, the learner writes the note. Guitar and bass apply the written-octave rule C-52.",
+   "constraints": [
+    "C-51",
+    "C-52"
+   ],
+   "params": {
+    "instrument": {
+     "type": "string",
+     "dataRef": "composition:instruments"
+    },
+    "tuning": {
+     "type": "string",
+     "dataRef": "tuner:tunings"
+    },
+    "range": {
+     "type": "string",
+     "dataRef": "composition:ranges"
+    },
+    "maxFret": {
+     "type": "integer",
+     "min": 0,
+     "max": 12,
+     "default": 5
+    },
+    "key": {
+     "type": "string",
+     "dataRef": "composition:keySignatures",
+     "default": "C"
+    },
+    "accidentals": {
+     "type": "boolean",
+     "default": false
+    }
+   }
+  },
+  {
+   "id": "key_signature",
+   "description": "Shows a key signature (or names a key) and asks for the key, the number of accidentals or the missing accidental; modal items ask which parent signature a Dorian/Mixolydian vamp uses.",
+   "constraints": [
+    "C-23"
+   ],
+   "params": {
+    "keys": {
+     "type": "string[]",
+     "dataRef": "composition:keySignatures"
+    },
+    "clef": {
+     "type": "string",
+     "enum": [
+      "treble",
+      "bass"
+     ],
+     "default": "treble"
+    },
+    "ask": {
+     "type": "string",
+     "enum": [
+      "key",
+      "count",
+      "next-accidental",
+      "modal-parent"
+     ],
+     "default": "key"
+    },
+    "modes": {
+     "type": "string[]",
+     "dataRef": "pitch:scales"
+    }
+   }
+  },
+  {
+   "id": "rhythm_notate",
+   "description": "Plays (or shows tapped) a groove rhythm from the cell pool over a backing loop; the learner writes it in the notebook. Scored per slot; beaming/ties must follow C-50 (a hidden beat is a notation error, not a rhythm error).",
+   "constraints": [
+    "C-50"
+   ],
+   "params": {
+    "pool": {
+     "type": "string[]",
+     "dataRef": "rhythm:cells"
+    },
+    "meter": {
+     "type": "string",
+     "dataRef": "rhythm:meters",
+     "default": "4-4"
+    },
+    "bars": {
+     "type": "integer",
+     "min": 1,
+     "max": 4,
+     "default": 1
+    },
+    "bpmMin": {
+     "type": "integer",
+     "min": 60,
+     "max": 130
+    },
+    "bpmMax": {
+     "type": "integer",
+     "min": 60,
+     "max": 130
+    },
+    "backing": {
+     "type": "string",
+     "dataRef": "groove:patterns"
+    },
+    "allowTies": {
+     "type": "boolean",
+     "default": true
+    }
+   }
+  },
+  {
+   "id": "compose",
+   "description": "Open composition task from a brief: the learner writes in the notebook (staff, piano, fretboard or MIDI input); the result is checked only against the brief's rules (C-53) and played back over the brief's groove.",
+   "constraints": [
+    "C-10",
+    "C-11",
+    "C-12",
+    "C-13",
+    "C-14",
+    "C-21",
+    "C-22",
+    "C-23",
+    "C-30",
+    "C-31",
+    "C-32",
+    "C-50",
+    "C-51",
+    "C-53"
+   ],
+   "params": {
+    "brief": {
+     "type": "string",
+     "dataRef": "composition:briefs"
+    },
+    "key": {
+     "type": "string",
+     "dataRef": "pitch:keys"
+    },
+    "bpm": {
+     "type": "integer",
+     "min": 60,
+     "max": 130
+    },
+    "backing": {
+     "type": "string",
+     "dataRef": "groove:patterns"
+    },
+    "hints": {
+     "type": "boolean",
+     "default": true
+    }
+   }
+  }
+ ],
+ "data": {
+  "clefs": {
+   "treble": {
+    "lines": [
+     "E4",
+     "G4",
+     "B4",
+     "D5",
+     "F5"
+    ],
+    "spaces": [
+     "F4",
+     "A4",
+     "C5",
+     "E5"
+    ]
+   },
+   "bass": {
+    "lines": [
+     "G2",
+     "B2",
+     "D3",
+     "F3",
+     "A3"
+    ],
+    "spaces": [
+     "A2",
+     "C3",
+     "E3",
+     "G3"
+    ]
+   }
+  },
+  "ranges": {
+   "treble-staff": {
+    "clef": "treble",
+    "low": "E4",
+    "high": "F5"
+   },
+   "treble-ledger": {
+    "clef": "treble",
+    "low": "A3",
+    "high": "C6"
+   },
+   "bass-staff": {
+    "clef": "bass",
+    "low": "G2",
+    "high": "A3"
+   },
+   "bass-ledger": {
+    "clef": "bass",
+    "low": "C2",
+    "high": "E4"
+   },
+   "grand-middle": {
+    "clef": "grand",
+    "low": "A3",
+    "high": "E4"
+   },
+   "grand-full": {
+    "clef": "grand",
+    "low": "C2",
+    "high": "C6"
+   },
+   "guitar-first-position": {
+    "clef": "treble",
+    "low": "E3",
+    "high": "G5"
+   },
+   "bass-first-position": {
+    "clef": "bass",
+    "low": "E2",
+    "high": "C4"
+   }
+  },
+  "instruments": {
+   "piano": {
+    "clef": "grand",
+    "writtenOffset": 0,
+    "low": "A0",
+    "high": "C8"
+   },
+   "guitar": {
+    "clef": "treble",
+    "writtenOffset": 12,
+    "low": "E2",
+    "high": "E5",
+    "defaultTuning": "gtr-standard"
+   },
+   "bass": {
+    "clef": "bass",
+    "writtenOffset": 12,
+    "low": "E1",
+    "high": "G3",
+    "defaultTuning": "bass4-standard"
+   }
+  },
+  "keySignatures": {
+   "C": {
+    "sharps": 0,
+    "flats": 0,
+    "accidentals": [],
+    "relativeMinor": "A"
+   },
+   "G": {
+    "sharps": 1,
+    "flats": 0,
+    "accidentals": [
+     "F#"
+    ],
+    "relativeMinor": "E"
+   },
+   "D": {
+    "sharps": 2,
+    "flats": 0,
+    "accidentals": [
+     "F#",
+     "C#"
+    ],
+    "relativeMinor": "B"
+   },
+   "A": {
+    "sharps": 3,
+    "flats": 0,
+    "accidentals": [
+     "F#",
+     "C#",
+     "G#"
+    ],
+    "relativeMinor": "F#"
+   },
+   "E": {
+    "sharps": 4,
+    "flats": 0,
+    "accidentals": [
+     "F#",
+     "C#",
+     "G#",
+     "D#"
+    ],
+    "relativeMinor": "C#"
+   },
+   "B": {
+    "sharps": 5,
+    "flats": 0,
+    "accidentals": [
+     "F#",
+     "C#",
+     "G#",
+     "D#",
+     "A#"
+    ],
+    "relativeMinor": "G#"
+   },
+   "F#": {
+    "sharps": 6,
+    "flats": 0,
+    "accidentals": [
+     "F#",
+     "C#",
+     "G#",
+     "D#",
+     "A#",
+     "E#"
+    ],
+    "relativeMinor": "D#"
+   },
+   "F": {
+    "sharps": 0,
+    "flats": 1,
+    "accidentals": [
+     "Bb"
+    ],
+    "relativeMinor": "D"
+   },
+   "Bb": {
+    "sharps": 0,
+    "flats": 2,
+    "accidentals": [
+     "Bb",
+     "Eb"
+    ],
+    "relativeMinor": "G"
+   },
+   "Eb": {
+    "sharps": 0,
+    "flats": 3,
+    "accidentals": [
+     "Bb",
+     "Eb",
+     "Ab"
+    ],
+    "relativeMinor": "C"
+   },
+   "Ab": {
+    "sharps": 0,
+    "flats": 4,
+    "accidentals": [
+     "Bb",
+     "Eb",
+     "Ab",
+     "Db"
+    ],
+    "relativeMinor": "F"
+   },
+   "Db": {
+    "sharps": 0,
+    "flats": 5,
+    "accidentals": [
+     "Bb",
+     "Eb",
+     "Ab",
+     "Db",
+     "Gb"
+    ],
+    "relativeMinor": "Bb"
+   },
+   "Gb": {
+    "sharps": 0,
+    "flats": 6,
+    "accidentals": [
+     "Bb",
+     "Eb",
+     "Ab",
+     "Db",
+     "Gb",
+     "Cb"
+    ],
+    "relativeMinor": "Eb"
+   }
+  },
+  "briefs": {
+   "bass-root-pump": {
+    "task": "bassline",
+    "progression": "vamp-i7",
+    "scale": "minor-penta",
+    "bars": 2,
+    "template": "root-pump",
+    "checks": [
+     "C-10",
+     "C-11",
+     "C-12",
+     "C-14",
+     "C-50"
+    ]
+   },
+   "bass-two-chords": {
+    "task": "bassline",
+    "progression": "vamp-i7-IV7",
+    "scale": "dorian",
+    "bars": 2,
+    "template": "root-5-oct",
+    "checks": [
+     "C-10",
+     "C-11",
+     "C-12",
+     "C-13",
+     "C-14",
+     "C-50"
+    ]
+   },
+   "riff-minor-penta": {
+    "task": "riff",
+    "progression": "vamp-i7",
+    "scale": "minor-penta",
+    "bars": 1,
+    "checks": [
+     "C-30",
+     "C-31",
+     "C-50",
+     "C-51"
+    ]
+   },
+   "riff-mixo": {
+    "task": "riff",
+    "progression": "vamp-I7",
+    "scale": "mixolydian",
+    "bars": 2,
+    "checks": [
+     "C-30",
+     "C-31",
+     "C-50",
+     "C-51"
+    ]
+   },
+   "call-response": {
+    "task": "response",
+    "progression": "vamp-i7",
+    "scale": "minor-penta",
+    "bars": 2,
+    "checks": [
+     "C-31",
+     "C-32",
+     "C-50"
+    ]
+   },
+   "voicing-vamp": {
+    "task": "harmonize",
+    "progression": "vamp-Imaj7-IVmaj7",
+    "scale": "major",
+    "bars": 2,
+    "checks": [
+     "C-21",
+     "C-22",
+     "C-23",
+     "C-51"
+    ]
+   },
+   "lead-sheet-8": {
+    "task": "sketch",
+    "progression": "soul-I-IV",
+    "scale": "major-penta",
+    "bars": 8,
+    "checks": [
+     "C-10",
+     "C-23",
+     "C-30",
+     "C-31",
+     "C-32",
+     "C-50",
+     "C-51"
+    ]
+   }
+  }
+ }
+}
