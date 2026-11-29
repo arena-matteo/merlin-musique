@@ -34,7 +34,7 @@ export interface AudioErrorInfo {
 
 type AudioEvent =
   | { type: 'beat'; bar: number; beat: number; beats: number; accent: boolean; muted: boolean; dueMs: number }
-  | { type: 'tempo'; bpm: number }
+  | { type: 'tempo'; bpm: number; trainer: boolean }
   | { type: 'state'; playing: boolean }
   | { type: 'output_opened'; device: string; sampleRate: number; channels: number; bufferFrames: number | null }
   | { type: 'error'; code: AudioErrorCode; detail: string };
@@ -87,10 +87,14 @@ class MetronomeStore {
         break;
       }
       case 'tempo':
-        // tempo trainer step
-        track('metronome.trainer_step', { bpm: e.bpm });
-        this.params = { ...this.params, bpm: e.bpm };
-        this.syncTransport();
+        // the engine also confirms requested BPM changes (trainer: false);
+        // only real trainer steps are logged, and a confirmation never
+        // overwrites a newer value the user has set meanwhile
+        if (e.trainer) {
+          track('metronome.trainer_step', { bpm: e.bpm });
+          this.params = { ...this.params, bpm: e.bpm };
+          this.syncTransport();
+        }
         break;
       case 'state':
         transport.playing = e.playing;

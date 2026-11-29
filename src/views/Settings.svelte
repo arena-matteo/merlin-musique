@@ -1,7 +1,6 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core';
   import { save } from '@tauri-apps/plugin-dialog';
-  import { openPath } from '@tauri-apps/plugin-opener';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
   import Download from '@lucide/svelte/icons/download';
   import { app, DEFAULT_FEEL } from '../lib/app.svelte';
@@ -17,14 +16,17 @@
 
   const s = $derived(app.settings);
   let exportMessage = $state<{ ok: boolean; text: string } | null>(null);
+  let folderError = $state<{ which: 'data' | 'logs'; text: string } | null>(null);
 
-  async function openFolder(path: string | undefined, which: string) {
-    if (!path) return;
+  async function openFolder(which: 'data' | 'logs') {
+    folderError = null;
     try {
-      await openPath(path);
-      track('settings.open_folder', { which });
+      await invoke('open_data_folder', { which });
     } catch (e) {
-      track('settings.open_folder_error', { which, error: String(e) }, 'error');
+      const detail = (e as { detail?: string })?.detail ?? String(e);
+      track('settings.open_folder_error', { which, error: detail }, 'error');
+      const path = (which === 'data' ? app.info?.dataDir : app.info?.logsDir) ?? '';
+      folderError = { which, text: app.t('settings.openFolderFailed', { detail, path }) };
     }
   }
 
@@ -223,9 +225,12 @@
       label={app.t('settings.dataFolder')}
       help={app.info ? `${app.info.dataDir} (${app.info.portable ? app.t('settings.portable') : app.t('settings.osFolder')})` : ''}
     >
-      <Button logId="settings.open_data_folder" size="sm" onclick={() => openFolder(app.info?.dataDir, 'data')}>
+      <Button logId="settings.open_data_folder" size="sm" onclick={() => openFolder('data')}>
         <FolderOpen size={14} aria-hidden="true" />{app.t('settings.openFolder')}
       </Button>
+      {#if folderError?.which === 'data'}
+        <span role="status" class="err">{folderError.text}</span>
+      {/if}
     </Row>
   </section>
 
@@ -245,12 +250,15 @@
       />
     </Row>
     <div class="actions">
-      <Button logId="settings.open_logs" size="sm" onclick={() => openFolder(app.info?.logsDir, 'logs')}>
+      <Button logId="settings.open_logs" size="sm" onclick={() => openFolder('logs')}>
         <FolderOpen size={14} aria-hidden="true" />{app.t('settings.openLogs')}
       </Button>
       <Button logId="settings.export_logs" size="sm" onclick={exportLogs}>
         <Download size={14} aria-hidden="true" />{app.t('settings.exportLogs')}
       </Button>
+      {#if folderError?.which === 'logs'}
+        <span role="status" class="err">{folderError.text}</span>
+      {/if}
       {#if exportMessage}
         <span role="status" class:err={!exportMessage.ok}>{exportMessage.text}</span>
       {/if}

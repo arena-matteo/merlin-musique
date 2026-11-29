@@ -26,6 +26,18 @@ Piattaforme: **testato** su Fedora (Linux x86_64, PipeWire). Windows e macOS: **
 
 Nota sulla misura: lo scostamento dei battiti rispetto all'orologio di sistema (6–12 ms nelle tre prove) **non** misura la deriva. La posizione del motore usata per stimare l'istante udibile si aggiorna una volta per callback (incertezza ±1 buffer) e il quarzo della scheda audio non coincide con l'orologio del computer. Ciò che si sente è scandito dal clock della scheda: senza underrun è esatto al campione.
 
+## Test dell'owner (2026-11-28) e correzioni
+
+Sessione di 17 minuti (`npm run tauri dev`): metronomo (metri fino a 11/8 con raggruppamenti, suddivisioni, swing, battute mute, solo 2 e 4, tap tempo, suoni), accordatore (6 corde in modalità per corda + cromatica), impostazioni (lingua, tema, nomi delle note, strumento, riduci animazioni, livello log). Nessun underrun, nessun crash. Problemi trovati nel log e corretti (branch `fix/p2-owner-test-1`):
+
+1. **"Apri cartella" non funzionava** (`settings.open_folder_error`: *Not allowed to open path*): lo scope `$EXE/**` del plugin opener non copre la cartella portabile accanto all'eseguibile su Linux. Ora la cartella è aperta dal comando Rust `open_data_folder` (percorso risolto nel core, nessun percorso arbitrario dalla UI, permesso `opener:allow-open-path` rimosso); in caso di errore la UI mostra il messaggio con il percorso.
+2. **Microfono Yeti rifiutato dall'accordatore** (`unsupported_config`: *Buffer size 512 is not in the supported range 1024..=1024*): il dispositivo ALSA dichiara il range solo all'apertura. Ingresso e uscita ora riprovano con il buffer predefinito del dispositivo e registrano `audio.buffer_fallback`. Verificato dal vivo sul Yeti (`INPUT_DEVICE=… cargo test -- --ignored live_input`).
+3. **Log: `metronome.trainer_step` falsi** a ogni cambio di BPM manuale (il motore conferma ogni cambio con lo stesso evento). L'evento `tempo` ora ha `trainer: bool`; la UI registra solo i veri passi del trainer.
+4. **Log: `ui.change` dello swing con `from` sbagliato** se il cursore era mosso da tastiera.
+5. **Log: eventi UI registrati fino a 250 ms dopo gli eventi core che causano** (ordine invertito nel file). Ora ogni evento UI porta `ageMs` e il core lo retrodata.
+
+Chiusura della finestra: `app.stop` presente. Non ancora provati: scorciatoie da tastiera, preset, groove, tempo trainer, tono di riferimento, scollegamento del microfono, esportazione log.
+
 ## Deviazioni dalla specifica
 
 1. **Campioni CC0 (D-09):** caricatore WAV, kit con manifest e rifiuto di ogni licenza diversa da CC0-1.0 sono implementati e testati, ma **nessun campione è incluso**: per decisione (D-09, aggiornamento) per ora si usa il kit sintetizzato; suoni migliori in una fase successiva.

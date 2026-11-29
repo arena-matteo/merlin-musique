@@ -81,6 +81,7 @@ export const it = {
     openLogs: 'Apri cartella log',
     exportLogs: 'Esporta log',
     exported: 'Log esportati: {n} file.',
+    openFolderFailed: 'Impossibile aprire la cartella ({detail}). Percorso: {path}',
     exportFailed: 'Esportazione non riuscita: {detail}',
     shortcuts: 'Scorciatoie da tastiera',
     version: 'Versione {version}',

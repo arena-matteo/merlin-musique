@@ -13,6 +13,14 @@ export interface UiEvent {
   level?: LogLevel;
   view?: string;
   data?: Record<string, unknown>;
+  /** Milliseconds between `track()` and sending; the core back-dates the event by this. */
+  ageMs?: number;
+}
+
+/** Queued event with the time it was tracked. */
+interface Queued {
+  e: UiEvent;
+  at: number;
 }
 
 export type Sender = (events: UiEvent[]) => Promise<unknown>;
@@ -25,7 +33,7 @@ export const MAX_PENDING = 2000;
 const EVENT_NAME = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/;
 
 export class ActivityLog {
-  private queue: UiEvent[] = [];
+  private queue: Queued[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
   private sending = false;
   private dropped = 0;
@@ -46,7 +54,7 @@ export class ActivityLog {
     const e: UiEvent = { event, level };
     if (this.view) e.view = this.view;
     if (data && Object.keys(data).length > 0) e.data = data;
-    this.queue.push(e);
+    this.queue.push({ e, at: Date.now() });
     if (this.queue.length > MAX_PENDING) {
       const over = this.queue.length - MAX_PENDING;
       this.queue.splice(0, over);
@@ -74,12 +82,13 @@ export class ActivityLog {
     if (this.sending || this.queue.length === 0) return;
     this.sending = true;
     if (this.dropped > 0) {
-      this.queue.unshift({ event: 'log.ui_dropped', level: 'warn', data: { count: this.dropped } });
+      this.queue.unshift({ e: { event: 'log.ui_dropped', level: 'warn', data: { count: this.dropped } }, at: Date.now() });
       this.dropped = 0;
     }
     const batch = this.queue.splice(0, MAX_BATCH);
+    const now = Date.now();
     try {
-      await this.send(batch);
+      await this.send(batch.map((q) => ({ ...q.e, ageMs: Math.max(0, now - q.at) })));
     } catch {
       this.queue.unshift(...batch);
       this.sending = false;

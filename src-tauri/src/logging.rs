@@ -61,6 +61,10 @@ pub struct UiEvent {
     pub view: Option<String>,
     #[serde(default)]
     pub data: Option<Value>,
+    /// How long the event waited in the webview queue (batching, retries):
+    /// its timestamp is moved back by this much so it sorts where it happened.
+    #[serde(default, rename = "ageMs")]
+    pub age_ms: Option<u64>,
 }
 
 /// Allocation-free log record for real-time threads.
@@ -116,7 +120,12 @@ fn level_to_u8(l: LogLevel) -> u8 {
 }
 
 pub fn now_rfc3339() -> String {
-    let now = OffsetDateTime::now_utc();
+    ago_rfc3339(0)
+}
+
+/// Wall-clock time `ago_ms` milliseconds before now, RFC 3339 with millisecond precision.
+pub fn ago_rfc3339(ago_ms: u64) -> String {
+    let now = OffsetDateTime::now_utc() - time::Duration::milliseconds(ago_ms as i64);
     // millisecond precision keeps lines short and sortable
     let now = now
         .replace_nanosecond(now.nanosecond() / 1_000_000 * 1_000_000)
@@ -365,13 +374,28 @@ impl Logger {
         view: Option<&str>,
         data: Value,
     ) {
+        self.log_aged(level, source, event, view, data, 0);
+    }
+
+    /// Like [`Logger::log`] for an event that happened `age_ms` milliseconds ago.
+    fn log_aged(
+        &self,
+        level: LogLevel,
+        source: Source,
+        event: &str,
+        view: Option<&str>,
+        data: Value,
+        age_ms: u64,
+    ) {
         if !self.enabled(level) {
             return;
         }
         let data = cap_data(data);
+        let mono = self.start.elapsed().as_millis() as u64;
+        let age_ms = age_ms.min(mono); // never before the session started
         self.send(Msg::Event(Box::new(Event {
-            ts: now_rfc3339(),
-            mono_ms: self.start.elapsed().as_millis() as u64,
+            ts: ago_rfc3339(age_ms),
+            mono_ms: mono - age_ms,
             session: self.session.clone(),
             level,
             source,
@@ -400,16 +424,18 @@ impl Logger {
         for e in batch {
             let level = e.level.unwrap_or(LogLevel::Info);
             let data = e.data.unwrap_or(Value::Object(Map::new()));
+            let age = e.age_ms.unwrap_or(0);
             if is_valid_event_name(&e.event) {
-                self.log(level, Source::Ui, &e.event, e.view.as_deref(), data);
+                self.log_aged(level, Source::Ui, &e.event, e.view.as_deref(), data, age);
             } else {
                 let name: String = e.event.chars().take(64).collect();
-                self.log(
+                self.log_aged(
                     LogLevel::Warn,
                     Source::Ui,
                     "log.invalid_event",
                     e.view.as_deref(),
                     json!({"name": name, "data": data}),
+                    age,
                 );
             }
         }
@@ -669,6 +695,28 @@ mod tests {
         log.debug(Source::Core, "debug.shown", json!({}));
         log.flush();
         assert_eq!(read_events(dir.path()).len(), 1);
+        log.shutdown();
+    }
+
+    #[test]
+    fn ui_event_age_moves_its_timestamp_back() {
+        let dir = tempdir().unwrap();
+        let log = Logger::start(dir.path().to_path_buf(), LogLevel::Info);
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        let batch: Vec<UiEvent> = serde_json::from_value(json!([
+            {"event": "ui.click", "ageMs": 300},
+            {"event": "ui.click", "ageMs": 999_999}
+        ]))
+        .unwrap();
+        log.ingest_ui(batch);
+        log.info(Source::Core, "core.now", json!({}));
+        log.flush();
+        let ev = read_events(dir.path());
+        let ts = |i: usize| OffsetDateTime::parse(&ev[i].ts, &Rfc3339).unwrap();
+        let gap = (ts(2) - ts(0)).whole_milliseconds();
+        assert!((290..400).contains(&gap), "aged by ~300 ms, got {gap}");
+        assert!(ev[0].mono_ms + 290 <= ev[2].mono_ms);
+        assert_eq!(ev[1].mono_ms, 0, "age is capped at the session start");
         log.shutdown();
     }
 
