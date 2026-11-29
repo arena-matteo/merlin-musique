@@ -179,6 +179,12 @@ pub enum Answer {
     Taps {
         onsets_ms: Vec<f64>,
         beat_ms: f64,
+        /// onsets that move with the laid-back / pushed feel (backbeats, C-41 / D-08)
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        feel_shift: Vec<bool>,
+        /// muted stretches (ms) where drift and steadiness are judged (hold time)
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        muted_ms: Vec<(f64, f64)>,
     },
     Number {
         value: f64,
@@ -267,6 +273,17 @@ pub struct Material {
 impl Material {
     pub fn set(&mut self, k: &str, v: impl Into<Value>) {
         self.extra.insert(k.to_string(), v.into());
+    }
+}
+
+impl Answer {
+    pub fn taps(onsets_ms: Vec<f64>, beat_ms: f64) -> Self {
+        Answer::Taps {
+            onsets_ms,
+            beat_ms,
+            feel_shift: Vec::new(),
+            muted_ms: Vec::new(),
+        }
     }
 }
 
@@ -670,10 +687,13 @@ pub enum UserAnswer {
     Slots {
         slots: Vec<u32>,
     },
-    /// Tap times in ms relative to the first scored downbeat, latency already removed.
+    /// Tap times in ms relative to the first scored downbeat on the playback clock;
+    /// the calibrated latency of `source` ("key", "mouse", "touch", "midi") is removed in Rust.
     #[serde(rename_all = "camelCase")]
     Taps {
         times_ms: Vec<f64>,
+        #[serde(default)]
+        source: Option<String>,
     },
     Number {
         value: f64,

@@ -85,7 +85,12 @@ impl Runtime {
             .ok_or_else(|| GenError(format!("unknown or expired item {item_id}")))
     }
 
-    pub fn answer(&self, item_id: &str, answer: &UserAnswer) -> Result<(Item, Score), GenError> {
+    pub fn answer(
+        &self,
+        item_id: &str,
+        answer: &UserAnswer,
+        ctx: &super::score::ScoreContext,
+    ) -> Result<(Item, Score), GenError> {
         let item = {
             let g = self
                 .items
@@ -104,7 +109,7 @@ impl Runtime {
             .iter()
             .find(|e| e.id == item.exercise_id)
             .ok_or_else(|| GenError("exercise gone".into()))?;
-        let s = score(&item, ex, answer)?;
+        let s = score(&item, ex, answer, ctx)?;
         Ok((item, s))
     }
 }
@@ -127,9 +132,14 @@ mod tests {
         let crate::exercises::Answer::Choice { id } = item.answer.clone() else {
             panic!()
         };
-        let (_, s) = rt.answer(&item.id, &UserAnswer::Choice { id }).unwrap();
+        let (_, s) = rt
+            .answer(&item.id, &UserAnswer::Choice { id }, &Default::default())
+            .unwrap();
         assert!(s.correct);
-        assert!(rt.answer("nope", &UserAnswer::Done).is_err());
+        assert!(
+            rt.answer("nope", &UserAnswer::Done, &Default::default())
+                .is_err()
+        );
         assert!(rt.next(&view.id, &ex.id, 99, 3).is_err());
         assert!(rt.lesson("missing", 0).is_err());
         let broken = Runtime::load(Path::new("/nonexistent"));

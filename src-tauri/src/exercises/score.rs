@@ -78,7 +78,63 @@ fn same_note(expected: &str, given: &str, strict: bool) -> (bool, bool) {
     }
 }
 
-pub fn score(item: &Item, ex: &Exercise, answer: &UserAnswer) -> Result<Score, GenError> {
+/// What scoring needs from the settings: calibrated latencies and feel offsets.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScoreContext {
+    /// keyboard / mouse / touch taps (webview)
+    pub tap_latency_ms: f64,
+    /// MIDI note-on taps (timestamped in Rust)
+    pub midi_latency_ms: f64,
+    /// laid-back and pushed offsets (D-08): midpoints of the user's ranges
+    pub laid_back_ms: f64,
+    pub pushed_ms: f64,
+}
+
+impl Default for ScoreContext {
+    fn default() -> Self {
+        Self {
+            tap_latency_ms: 0.0,
+            midi_latency_ms: 0.0,
+            laid_back_ms: 20.0,
+            pushed_ms: -17.5,
+        }
+    }
+}
+
+impl ScoreContext {
+    pub fn from_settings(s: &crate::storage::Settings) -> Self {
+        let mid = |r: crate::storage::MsRange| ((r.min + r.max) / 2.0) as f64;
+        Self {
+            tap_latency_ms: s.audio.input_latency_ms as f64,
+            midi_latency_ms: s.midi.latency_ms as f64,
+            laid_back_ms: mid(s.feel.laid_back_ms),
+            pushed_ms: mid(s.feel.pushed_ms),
+        }
+    }
+
+    pub fn latency_ms(&self, source: Option<&str>) -> f64 {
+        if source == Some("midi") {
+            self.midi_latency_ms
+        } else {
+            self.tap_latency_ms
+        }
+    }
+
+    pub fn feel_offset_ms(&self, feel: Option<&str>) -> f64 {
+        match feel {
+            Some("laidback") => self.laid_back_ms,
+            Some("pushed") => self.pushed_ms,
+            _ => 0.0,
+        }
+    }
+}
+
+pub fn score(
+    item: &Item,
+    ex: &Exercise,
+    answer: &UserAnswer,
+    ctx: &ScoreContext,
+) -> Result<Score, GenError> {
     let pass = ex.pass.as_ref();
     let wrong_feedback = || {
         ex.feedback
@@ -145,18 +201,38 @@ pub fn score(item: &Item, ex: &Exercise, answer: &UserAnswer) -> Result<Score, G
             details = json!({"hits": hits, "missed": missed, "extra": extra});
             (missed == 0 && extra == 0, acc, vec![])
         }
-        (Answer::Taps { onsets_ms, beat_ms }, UserAnswer::Taps { times_ms }) => {
+        (
+            Answer::Taps {
+                onsets_ms,
+                beat_ms,
+                feel_shift,
+                muted_ms,
+            },
+            UserAnswer::Taps { times_ms, source },
+        ) => {
             let (perfect, good, ok) = windows(*beat_ms);
             let limit = match pass.and_then(|p| p.timing_window.as_deref()) {
                 Some("perfect") => perfect,
                 Some("good") => good,
                 _ => ok,
             };
-            let mut used = vec![false; times_ms.len()];
+            // calibrated latency of the tap source (SPEC §6.3)
+            let latency = ctx.latency_ms(source.as_deref());
+            let taps: Vec<f64> = times_ms.iter().map(|t| t - latency).collect();
+            // laid-back / pushed: backbeat targets move by the user's feel offset (D-08)
+            let shift = ctx.feel_offset_ms(item.material.feel.as_deref());
+            let mut used = vec![false; taps.len()];
             let mut offsets = Vec::new();
+            let mut in_muted = Vec::new();
             let mut hits = 0usize;
-            for &t in onsets_ms {
-                let best = times_ms
+            for (k, &onset) in onsets_ms.iter().enumerate() {
+                let t = onset
+                    + if feel_shift.get(k).copied().unwrap_or(false) {
+                        shift
+                    } else {
+                        0.0
+                    };
+                let best = taps
                     .iter()
                     .enumerate()
                     .filter(|(i, _)| !used[*i])
@@ -167,6 +243,9 @@ pub fn score(item: &Item, ex: &Exercise, answer: &UserAnswer) -> Result<Score, G
                         used[i] = true;
                         hits += 1;
                         offsets.push(Some((d * 10.0).round() / 10.0));
+                        if muted_ms.iter().any(|(a, b)| onset >= *a && onset < *b) {
+                            in_muted.push(d);
+                        }
                     }
                     _ => offsets.push(None),
                 }
@@ -174,20 +253,50 @@ pub fn score(item: &Item, ex: &Exercise, answer: &UserAnswer) -> Result<Score, G
             let extra = used.iter().filter(|u| !**u).count();
             let acc = hits as f64 / (onsets_ms.len() + extra).max(1) as f64;
             let measured: Vec<f64> = offsets.iter().flatten().copied().collect();
-            let mean = if measured.is_empty() {
-                0.0
+            let mean_sd = |v: &[f64]| {
+                if v.is_empty() {
+                    return (0.0, 0.0);
+                }
+                let m = v.iter().sum::<f64>() / v.len() as f64;
+                let var = v.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / v.len() as f64;
+                (m, var.sqrt())
+            };
+            let (mean, sd) = mean_sd(&measured);
+            // hold time / muted bars: drift and steadiness are judged where the music stops
+            let (drift, steady) = if muted_ms.is_empty() {
+                (mean, sd)
             } else {
-                measured.iter().sum::<f64>() / measured.len() as f64
+                mean_sd(&in_muted)
             };
             let mut fb = Vec::new();
-            if measured.len() >= 4 && mean.abs() > 15.0 {
-                let mut f = Feedback::new(if mean < 0.0 {
-                    "rhythm.rushing"
-                } else {
-                    "rhythm.dragging"
-                });
-                f.params.insert("ms".into(), json!(mean.abs().round()));
+            let mut ms = |code: &str, v: f64| {
+                let mut f = Feedback::new(code);
+                f.params.insert("ms".into(), json!(v.abs().round()));
                 fb.push(f);
+            };
+            let max_mean = pass.and_then(|p| p.max_mean_offset_ms);
+            let max_sd = pass.and_then(|p| p.max_sd_ms);
+            let drift_ok = max_mean.is_none_or(|m| drift.abs() <= m);
+            let steady_ok = max_sd.is_none_or(|m| steady <= m);
+            if !muted_ms.is_empty() && !drift_ok {
+                ms("rhythm.drift", drift);
+            } else if measured.len() >= 4 && mean.abs() > 15.0 {
+                ms(
+                    if mean < 0.0 {
+                        "rhythm.rushing"
+                    } else {
+                        "rhythm.dragging"
+                    },
+                    mean,
+                );
+            }
+            if !steady_ok {
+                ms("rhythm.unsteady", steady);
+            }
+            if extra > 0 && fb.is_empty() {
+                fb.push(Feedback::new("rhythm.extra_tap"));
+                fb.last_mut()
+                    .map(|f| f.params.insert("slot".into(), json!(extra)));
             }
             let worst = measured.iter().fold(0.0f64, |m, d| m.max(d.abs()));
             if !measured.is_empty() {
@@ -203,9 +312,12 @@ pub fn score(item: &Item, ex: &Exercise, answer: &UserAnswer) -> Result<Score, G
                 );
             }
             details = json!({"offsetsMs": offsets, "meanMs": (mean * 10.0).round() / 10.0,
-                             "hits": hits, "extra": extra, "windowMs": limit});
+                             "sdMs": (sd * 10.0).round() / 10.0,
+                             "driftMs": (drift * 10.0).round() / 10.0, "steadyMs": (steady * 10.0).round() / 10.0,
+                             "hits": hits, "extra": extra, "windowMs": limit,
+                             "latencyMs": latency, "feelShiftMs": shift});
             let min = pass.map_or(0.8, |p| p.min_accuracy);
-            (acc >= min, acc, fb)
+            (acc >= min && drift_ok && steady_ok, acc, fb)
         }
         (Answer::Number { value, tolerance }, UserAnswer::Number { value: given }) => {
             let ok = (value - given).abs() <= *tolerance;

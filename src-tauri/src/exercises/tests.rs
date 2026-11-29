@@ -4,6 +4,13 @@ use super::*;
 use crate::theory::{Degree, Interval, Note, PitchClass};
 use std::sync::OnceLock;
 
+const CTX: score::ScoreContext = score::ScoreContext {
+    tap_latency_ms: 0.0,
+    midi_latency_ms: 0.0,
+    laid_back_ms: 20.0,
+    pushed_ms: -17.5,
+};
+
 fn content() -> &'static Content {
     static C: OnceLock<Content> = OnceLock::new();
     C.get_or_init(|| Content::load(&repo_content_dir()).expect("bundled content loads"))
@@ -22,6 +29,7 @@ pub fn perfect_answer(item: &Item) -> UserAnswer {
         },
         Answer::Taps { onsets_ms, .. } => UserAnswer::Taps {
             times_ms: onsets_ms.clone(),
+            source: None,
         },
         Answer::Number { value, .. } => UserAnswer::Number { value: *value },
         Answer::Pitch { midi, .. } => UserAnswer::Pitch {
@@ -106,7 +114,7 @@ fn exercises_load_every_lesson_and_score_a_perfect_answer() {
                         .unwrap_or_else(|e| panic!("{}/{} item {i}: {e}", lesson.id, ex.id));
                     // deterministic: same inputs, same item
                     assert_eq!(item, generate(c, lesson, ex, i, salt).unwrap());
-                    let s = score(&item, ex, &perfect_answer(&item))
+                    let s = score(&item, ex, &perfect_answer(&item), &CTX)
                         .unwrap_or_else(|e| panic!("{}: {e}", item.id));
                     assert!(s.correct, "{}: perfect answer scored {s:?}", item.id);
                     assert!(serde_json::to_string(&item).is_ok());
@@ -124,7 +132,8 @@ fn exercises_user_answers_use_the_ui_field_names() {
     assert_eq!(
         a,
         UserAnswer::Taps {
-            times_ms: vec![0.5, 250.0]
+            times_ms: vec![0.5, 250.0],
+            source: None
         }
     );
     let a: UserAnswer =
@@ -150,11 +159,7 @@ fn exercises_user_answers_use_the_ui_field_names() {
         serde_json::from_str::<UserAnswer>(r#"{"type":"done"}"#).unwrap(),
         UserAnswer::Done
     );
-    let key = serde_json::to_value(Answer::Taps {
-        onsets_ms: vec![1.0],
-        beat_ms: 500.0,
-    })
-    .unwrap();
+    let key = serde_json::to_value(Answer::taps(vec![1.0], 500.0)).unwrap();
     assert_eq!(
         key,
         serde_json::json!({"type": "taps", "onsetsMs": [1.0], "beatMs": 500.0})
@@ -203,6 +208,7 @@ fn exercises_wrong_choice_is_not_correct() {
                 &UserAnswer::Choice {
                     id: other.id.clone(),
                 },
+                &CTX,
             )
             .unwrap();
             assert!(!s.correct && s.accuracy == 0.0);
@@ -403,7 +409,10 @@ fn exercises_bass_lines_put_the_root_on_each_chord_change() {
 #[test]
 fn exercises_rhythm_onsets_match_cells_and_tempo() {
     for (item, _) in items_for("rhythm.cells", 4) {
-        let Answer::Taps { onsets_ms, beat_ms } = &item.answer else {
+        let Answer::Taps {
+            onsets_ms, beat_ms, ..
+        } = &item.answer
+        else {
             panic!()
         };
         let bpm = item.material.bpm.unwrap();
@@ -463,7 +472,10 @@ fn exercises_rhythm_onsets_match_cells_and_tempo() {
 #[test]
 fn exercises_taps_scoring_uses_spec_windows() {
     let (item, ex) = items_for("rhythm.cells", 1).into_iter().next().unwrap();
-    let Answer::Taps { onsets_ms, beat_ms } = item.answer.clone() else {
+    let Answer::Taps {
+        onsets_ms, beat_ms, ..
+    } = item.answer.clone()
+    else {
         panic!()
     };
     let (_, good, ok) = score::windows(beat_ms);
@@ -474,16 +486,42 @@ fn exercises_taps_scoring_uses_spec_windows() {
     };
     let late: Vec<f64> = onsets_ms.iter().map(|t| t + limit * 0.9).collect();
     assert!(
-        score(&item, ex, &UserAnswer::Taps { times_ms: late })
-            .unwrap()
-            .correct
+        score(
+            &item,
+            ex,
+            &UserAnswer::Taps {
+                times_ms: late,
+                source: None
+            },
+            &CTX
+        )
+        .unwrap()
+        .correct
     );
     let too_late: Vec<f64> = onsets_ms.iter().map(|t| t + limit * 1.5).collect();
-    let s = score(&item, ex, &UserAnswer::Taps { times_ms: too_late }).unwrap();
+    let s = score(
+        &item,
+        ex,
+        &UserAnswer::Taps {
+            times_ms: too_late,
+            source: None,
+        },
+        &CTX,
+    )
+    .unwrap();
     assert!(!s.correct && s.accuracy == 0.0);
     // consistently 20 ms early → rushing feedback once there are enough taps
     let early: Vec<f64> = onsets_ms.iter().map(|t| t - 20.0).collect();
-    let s = score(&item, ex, &UserAnswer::Taps { times_ms: early }).unwrap();
+    let s = score(
+        &item,
+        ex,
+        &UserAnswer::Taps {
+            times_ms: early,
+            source: None,
+        },
+        &CTX,
+    )
+    .unwrap();
     if onsets_ms.len() >= 4 && limit > 20.0 {
         assert!(
             s.feedback.iter().any(|f| f.code == "rhythm.rushing"),
@@ -582,7 +620,7 @@ fn content_playable_report() {
                             generated += 1;
                             // composition: load + generate only in Phase 3 (player in Phase 4)
                             if score_items && unit.module != "composition" {
-                                match score(&item, ex, &perfect_answer(&item)) {
+                                match score(&item, ex, &perfect_answer(&item), &CTX) {
                                     Ok(s) if s.correct => scored += 1,
                                     Ok(s) => {
                                         ok = false;

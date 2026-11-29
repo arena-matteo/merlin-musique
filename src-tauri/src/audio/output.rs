@@ -54,6 +54,9 @@ pub enum UiAudioEvent {
     PhraseStarted {
         id: u64,
         due_ms: f64,
+        /// when beat 0 sounds, on the core clock (`clock_now`): MIDI taps and
+        /// clock-synced key taps are measured from here
+        start_mono_ms: f64,
     },
     PhraseEnded {
         id: u64,
@@ -448,9 +451,11 @@ fn spawn_pump(
                         EngineEvent::Stopped { .. } => Some(UiAudioEvent::State { playing: false }),
                         EngineEvent::Clock { .. } => None,
                         EngineEvent::PhraseStarted { at, id } => {
+                            let due_ms = ((at as f64 - now) / sr * 1000.0 + lat).max(0.0);
                             Some(UiAudioEvent::PhraseStarted {
                                 id,
-                                due_ms: ((at as f64 - now) / sr * 1000.0 + lat).max(0.0),
+                                due_ms,
+                                start_mono_ms: crate::clock::mono_ms() + due_ms,
                             })
                         }
                         EngineEvent::PhraseEnded { id, completed, .. } => {

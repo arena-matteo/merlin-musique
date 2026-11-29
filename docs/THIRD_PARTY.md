@@ -5,6 +5,7 @@ This file lists the notices required by the licences of components shipped in th
 | Component | Version | Licence | Notes |
 | --- | --- | --- | --- |
 | VexFlow | 5.0.0 (exact pin) | MIT | Music notation rendering. https://github.com/vexflow/vexflow |
+| midir (Rust crate) | 0.11.1 (exact pin) | MIT | MIDI input. https://github.com/Boddlnagg/midir |
 | Bravura (music font, embedded in `vexflow/bravura`) | as shipped in VexFlow 5.0.0 | SIL Open Font License 1.1 | "Copyright © 2021, Steinberg Media Technologies GmbH (http://www.steinberg.net/), with Reserved Font Name "Bravura"." |
 | Academico (text font, embedded in `vexflow/bravura`) | as shipped in VexFlow 5.0.0 | SIL Open Font License 1.1 | "Copyright © 2022, Steinberg Media Technologies GmbH (http://www.steinberg.net/), with Reserved Font Name "Academico"." |
 

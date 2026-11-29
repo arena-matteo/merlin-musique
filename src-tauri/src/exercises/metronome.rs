@@ -11,7 +11,7 @@ fn taps(target: &str, onsets_ms: Vec<f64>, beat_ms: f64) -> (Question, Answer) {
             target: target.into(),
             expected: onsets_ms.len(),
         },
-        Answer::Taps { onsets_ms, beat_ms },
+        Answer::taps(onsets_ms, beat_ms),
     )
 }
 
@@ -98,7 +98,25 @@ pub fn muted_bars(ctx: &mut Ctx) -> Result<Generated, GenError> {
         .map(|(i, _)| i)
         .collect();
     m.set("mutedBars", muted);
-    let (question, answer) = taps("quarters", onsets, beat_ms);
+    let muted_ms: Vec<(f64, f64)> = schedule
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| **m)
+        .map(|(b, _)| {
+            let b = b as u32;
+            (
+                (b * BEATS) as f64 * beat_ms,
+                ((b + 1) * BEATS) as f64 * beat_ms,
+            )
+        })
+        .collect();
+    let (question, _) = taps("quarters", onsets.clone(), beat_ms);
+    let answer = Answer::Taps {
+        onsets_ms: onsets,
+        beat_ms,
+        feel_shift: Vec::new(),
+        muted_ms,
+    };
     Ok(Generated {
         skill: Some(format!(
             "muted-bars:{}",

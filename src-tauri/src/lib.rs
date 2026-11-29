@@ -2,10 +2,12 @@
 //! Module map: see `docs/ARCHITECTURE.md` §3.
 
 pub mod audio;
+pub mod clock;
 pub mod commands;
 pub mod dsp;
 pub mod exercises;
 pub mod logging;
+pub mod midi;
 pub mod review;
 pub mod sequencer;
 pub mod storage;
@@ -108,7 +110,21 @@ pub fn run() {
                 json!({"lessons": learner.progress.lessons.len(), "reviewItems": learner.review.items.len(),
                        "xp": learner.profile.xp_total}),
             );
+            let handle = app.handle().clone();
+            let midi = midi::Midi::new(
+                logger.clone(),
+                std::sync::Arc::new(move |ev| {
+                    let _ = handle.emit("midi", ev);
+                }),
+            );
+            // reopen the MIDI input chosen last time, if it is still connected
+            if let Some(port) = settings.midi.input_device.clone()
+                && let Err(e) = midi.open(Some(&port))
+            {
+                logger.warn(Source::Midi, "midi.reopen_failed", json!({"port": port, "error": e}));
+            }
             app.manage(AppState {
+                midi,
                 learner: Mutex::new(learner),
                 exercises,
                 data,
@@ -147,6 +163,11 @@ pub fn run() {
             commands::review_queue,
             commands::phrase_play,
             commands::phrase_stop,
+            commands::midi_list,
+            commands::midi_open,
+            commands::midi_close,
+            commands::clock_now,
+            commands::latency_calibrate,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Merlin Musique")

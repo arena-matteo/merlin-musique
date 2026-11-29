@@ -242,6 +242,16 @@ fn rhythm_item(ctx: &mut Ctx, show_notation: bool) -> Result<Generated, GenError
     m.set("tiedBeats", r.tied.clone());
     m.set("barPulses", pulses);
     m.set("poolSize", pool.len());
+    // laid-back / pushed move the backbeats (C-41): beats 2 and 4 of 4/4 bars,
+    // the first pulse of the last group in odd meters (C-42)
+    let feel_shift: Vec<bool> = if matches!(m.feel.as_deref(), Some("laidback" | "pushed")) {
+        r.onsets
+            .iter()
+            .map(|b| is_backbeat(*b, &bar_pulses_of(&m), &grouping_of(ctx, &m)))
+            .collect()
+    } else {
+        Vec::new()
+    };
     Ok(Generated {
         skill,
         question: Some(Question::Taps {
@@ -251,6 +261,8 @@ fn rhythm_item(ctx: &mut Ctx, show_notation: bool) -> Result<Generated, GenError
         answer: Answer::Taps {
             onsets_ms: r.onsets.iter().map(|b| b * beat_ms).collect(),
             beat_ms,
+            feel_shift,
+            muted_ms: Vec::new(),
         },
         material: m,
     })
@@ -312,7 +324,12 @@ pub fn vary_lanes(ctx: &mut Ctx, p: &PatternDef, variation: i64) -> BTreeMap<Str
             set(&mut lanes, "kick", i, true);
         }
     }
-    lanes
+    // variations are re-checked against the style constraints before playback
+    let meter = ctx.data().meters.get(&p.meter).cloned();
+    match meter {
+        Some(m) if groove_violations(&lanes, &p.style, &p.grid, &m).is_empty() => lanes,
+        _ => p.lanes.clone(),
+    }
 }
 
 pub fn groove_loop(ctx: &mut Ctx) -> Result<Generated, GenError> {
@@ -499,10 +516,7 @@ pub fn find_the_one(ctx: &mut Ctx) -> Result<Generated, GenError> {
             target: "one".into(),
             expected: onsets.len(),
         }),
-        answer: Answer::Taps {
-            onsets_ms: onsets,
-            beat_ms,
-        },
+        answer: Answer::taps(onsets, beat_ms),
         material: m,
     })
 }
@@ -669,10 +683,12 @@ pub fn hold_time(ctx: &mut Ctx) -> Result<Generated, GenError> {
     let pulses = bar_pulses(&mdef, bars);
     let mut onsets = Vec::new();
     let mut muted = Vec::new();
+    let mut muted_ms = Vec::new();
     let mut at = 0.0;
     for (b, &n) in pulses.iter().enumerate() {
         if (b as u32 % (play + mute)) >= play {
             muted.push(b);
+            muted_ms.push((at * beat_ms, (at + n as f64) * beat_ms));
         }
         let grouping_meter = MeterDef {
             grouping: if mdef.kind == "changing" {
@@ -707,14 +723,660 @@ pub fn hold_time(ctx: &mut Ctx) -> Result<Generated, GenError> {
         answer: Answer::Taps {
             onsets_ms: onsets,
             beat_ms,
+            feel_shift: Vec::new(),
+            muted_ms,
         },
         material: m,
     })
+}
+
+/// Pulses per bar recorded in the material.
+fn bar_pulses_of(m: &Material) -> Vec<u32> {
+    m.extra
+        .get("barPulses")
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_else(|| vec![4; m.bars.unwrap_or(1) as usize])
+}
+
+fn grouping_of(ctx: &Ctx, m: &Material) -> Vec<u32> {
+    m.meter
+        .as_deref()
+        .and_then(|id| ctx.data().meters.get(id))
+        .map(|d| d.grouping.clone())
+        .unwrap_or_else(|| vec![4])
+}
+
+/// Whether an onset (in pulses from bar 1) is a backbeat.
+pub fn is_backbeat(beat: f64, pulses: &[u32], grouping: &[u32]) -> bool {
+    if beat.fract().abs() > 1e-9 {
+        return false;
+    }
+    let mut start = 0.0;
+    for &n in pulses {
+        if beat < start + n as f64 {
+            let p = (beat - start) as u32;
+            return if n == 4 {
+                p == 1 || p == 3
+            } else if grouping.len() > 1 {
+                p == n - grouping[grouping.len() - 1]
+            } else {
+                false
+            };
+        }
+        start += n as f64;
+    }
+    false
 }
 
 impl Opt {
     pub fn with_id(mut self, id: &str) -> Self {
         self.id = id.to_string();
         self
+    }
+}
+
+// ---- style constraints for grooves (C-01…C-06, C-42) --------------------------------
+
+/// Violations of the groove constraints for one bar of lanes ("x" = hit).
+pub fn groove_violations(
+    lanes: &BTreeMap<String, String>,
+    style: &str,
+    grid: &str,
+    meter: &MeterDef,
+) -> Vec<String> {
+    let mut v = Vec::new();
+    let per = steps_per_pulse(grid) as usize;
+    let pulses = meter.pulses() as usize;
+    let n = pulses * per;
+    if lanes.values().any(|s| s.len() != n) {
+        v.push(format!("lanes must have {n} steps"));
+        return v;
+    }
+    if style == "click" {
+        return v;
+    }
+    let hits = |lane: &str| -> Vec<usize> {
+        lanes
+            .get(lane)
+            .map(|s| {
+                s.char_indices()
+                    .filter(|(_, c)| *c == 'x')
+                    .map(|(i, _)| i)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let snare = hits("snare");
+    let backbeats: Vec<usize> = if meter.kind == "simple" && pulses == 4 {
+        if style == "halftime" {
+            vec![2 * per]
+        } else {
+            vec![per, 3 * per]
+        }
+    } else if meter.kind == "irregular" {
+        vec![(pulses - *meter.grouping.last().unwrap_or(&0) as usize) * per]
+    } else {
+        Vec::new()
+    };
+    // C-01 / C-02 / C-42: backbeat placement
+    for b in &backbeats {
+        if !snare.contains(b) {
+            v.push(format!("C-01/C-42: no snare on step {b}"));
+        }
+    }
+    if style == "halftime" && (snare.contains(&per) || snare.contains(&(3 * per))) {
+        v.push("C-02: half-time snare on 2 or 4".into());
+    }
+    // C-03: kick on the one
+    if !hits("kick").contains(&0) {
+        v.push("C-03: no kick on the one".into());
+    }
+    // C-04: ghosts never on a backbeat slot, at most 6
+    let ghosts = hits("ghost");
+    if ghosts
+        .iter()
+        .any(|g| snare.contains(g) || backbeats.contains(g))
+    {
+        v.push("C-04: ghost note on a backbeat".into());
+    }
+    if ghosts.len() > 6 {
+        v.push(format!("C-04: {} ghost notes", ghosts.len()));
+    }
+    // C-05: open hat at most once per bar; shuffle hats skip the middle triplet
+    if hits("open").len() > 1 {
+        v.push("C-05: more than one open hat".into());
+    }
+    if style == "shuffle" && hits("hat").iter().any(|h| h % 3 == 1) {
+        v.push("C-05: shuffle hat on the middle triplet".into());
+    }
+    // C-06: at most 4 layers (ghost = snare, open = hat)
+    let mut layers: Vec<&str> = lanes
+        .keys()
+        .map(|l| match l.as_str() {
+            "ghost" => "snare",
+            "open" => "hat",
+            other => other,
+        })
+        .collect();
+    layers.sort_unstable();
+    layers.dedup();
+    if layers.len() > 4 {
+        v.push(format!("C-06: {} layers", layers.len()));
+    }
+    v
+}
+
+// ---- latency calibration (SPEC §6.3, ARCHITECTURE timing) ---------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Calibration {
+    /// median tap offset: the latency to subtract from this source's taps
+    pub latency_ms: f64,
+    /// median absolute deviation of the offsets (tap steadiness)
+    pub spread_ms: f64,
+    pub matched: usize,
+}
+
+pub const CALIBRATION_MIN_TAPS: usize = 12;
+pub const CALIBRATION_MAX_SPREAD_MS: f64 = 20.0;
+
+/// Tap along clicks: each tap is matched to the nearest click within ±150 ms;
+/// the median offset is the latency. Refused when too few taps match or the
+/// taps are too uneven to trust.
+pub fn calibrate(clicks_ms: &[f64], taps_ms: &[f64]) -> Result<Calibration, String> {
+    let median = |v: &mut Vec<f64>| {
+        v.sort_by(|a, b| a.total_cmp(b));
+        let n = v.len();
+        if n % 2 == 1 {
+            v[n / 2]
+        } else {
+            (v[n / 2 - 1] + v[n / 2]) / 2.0
+        }
+    };
+    let mut offsets: Vec<f64> = taps_ms
+        .iter()
+        .filter_map(|t| {
+            clicks_ms
+                .iter()
+                .map(|c| t - c)
+                .min_by(|a, b| a.abs().total_cmp(&b.abs()))
+                .filter(|d| d.abs() <= 150.0)
+        })
+        .collect();
+    if offsets.len() < CALIBRATION_MIN_TAPS {
+        return Err(format!(
+            "only {} taps matched the clicks (need {CALIBRATION_MIN_TAPS})",
+            offsets.len()
+        ));
+    }
+    let latency = median(&mut offsets);
+    let mut dev: Vec<f64> = offsets.iter().map(|o| (o - latency).abs()).collect();
+    let spread = median(&mut dev);
+    if spread > CALIBRATION_MAX_SPREAD_MS {
+        return Err(format!("taps too uneven ({spread:.0} ms): try again"));
+    }
+    Ok(Calibration {
+        latency_ms: (latency * 10.0).round() / 10.0,
+        spread_ms: (spread * 10.0).round() / 10.0,
+        matched: offsets.len(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::exercises::content::{Content, repo_content_dir};
+    use crate::exercises::score::{ScoreContext, score};
+    use crate::exercises::{Answer, UserAnswer, generate, item_count};
+
+    fn content() -> Content {
+        Content::load(&repo_content_dir()).unwrap()
+    }
+
+    #[test]
+    fn style_constraints_bundled_grooves_and_their_variations() {
+        let c = content();
+        let mut checked = 0;
+        for (id, p) in &c.data.patterns {
+            let m = &c.data.meters[&p.meter];
+            assert_eq!(
+                groove_violations(&p.lanes, &p.style, &p.grid, m),
+                Vec::<String>::new(),
+                "{id}"
+            );
+            checked += 1;
+        }
+        // seeded batches of groove.loop variations (level 1 and 2) over every pattern
+        let lesson = c
+            .lessons()
+            .map(|(_, l)| l)
+            .find(|l| {
+                l.exercises.iter().any(|e| {
+                    e.generator
+                        .as_ref()
+                        .is_some_and(|g| g.reference == "groove.loop")
+                })
+            })
+            .unwrap();
+        let ex = lesson
+            .exercises
+            .iter()
+            .find(|e| {
+                e.generator
+                    .as_ref()
+                    .is_some_and(|g| g.reference == "groove.loop")
+            })
+            .unwrap();
+        let def = &c.generators["groove.loop"];
+        for (id, p) in &c.data.patterns {
+            for seed in 0..40u64 {
+                for variation in [1i64, 2] {
+                    let params = serde_json::Map::new();
+                    let mut ctx = crate::exercises::Ctx {
+                        content: &c,
+                        exercise: ex,
+                        params: crate::exercises::Params::new("groove.loop", def, &params, &c.data)
+                            .unwrap(),
+                        rng: crate::exercises::rng::Rng::new(seed),
+                        index: 0,
+                    };
+                    let lanes = vary_lanes(&mut ctx, p, variation);
+                    let m = &c.data.meters[&p.meter];
+                    assert_eq!(
+                        groove_violations(&lanes, &p.style, &p.grid, m),
+                        Vec::<String>::new(),
+                        "{id} seed {seed}"
+                    );
+                    checked += 1;
+                }
+            }
+        }
+        // every groove the content asks for in rhythm dictation
+        for (_, lesson) in c.lessons() {
+            for e in &lesson.exercises {
+                if e.generator
+                    .as_ref()
+                    .is_some_and(|g| g.reference == "rhythm.dictation")
+                {
+                    for salt in 0..10 {
+                        for i in 0..item_count(e) {
+                            let item = generate(&c, lesson, e, i, salt).unwrap();
+                            if let Some(lanes) = item.material.extra.get("lanes") {
+                                let lanes: BTreeMap<String, String> =
+                                    serde_json::from_value(lanes.clone()).unwrap();
+                                let p = &c.data.patterns[item.material.groove.as_ref().unwrap()];
+                                let m = &c.data.meters[&p.meter];
+                                assert!(
+                                    groove_violations(&lanes, &p.style, &p.grid, m).is_empty(),
+                                    "{}",
+                                    item.id
+                                );
+                                checked += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        println!("checked {checked} grooves");
+    }
+
+    #[test]
+    fn style_constraints_catch_broken_grooves() {
+        let c = content();
+        let m44 = &c.data.meters["4-4"];
+        let lanes = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> {
+            pairs
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect()
+        };
+        let ok = lanes(&[
+            ("kick", "x.......x......."),
+            ("snare", "....x.......x..."),
+            ("hat", "x.x.x.x.x.x.x.x."),
+        ]);
+        assert!(groove_violations(&ok, "backbeat", "16th", m44).is_empty());
+        let no_one = lanes(&[
+            ("kick", "..x.....x......."),
+            ("snare", "....x.......x..."),
+            ("hat", "x.x.x.x.x.x.x.x."),
+        ]);
+        assert!(groove_violations(&no_one, "backbeat", "16th", m44)[0].starts_with("C-03"));
+        let ghost_on_2 = lanes(&[
+            ("kick", "x......."),
+            ("snare", "....x.......x...".get(..16).unwrap()),
+            ("ghost", "....x..........."),
+        ]);
+        assert!(
+            groove_violations(&ghost_on_2, "funk", "16th", m44)
+                .iter()
+                .any(|e| e.starts_with("C-04") || e.contains("steps"))
+        );
+        let too_many = lanes(&[
+            ("kick", "x..............."),
+            ("snare", "....x.......x..."),
+            ("hat", "x..............."),
+            ("clap", "....x..........."),
+            ("rim", "x..............."),
+        ]);
+        assert!(
+            groove_violations(&too_many, "funk", "16th", m44)
+                .iter()
+                .any(|e| e.starts_with("C-06"))
+        );
+        let halftime_wrong = lanes(&[
+            ("kick", "x..............."),
+            ("snare", "....x..........."),
+            ("hat", "x.x.x.x.x.x.x.x."),
+        ]);
+        assert!(
+            groove_violations(&halftime_wrong, "halftime", "16th", m44)
+                .iter()
+                .any(|e| e.starts_with("C-02") || e.starts_with("C-01"))
+        );
+        let m7 = &c.data.meters["7-8-223"];
+        let odd = lanes(&[
+            ("kick", "x......"),
+            ("snare", "....x.."),
+            ("hat", "xxxxxxx"),
+        ]);
+        assert!(
+            groove_violations(&odd, "odd", "8th", m7).is_empty(),
+            "7/8 2+2+3: snare on pulse 5"
+        );
+        let odd_wrong = lanes(&[
+            ("kick", "x......"),
+            ("snare", "...x..."),
+            ("hat", "xxxxxxx"),
+        ]);
+        assert!(!groove_violations(&odd_wrong, "odd", "8th", m7).is_empty());
+    }
+
+    #[test]
+    fn style_constraints_ghosts_are_quiet_in_playback() {
+        // C-04: ghost velocity ≤ 35 % of the backbeat (phrase lane gains)
+        let c = content();
+        let m = crate::exercises::Material {
+            bpm: Some(90.0),
+            meter: Some("4-4".into()),
+            groove: Some("funk-a".into()),
+            bars: Some(1),
+            ..Default::default()
+        };
+        let p = crate::audio::phrase::build(
+            &m,
+            &c.data.patterns,
+            &c.data.meters,
+            &Default::default(),
+            48_000,
+        );
+        use crate::audio::phrase::PhraseKind;
+        use crate::audio::synth::Sound;
+        let gains: Vec<f32> = p
+            .events
+            .iter()
+            .filter_map(|e| match e.kind {
+                PhraseKind::Hit {
+                    sound: Sound::Snare,
+                    gain,
+                    ..
+                } => Some(gain),
+                _ => None,
+            })
+            .collect();
+        let loud = gains.iter().cloned().fold(0.0, f32::max);
+        let quiet = gains.iter().cloned().fold(1.0, f32::min);
+        assert!(quiet <= 0.35 * loud, "{quiet} vs {loud}");
+    }
+
+    fn item(
+        c: &Content,
+        reference: &str,
+        pred: impl Fn(&crate::exercises::content::Exercise) -> bool,
+    ) -> (crate::exercises::Item, crate::exercises::content::Exercise) {
+        for (_, l) in c.lessons() {
+            for e in &l.exercises {
+                if e.kind != "concept_card"
+                    && e.generator
+                        .as_ref()
+                        .is_some_and(|g| g.reference == reference)
+                    && pred(e)
+                {
+                    return (generate(c, l, e, 0, 3).unwrap(), e.clone());
+                }
+            }
+        }
+        panic!("no {reference}");
+    }
+
+    fn taps_of(i: &crate::exercises::Item) -> (Vec<f64>, f64) {
+        let Answer::Taps {
+            onsets_ms, beat_ms, ..
+        } = &i.answer
+        else {
+            panic!()
+        };
+        (onsets_ms.clone(), *beat_ms)
+    }
+
+    #[test]
+    fn exercises_rhythm_latency_is_removed_per_source() {
+        let c = content();
+        let (it, ex) = item(&c, "rhythm.cells", |_| true);
+        let (on, _) = taps_of(&it);
+        let ctx = ScoreContext {
+            tap_latency_ms: 40.0,
+            midi_latency_ms: 8.0,
+            ..Default::default()
+        };
+        // keyboard taps arrive 40 ms late, MIDI taps 8 ms late: both perfect after calibration
+        let key: Vec<f64> = on.iter().map(|t| t + 40.0).collect();
+        let midi: Vec<f64> = on.iter().map(|t| t + 8.0).collect();
+        let s = score(
+            &it,
+            &ex,
+            &UserAnswer::Taps {
+                times_ms: key.clone(),
+                source: Some("key".into()),
+            },
+            &ctx,
+        )
+        .unwrap();
+        assert!(s.correct && s.timing.as_deref() == Some("perfect"), "{s:?}");
+        let s = score(
+            &it,
+            &ex,
+            &UserAnswer::Taps {
+                times_ms: midi,
+                source: Some("midi".into()),
+            },
+            &ctx,
+        )
+        .unwrap();
+        assert!(s.correct && s.timing.as_deref() == Some("perfect"));
+        // the same keyboard taps read as MIDI are 32 ms late
+        let s = score(
+            &it,
+            &ex,
+            &UserAnswer::Taps {
+                times_ms: key,
+                source: Some("midi".into()),
+            },
+            &ctx,
+        )
+        .unwrap();
+        assert!(s.details["meanMs"].as_f64().unwrap() > 30.0);
+    }
+
+    #[test]
+    fn exercises_rhythm_laid_back_targets_move_the_backbeats() {
+        let c = content();
+        // a quarter-note lesson rendered laid-back: beats 2 and 4 move by the user's offset
+        let lesson = c.lesson("rhythm-l1-u1-l1").unwrap().1.clone();
+        let mut ex = lesson
+            .exercises
+            .iter()
+            .find(|e| e.kind == "read_and_tap")
+            .unwrap()
+            .clone();
+        ex.generator
+            .as_mut()
+            .unwrap()
+            .params
+            .insert("feel".into(), "laidback".into());
+        let it = generate(&c, &lesson, &ex, 0, 1).unwrap();
+        let Answer::Taps {
+            onsets_ms,
+            feel_shift,
+            ..
+        } = &it.answer
+        else {
+            panic!()
+        };
+        let flags: Vec<bool> = feel_shift.iter().take(4).copied().collect();
+        assert_eq!(
+            flags,
+            vec![false, true, false, true],
+            "backbeats of a 4/4 bar"
+        );
+        let ctx = ScoreContext {
+            laid_back_ms: 25.0,
+            ..Default::default()
+        };
+        let played: Vec<f64> = onsets_ms
+            .iter()
+            .zip(feel_shift)
+            .map(|(t, s)| t + if *s { 25.0 } else { 0.0 })
+            .collect();
+        let s = score(
+            &it,
+            &ex,
+            &UserAnswer::Taps {
+                times_ms: played,
+                source: None,
+            },
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(s.timing.as_deref(), Some("perfect"), "{s:?}");
+        assert_eq!(s.details["feelShiftMs"], 25.0);
+        // straight taps are now early on 2 and 4
+        let straight = score(
+            &it,
+            &ex,
+            &UserAnswer::Taps {
+                times_ms: onsets_ms.clone(),
+                source: None,
+            },
+            &ctx,
+        )
+        .unwrap();
+        assert_ne!(straight.timing.as_deref(), Some("perfect"));
+        // 3/4 then 4/4: pulse 4 is beat 2 of the second bar, pulse 3 its downbeat
+        assert!(is_backbeat(4.0, &[3, 4], &[3]) && !is_backbeat(3.0, &[3, 4], &[3]));
+        assert!(is_backbeat(4.0, &[7], &[2, 2, 3]), "7/8 2+2+3: pulse 5");
+    }
+
+    #[test]
+    fn exercises_rhythm_hold_time_judges_drift_and_steadiness_in_muted_bars() {
+        let c = content();
+        let (it, ex) = item(&c, "rhythm.hold_time", |_| true);
+        let Answer::Taps {
+            onsets_ms,
+            muted_ms,
+            ..
+        } = it.answer.clone()
+        else {
+            panic!()
+        };
+        assert!(!muted_ms.is_empty());
+        let muted = |t: f64| muted_ms.iter().any(|(a, b)| t >= *a && t < *b);
+        let ctx = ScoreContext::default();
+        // steady with the groove, then rushing by 40 ms once the music stops
+        let rush: Vec<f64> = onsets_ms
+            .iter()
+            .map(|t| if muted(*t) { t - 40.0 } else { *t })
+            .collect();
+        let s = score(
+            &it,
+            &ex,
+            &UserAnswer::Taps {
+                times_ms: rush,
+                source: None,
+            },
+            &ctx,
+        )
+        .unwrap();
+        let max_mean = ex.pass.as_ref().unwrap().max_mean_offset_ms.unwrap();
+        if 40.0 <= s.details["windowMs"].as_f64().unwrap() {
+            assert!(!s.correct, "drift of 40 ms > {max_mean} must fail");
+            assert!(s.feedback.iter().any(|f| f.code == "rhythm.drift"), "{s:?}");
+            assert!((s.details["driftMs"].as_f64().unwrap() + 40.0).abs() < 0.5);
+        }
+        // uneven in the muted bars: ±30 ms alternating
+        let mut k = 0;
+        let wobble: Vec<f64> = onsets_ms
+            .iter()
+            .map(|t| {
+                if muted(*t) {
+                    k += 1;
+                    t + if k % 2 == 0 { 30.0 } else { -30.0 }
+                } else {
+                    *t
+                }
+            })
+            .collect();
+        let s = score(
+            &it,
+            &ex,
+            &UserAnswer::Taps {
+                times_ms: wobble,
+                source: None,
+            },
+            &ctx,
+        )
+        .unwrap();
+        assert!(
+            !s.correct && s.feedback.iter().any(|f| f.code == "rhythm.unsteady"),
+            "{s:?}"
+        );
+        // perfect hold time
+        assert!(
+            score(
+                &it,
+                &ex,
+                &UserAnswer::Taps {
+                    times_ms: onsets_ms,
+                    source: None
+                },
+                &ctx
+            )
+            .unwrap()
+            .correct
+        );
+    }
+
+    #[test]
+    fn exercises_rhythm_calibration_takes_the_median_and_refuses_bad_runs() {
+        let clicks: Vec<f64> = (0..16).map(|i| i as f64 * 500.0).collect();
+        // 35 ms late with ±5 ms jitter and one stray tap
+        let mut taps: Vec<f64> = clicks
+            .iter()
+            .enumerate()
+            .map(|(i, c)| c + 35.0 + if i % 2 == 0 { 5.0 } else { -5.0 })
+            .collect();
+        taps.push(260.0);
+        let cal = calibrate(&clicks, &taps).unwrap();
+        assert!((cal.latency_ms - 35.0).abs() <= 5.0, "{cal:?}");
+        assert!(cal.spread_ms <= 5.0 && cal.matched >= 16);
+        assert!(calibrate(&clicks, &taps[..6]).is_err(), "too few taps");
+        let uneven: Vec<f64> = clicks
+            .iter()
+            .enumerate()
+            .map(|(i, c)| c + if i % 2 == 0 { 60.0 } else { -40.0 })
+            .collect();
+        assert!(calibrate(&clicks, &uneven).is_err(), "too uneven");
     }
 }

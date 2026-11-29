@@ -22,6 +22,7 @@ pub struct AppState {
     pub input: AudioInput,
     pub exercises: crate::exercises::runtime::Runtime,
     pub learner: Mutex<storage::learner::Learner>,
+    pub midi: crate::midi::Midi,
 }
 
 /// Error returned to the UI: a stable code plus a human-readable detail.
@@ -494,9 +495,14 @@ pub fn item_answer(
     answer: crate::exercises::UserAnswer,
     elapsed_ms: Option<f64>,
 ) -> CmdResult<crate::exercises::score::Score> {
+    let ctx = state
+        .settings
+        .lock()
+        .map(|s| crate::exercises::score::ScoreContext::from_settings(&s))
+        .unwrap_or_default();
     let (item, score) = state
         .exercises
-        .answer(&item_id, &answer)
+        .answer(&item_id, &answer, &ctx)
         .map_err(|e| exercise_err(&state, "item_answer", e))?;
     let now = time::OffsetDateTime::now_utc();
     let reviewed = item.kind != "concept_card";
@@ -686,4 +692,94 @@ pub fn phrase_stop(state: State<'_, AppState>) -> AudioResult<()> {
         state.logger.info(Source::Audio, "phrase.stop", json!({}));
     }
     Ok(())
+}
+
+// ---- MIDI input, clock and latency calibration (Phase 3 S6) -------------------------------
+
+#[tauri::command]
+pub fn midi_list(state: State<'_, AppState>) -> CmdResult<Vec<String>> {
+    let ports = crate::midi::list_ports().map_err(|e| CmdError::new("midi_unavailable", e))?;
+    state
+        .logger
+        .debug(Source::Midi, "midi.ports", json!({"ports": ports}));
+    Ok(ports)
+}
+
+/// Open a MIDI input (`None` = first port) and remember it in the settings.
+#[tauri::command]
+pub fn midi_open(state: State<'_, AppState>, port: Option<String>) -> CmdResult<String> {
+    let name = state.midi.open(port.as_deref()).map_err(|e| {
+        state.logger.error(
+            Source::Midi,
+            "midi.open_error",
+            json!({"port": port, "error": e}),
+        );
+        CmdError::new("midi_open_failed", e)
+    })?;
+    if let Ok(mut s) = state.settings.lock()
+        && s.midi.input_device.as_deref() != Some(name.as_str())
+    {
+        s.midi.input_device = Some(name.clone());
+        let _ = storage::save_settings(&state.data, &s);
+    }
+    Ok(name)
+}
+
+#[tauri::command]
+pub fn midi_close(state: State<'_, AppState>) {
+    state.midi.close();
+}
+
+/// The core clock (ms), for mapping webview `performance.now()` to Rust time.
+#[tauri::command]
+pub fn clock_now() -> f64 {
+    crate::clock::mono_ms()
+}
+
+/// Tap along clicks: the median offset becomes the latency of `source`
+/// ("midi" → MIDI latency, anything else → keyboard/mouse tap latency).
+#[tauri::command]
+pub fn latency_calibrate(
+    state: State<'_, AppState>,
+    source: String,
+    clicks_ms: Vec<f64>,
+    taps_ms: Vec<f64>,
+) -> CmdResult<crate::exercises::rhythm::Calibration> {
+    let cal = crate::exercises::rhythm::calibrate(&clicks_ms, &taps_ms).map_err(|e| {
+        state.logger.warn(
+            Source::Core,
+            "latency.calibration_refused",
+            json!({"source": source, "taps": taps_ms.len(), "reason": e}),
+        );
+        CmdError::new("calibration_refused", e)
+    })?;
+    let mut s = state
+        .settings
+        .lock()
+        .map_err(|e| CmdError::new("state_poisoned", e))?;
+    let value = cal.latency_ms.clamp(-50.0, 250.0) as f32;
+    let (path, old) = if source == "midi" {
+        (
+            "midi.latencyMs",
+            std::mem::replace(&mut s.midi.latency_ms, value),
+        )
+    } else {
+        (
+            "audio.inputLatencyMs",
+            std::mem::replace(&mut s.audio.input_latency_ms, value),
+        )
+    };
+    storage::save_settings(&state.data, &s)
+        .map_err(|e| CmdError::new("settings_save_failed", e))?;
+    state.logger.info(
+        Source::Storage,
+        "settings.change",
+        json!({"path": path, "from": old, "to": value}),
+    );
+    state.logger.info(
+        Source::Core,
+        "latency.calibrated",
+        json!({"source": source, "latencyMs": cal.latency_ms, "spreadMs": cal.spread_ms, "matched": cal.matched}),
+    );
+    Ok(cal)
 }
