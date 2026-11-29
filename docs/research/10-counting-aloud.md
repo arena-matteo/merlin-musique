@@ -1,0 +1,35 @@
+# 10 — Counting aloud: syllables, words and count-in guidance
+
+Owner request 2026-11-29 (`WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.addendum-2026-11-29d.md`): make rhythm exercises more guided. During the count-in, tell the learner **how to say the time** (aloud or in their head) so they can play the figure: for example, a three-syllable word for a triplet. Applied in Phase 3 S7 (`src/lib/rhythm/counting.ts`, `src/views/rhythm/CountingTip.svelte`, count-along in `TapExercise.svelte`, phrase option `countBars`, settings `counting`).
+
+## What the sources agree on
+- **Say it before you play it.** The first step with a new subdivision is to count every subdivision out loud, then only the quarter notes, with the voice carrying on while the hands play [S132, S133]. Italian rhythm-reading methods give the same advice: beat time with the hand, say the rhythm with a syllable of your choice (PAM, TAM), and keep a rest silent [S134].
+- **Number counting** ("1 e & a") is the most common system. It gives each subdivision a syllable after the beat number: "1 &" for 8ths, "1 e & a" for 16ths, "1 trip let" for 8th-note triplets [S124, S133]. The app already names tap positions this way in its feedback ("Manca il colpo su 2 &"), so the count line uses the same scheme in both languages.
+- **Beat-function syllables (Takadimi)** do not depend on note values. Every beat starts with "ta"; a beat in two is "ta di", in four "ta ka di mi", in three "ta ki da". Ties and rests do not change the syllables, because the syllables mark positions in the beat [S125, S126].
+- **Note-value syllables (Kodály, Gordon).** Kodály uses "ta" (quarter), "ti-ti" (two 8ths), "ti-ri-ti-ri" or "ti-ka-ti-ka" (16ths) and "tri-o-la" (triplet). Gordon uses "du" for the beat, "du de" for two, "du ta de ta" for four, and "du da di" for three [S128].
+- **Words.** A word whose syllable count matches the figure is a common teaching aid. There is no single standard; "pineapple" for the triplet is the most consistent pairing in English, and "watermelon" for four 16ths and "apple" for two 8ths also occur [S124, S129]. Italian teaching links the word's stress to the figure. A word stressed on the antepenultimate syllable ("sdrucciola": *dón-do-la*, *gón-go-la*) gives a strong beat followed by two weak ones, which is a triplet. A word stressed on the fourth-last syllable (*gió-ca-me-lo*, *bá-cia-me-lo*) gives four 16ths. A word stressed on the penultimate syllable ("piana": *pét-to*) gives two 8ths [S130].
+- **Groups of 2 and 3 (odd meters).** Konnakol (South Indian) says groups as "ta ka" (2), "ta ki ta" (3), "ta ka di mi" (4) and "ta di ki na tom" (5) [S127]. For 7/8 the usual counts are 2+2+3, 3+2+2 or 2+3+2. One way to say them is "ONE two, ONE two, ONE two three", stressing only the start of each group [S131].
+- **Swing.** Swing is the triplet grid with the middle note left out. Count "1 trip let" and play on "1" and "let" [S133].
+
+## App rules (design choices informed by the sources, D-08)
+1. **Which subdivision.** The tip follows the finest subdivision that has a note in the item's cells: beat only, 8ths, 16ths or triplets. In x/8 meters the pulse is the 8th, so a cell split in two counts as 16ths.
+2. **Counting style (setting `counting.style`, owner request 2026-11-29).** The learner picks one style. The count line shows one bar in that style:
+   - *Numbers* (default): "1 e & a 2 e & a …". In x/8 meters the beat numbers run 1…n and the start of each group is underlined.
+   - *Takadimi*: the syllables of one beat, repeated per beat ("ta ka di mi") [S125].
+   - *Konnakol*: per beat by subdivision ("ta ka", "ta ki ta", "ta ka di mi"). With beats only, the bar or each group is one Konnakol word: 4/4 = "ta ka di mi", 7/8 (2+2+3) = "ta ka ta ka ta ki ta" [S127].
+   - *Words (Italian / English)*: one word per beat whose syllables match the subdivision. IT: *pan* (1), *pét-to* (2), *dón-do-la* (3), *gió-ca-me-lo* (4) [S130]. EN: *pear* (1), *ap-ple* (2), *pine-ap-ple* (3), *wa-ter-mel-on* (4) [S129]. *pan* and *pear* are app choices.
+   - In a swung 8th pair the middle syllable of the triplet stays silent in every style: "1 (trip) let", "ta (ki) da", "dón (do) la".
+3. **Guided count-along (setting `counting.countAlong`, on by default).** Nothing starts by itself (owner request 2026-11-29, follow-up 4): the learner first reads the screen, then chooses. "Conta insieme" plays two bars of clicks in the item's meter (a changing meter plays its whole cycle), with no material. "Ascolta il groove" plays the groove alone, with the count-in and no taps. "Inizia" starts the exercise. The **syllable to say** lights up as time passes, not just the beat. The exercise starts only when the learner presses "Inizia" (Enter works). The same lit count line follows the exercise's own count-in and the phrase, so the learner keeps saying it while tapping. "Ripeti il conteggio" plays the count-along again.
+4. **Every rhythm exercise has a count to say, and none gives the answer away (owner request 2026-11-29, 2nd follow-up).**
+   - *find_the_one*: the groove's meter is given, so the count line shows that bar ("1 2 3 4", "1 2 3 4 5 6 7" with the groups underlined). The guided count-along before it plays clicks with an accented 1. During the groove the line does **not** follow the playback, which starts mid-bar. It restarts from "1" at each of the learner's taps, so the learner hears at once whether their count fits the music. The guidance also says how to find the 1: the strongest low hit where kick and bass play together; check with the snare, which lands on 2 and 4 in 4/4 and starts the last group in odd meters (02-rhythm.md, groove application).
+   - *identify_feel*: the same 4/4 line for every option, in triplets ("1 trip let"), in 16ths for swung-16th grooves, or in beats for laid-back / pushed. It follows the playback. The item's feel is never read.
+   - *identify_meter*: no bar, because the meter is the answer. A "Here is the 1" button starts a pulse counter where the learner hears the one. At the next press the app says how many pulses passed (4 = 4/4, 5 = 5/8, 7 = 7/8).
+5. **Seeing the notes.** Triplet figures are written as 8th triplets under a "3" bracket, with rests inside the bracket. Swung 8ths and 16ths are written straight, with a caption saying they are played long-short ("1 (trip) let") [S133]. The notes appear in read-and-tap and listen-and-repeat. An eye icon hides them; the choice is the setting `counting.showNotes`.
+6. **By exercise kind.**
+   - *read_and_tap*: say the count during the count-in, keep saying it, and tap only on the syllables that have a note.
+   - *listen_and_repeat*: say the count while you listen, then repeat on the same syllables.
+   - *groove_dictation*: count along and note the syllable of each hit.
+   - *hold_time*: keep counting aloud through the silence.
+   - *find_the_one*: find the strongest low hit (kick or bass), say "1" there and count on.
+   - *identify_feel*: say "1 trip let"; offbeats on "let" mean swing or shuffle, offbeats on "&" mean straight.
+   - *identify_meter*: count from the strongest beat until it comes back.

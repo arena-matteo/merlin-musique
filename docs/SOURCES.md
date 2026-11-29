@@ -163,3 +163,21 @@ Sources for `docs/research/09-score-import-live-input.md`. OMR engines and model
 | S121 | pykeio/ort — Rust wrapper for ONNX Runtime | https://github.com/pykeio/ort | Apache-2.0 OR MIT | Alternative runtime (native ONNX Runtime library) | web 2026-11-29 |
 | S122 | midir — cross-platform MIDI I/O for Rust | https://github.com/Boddlnagg/midir | MIT | MIDI note events for CR-02 (already chosen for D-14) | web 2026-11-29 |
 | S123 | Fujishima, "Realtime Chord Recognition of Musical Sound" (ICMC 1999), summary by J. O. Smith (CCRMA) | https://ccrma.stanford.edu/~jos/mus423h/Real_Time_Chord_Recognition_Musical.html | Cited only | Pitch-class profile (chroma) + template matching for live chord recognition (CR-03 level 1) | web 2026-11-29 |
+
+## I. Counting aloud (added 2026-11-29: owner request, rhythm guidance)
+
+Sources for `docs/research/10-counting-aloud.md`. Words and syllables are common teaching practice; the app's word lists are original choices informed by them.
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S124 | Wikipedia — Counting (music) | https://en.wikipedia.org/wiki/Counting_(music) | CC BY-SA 4.0 | "1 e & a" counting, words assigned to rhythms | web 2026-11-29 |
+| S125 | Wikipedia — Takadimi | https://en.wikipedia.org/wiki/Takadimi | CC BY-SA 4.0 | Beat-function syllables ta / ta di / ta ka di mi / ta ki da | web 2026-11-29 |
+| S126 | Hoffman, Pelto, White, "Takadimi: A Beat-Oriented System of Rhythm Pedagogy", Journal of Music Theory Pedagogy 10 (1996) | https://musescore.org/sites/musescore.org/files/2024-10/Takadimi%20Article.pdf | Cited only | Syllables mark positions in the beat; ties and rests do not change them | web 2026-11-29 |
+| S127 | Wikipedia — Konnakol | https://en.wikipedia.org/wiki/Konnakol | CC BY-SA 4.0 | Group syllables ta ka (2), ta ki ta (3), ta ka di mi (4), ta di ki na tom (5) | web 2026-11-29 |
+| S128 | LibreTexts — Do You Want to Major in Music?, 5.03 Counting Systems | https://human.libretexts.org/Bookshelves/Music/Music_Education_and_Training/Do_You_Want_to_Major_in_Music_(Wilson_and_Royston)/05%3A_Aural_Skills/5.03%3A_Counting_Systems | Open textbook (cited only) | Kodály (ta, ti-ti, tri-o-la) and Gordon (du de, du da di) syllables | web 2026-11-29 |
+| S129 | Instructables — How to Count Rhythms Much Easier by Using Words | https://www.instructables.com/How-to-Count-Rhythms-Much-Easier-by-Using-Words | Cited only | Word mnemonics (pineapple, watermelon) | web 2026-11-29 |
+| S130 | M. Pierluca, "Homo loquens" (Università di Macerata, course slides) | https://docenti.unimc.it/maria.pierluca/teaching/2024/31320/files/homo-loquens.pdf | Cited only | Italian words by stress: sdrucciole = terzina, quartina di semicrome; piane = duina di crome | web 2026-11-29 |
+| S131 | Soundbrenner — How to count 7/8 | https://www.soundbrenner.com/blogs/articles/7-8 | Cited only | 2+2+3 / 3+2+2 / 2+3+2 groupings, counting group starts | web 2026-11-29 |
+| S132 | Modern Drummer — Progressive Drumming Essentials, Part 4: How to Feel Odd Subdivisions | https://www.moderndrummer.com/2015/08/video-lesson-progressive-drumming-essentials-part-4-how-to-feel-odd-subdivisions/ | Cited only | Count every subdivision out loud first, then only quarter notes | web 2026-11-29 |
+| S133 | Cursa — Subdivision Awareness and Click-Layer Practice | https://cursa.app/en/page/subdivision-awareness-and-click-layer-practice | Cited only | "1 trip let" counting, swing on "1" and "let", counting aloud with the click | web 2026-11-29 |
+| S134 | Edizioni Eufonia — Esercizi ritmici (PDF) | https://edizionieufonia.it/wp-content/uploads/pdf/esercizi_ritmici.pdf | Cited only | Beat with the hand, say the rhythm with a syllable, rests silent, metronome from the start | web 2026-11-29 |

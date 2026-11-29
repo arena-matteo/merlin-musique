@@ -1,4 +1,6 @@
-# PLAN — Phase 3 (p3-training-packaging), plan r4 — **approved 2026-11-29** (`plan.r4.approved.json`)
+# PLAN — Phase 3 (p3-training-packaging), plan r5 — **approved 2026-11-29** (`plan.r5.approved.json`)
+
+> **r5 (2026-11-29).** S7's own check (`npm run test:content-playable -- --module rhythm --check-log`) needs the `--module` and `--check-log` options in `tools/content-playable.mjs` and the core `exercise.start`/`exercise.end` events in `src-tauri`, which were outside S7's paths. At the owner's choice ("Revisione r5"), r5 adds `src-tauri` and `tools` to S7 and `tools` to S9 and S10 (same check). Steps, ACs and order are otherwise unchanged; S1–S6 (PASS under r4) stay valid. Canonical: `plan.r5.json`.
 
 > **r4 (2026-11-29).** plan.r3 was approved by the owner ("approvo plan.r3, opzione a") and recorded in `plan.r3.approved.json`. While S1 was being executed, it needed three paths outside its approved scope: `src/lib/audio` (device types, rate helpers, tuner store), `src/lib/app.svelte.ts` (`Settings.audio.inputRates`) and `src/views/Tuner.svelte` (fallback notice). r4 adds those paths to S1. At the owner's request, the S1 live check now covers every input device (`live_input_every`) instead of the Yeti only. Steps, ACs and order are otherwise unchanged. Canonical: `plan.r4.json`.
 

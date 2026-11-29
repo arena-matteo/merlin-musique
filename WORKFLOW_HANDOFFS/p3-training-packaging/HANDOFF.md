@@ -1,6 +1,6 @@
 # Handoff — p3-training-packaging
 
-- Canonical JSON: `brief.r3.json` → `prompt.r3.json` → `prompt.r4.json` → `plan.r2.json` → **`plan.r3.json` (approval pending; r1, r2 superseded)**. Readable view: `PLAN.md`; decision record: `THINK.md`.
+- Canonical JSON: `brief.r3.json` → `prompt.r3.json` → `prompt.r4.json` → `plan.r2.json` → `plan.r3.json` (approved) → `plan.r4.json` (approved) → **`plan.r5.json` (approved 2026-11-29, `plan.r5.approved.json`: S7 gains `src-tauri` + `tools`, S9/S10 gain `tools`)**. Readable view: `PLAN.md`; decision record: `THINK.md`.
 - Requests: `REQUEST.md` (original) and `REQUEST.addendum-2026-11-29.md` (CR-01, EV-01, GitHub sync, verbatim), `REQUEST.addendum-2026-11-29b.md` and `-29c.md` (OMR study, MusicXML export, CR-02 MIDI keyboard, CR-03 guitar mic, guided setup).
 
 ## Status (2026-11-29)
