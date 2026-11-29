@@ -145,6 +145,8 @@ pub fn run() {
             commands::item_answer,
             commands::lesson_complete,
             commands::review_queue,
+            commands::phrase_play,
+            commands::phrase_stop,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Merlin Musique")

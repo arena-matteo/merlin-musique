@@ -616,3 +616,74 @@ pub fn review_queue(state: State<'_, AppState>) -> CmdResult<Vec<String>> {
         .debug(Source::Core, "review.queue", json!({"size": q.len()}));
     Ok(q)
 }
+
+// ---- exercise playback (Phase 3 S5) ---------------------------------------------------
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhraseInfo {
+    pub id: u64,
+    pub beat_ms: f64,
+    pub lead_in_ms: f64,
+    pub length_ms: f64,
+}
+
+/// Play an item's material (notes, chords, groove) with the palette voices.
+#[tauri::command]
+pub fn phrase_play(
+    state: State<'_, AppState>,
+    item_id: String,
+    options: Option<crate::audio::phrase::PhraseOptions>,
+) -> AudioResult<PhraseInfo> {
+    let item = state.exercises.item(&item_id).map_err(|e| AudioCmdError {
+        code: devices::AudioErrorCode::Backend,
+        detail: e.0,
+    })?;
+    let content = state.exercises.content().map_err(|e| AudioCmdError {
+        code: devices::AudioErrorCode::Backend,
+        detail: e.0,
+    })?;
+    // open the output first: the phrase is timed in samples of the device rate
+    audio_send(&state, Command::StopPhrase, "phrase_stop")?;
+    let sr = state.output.status().sample_rate.unwrap_or(48_000);
+    let opts = options.unwrap_or_default();
+    let phrase = crate::audio::phrase::build(
+        &item.material,
+        &content.data.patterns,
+        &content.data.meters,
+        &opts,
+        sr,
+    );
+    let ms = |s: f64| s / sr as f64 * 1000.0;
+    let info = PhraseInfo {
+        id: phrase.id,
+        beat_ms: ms(phrase.beat_samples),
+        lead_in_ms: ms(phrase.lead_in as f64),
+        length_ms: ms(phrase.length as f64),
+    };
+    state.logger.info(
+        Source::Audio,
+        "phrase.play",
+        json!({"itemId": item.id, "phraseId": info.id, "events": phrase.events.len(),
+               "slow": opts.slow, "dry": opts.dry, "arpeggiate": opts.arpeggiate,
+               "referenceRoot": opts.reference_root, "lengthMs": info.length_ms.round()}),
+    );
+    audio_send(
+        &state,
+        Command::PlayPhrase {
+            phrase: std::sync::Arc::new(phrase),
+            delay: sr / 20, // 50 ms so the first note is never cut
+        },
+        "phrase_play",
+    )?;
+    Ok(info)
+}
+
+#[tauri::command]
+pub fn phrase_stop(state: State<'_, AppState>) -> AudioResult<()> {
+    if state.output.status().open {
+        audio_send(&state, Command::StopPhrase, "phrase_stop")?;
+        state.logger.info(Source::Audio, "phrase.stop", json!({}));
+    }
+    Ok(())
+}

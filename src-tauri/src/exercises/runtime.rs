@@ -74,6 +74,17 @@ impl Runtime {
         Ok(item)
     }
 
+    /// An item handed out earlier in this session.
+    pub fn item(&self, item_id: &str) -> Result<Item, GenError> {
+        let g = self
+            .items
+            .lock()
+            .map_err(|_| GenError("state poisoned".into()))?;
+        g.0.get(item_id)
+            .cloned()
+            .ok_or_else(|| GenError(format!("unknown or expired item {item_id}")))
+    }
+
     pub fn answer(&self, item_id: &str, answer: &UserAnswer) -> Result<(Item, Score), GenError> {
         let item = {
             let g = self

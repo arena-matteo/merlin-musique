@@ -49,6 +49,16 @@ pub enum UiAudioEvent {
         code: AudioErrorCode,
         detail: String,
     },
+    /// An exercise phrase starts in `due_ms` (playhead sync).
+    #[serde(rename_all = "camelCase")]
+    PhraseStarted {
+        id: u64,
+        due_ms: f64,
+    },
+    PhraseEnded {
+        id: u64,
+        completed: bool,
+    },
 }
 
 pub type Emit = Arc<dyn Fn(UiAudioEvent) + Send + Sync>;
@@ -275,7 +285,7 @@ impl AudioOutput {
 struct StreamInfo {
     commands: rtrb::Producer<Command>,
     events: rtrb::Consumer<EngineEvent>,
-    trash: rtrb::Consumer<Arc<super::samples::SampleKit>>,
+    trash: rtrb::Consumer<super::engine::Garbage>,
     device: String,
     sample_rate: u32,
     channels: u16,
@@ -400,7 +410,7 @@ where
 
 fn spawn_pump(
     mut events: rtrb::Consumer<EngineEvent>,
-    mut trash: rtrb::Consumer<Arc<super::samples::SampleKit>>,
+    mut trash: rtrb::Consumer<super::engine::Garbage>,
     pos: Arc<AtomicU64>,
     latency_us: Arc<AtomicU32>,
     sample_rate: u32,
@@ -437,13 +447,22 @@ fn spawn_pump(
                         EngineEvent::Started { .. } => Some(UiAudioEvent::State { playing: true }),
                         EngineEvent::Stopped { .. } => Some(UiAudioEvent::State { playing: false }),
                         EngineEvent::Clock { .. } => None,
+                        EngineEvent::PhraseStarted { at, id } => {
+                            Some(UiAudioEvent::PhraseStarted {
+                                id,
+                                due_ms: ((at as f64 - now) / sr * 1000.0 + lat).max(0.0),
+                            })
+                        }
+                        EngineEvent::PhraseEnded { id, completed, .. } => {
+                            Some(UiAudioEvent::PhraseEnded { id, completed })
+                        }
                     };
                     if let Some(ui) = ui {
                         emit(ui);
                     }
                 }
-                while let Ok(kit) = trash.pop() {
-                    drop(kit);
+                while let Ok(g) = trash.pop() {
+                    drop(g);
                 }
                 std::thread::sleep(Duration::from_millis(4));
             }
