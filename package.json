@@ -18,7 +18,8 @@
     "tauri": "tauri",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "phase:sync": "bash tools/phase-sync.sh",
-    "phase:checks": "bash tools/phase-sync.sh --checks-only"
+    "phase:checks": "bash tools/phase-sync.sh --checks-only",
+    "test:content-playable": "node tools/content-playable.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.2",

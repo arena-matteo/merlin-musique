@@ -20,6 +20,7 @@ pub struct AppState {
     pub logger: Arc<Logger>,
     pub output: AudioOutput,
     pub input: AudioInput,
+    pub exercises: crate::exercises::runtime::Runtime,
 }
 
 /// Error returned to the UI: a stable code plus a human-readable detail.
@@ -430,4 +431,76 @@ pub fn tuner_stop_tone(state: State<'_, AppState>) -> AudioResult<()> {
         audio_send(&state, Command::StopTone, "stop_tone")?;
     }
     Ok(())
+}
+
+// ---- lessons and exercise items (Phase 3 S2) ---------------------------------------
+
+fn exercise_err(state: &AppState, what: &str, e: crate::exercises::GenError) -> CmdError {
+    state.logger.error(
+        Source::Core,
+        "exercise.error",
+        json!({"action": what, "detail": e.0}),
+    );
+    CmdError::new("exercise_error", e.0)
+}
+
+/// Open a lesson: its exercises plus a fresh salt, so every attempt gets new items.
+#[tauri::command]
+pub fn lesson_load(
+    state: State<'_, AppState>,
+    lesson_id: String,
+) -> CmdResult<crate::exercises::LessonView> {
+    let salt = uuid::Uuid::new_v4().as_u64_pair().0;
+    let view = state
+        .exercises
+        .lesson(&lesson_id, salt)
+        .map_err(|e| exercise_err(&state, "lesson_load", e))?;
+    state.logger.info(
+        Source::Core,
+        "lesson.load",
+        json!({"lessonId": view.id, "module": view.module, "exercises": view.exercises.len(), "salt": view.salt}),
+    );
+    Ok(view)
+}
+
+#[tauri::command]
+pub fn item_next(
+    state: State<'_, AppState>,
+    lesson_id: String,
+    exercise_id: String,
+    index: u32,
+    salt: String,
+) -> CmdResult<crate::exercises::Item> {
+    let salt = u64::from_str_radix(&salt, 16).map_err(|e| CmdError::new("bad_salt", e))?;
+    let item = state
+        .exercises
+        .next(&lesson_id, &exercise_id, index, salt)
+        .map_err(|e| exercise_err(&state, "item_next", e))?;
+    state.logger.info(
+        Source::Core,
+        "exercise.item",
+        json!({"itemId": item.id, "kind": item.kind, "skill": item.skill, "index": index}),
+    );
+    Ok(item)
+}
+
+#[tauri::command]
+pub fn item_answer(
+    state: State<'_, AppState>,
+    item_id: String,
+    answer: crate::exercises::UserAnswer,
+) -> CmdResult<crate::exercises::score::Score> {
+    let (item, score) = state
+        .exercises
+        .answer(&item_id, &answer)
+        .map_err(|e| exercise_err(&state, "item_answer", e))?;
+    state.logger.info(
+        Source::Core,
+        "exercise.answer",
+        json!({"itemId": item.id, "kind": item.kind, "skill": item.skill,
+               "correct": score.correct, "accuracy": score.accuracy,
+               "answer": answer, "expected": score.expected,
+               "feedback": score.feedback.iter().map(|f| &f.code).collect::<Vec<_>>()}),
+    );
+    Ok(score)
 }

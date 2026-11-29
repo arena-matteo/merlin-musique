@@ -1,0 +1,149 @@
+/**
+ * Exercise runtime types (Phase 3 S2), mirroring `src-tauri/src/exercises`.
+ * Items never carry their answer key: it stays in Rust until `item_answer`.
+ */
+export type Localized = Partial<Record<'it' | 'en', string>>;
+
+export interface Pass {
+  minAccuracy: number;
+  timingWindow?: 'perfect' | 'good' | 'ok';
+  maxMeanOffsetMs?: number;
+  maxSdMs?: number;
+  maxCents?: number;
+  holdSeconds?: number;
+}
+
+export interface ExerciseView {
+  id: string;
+  kind: string;
+  prompt: Localized;
+  body?: Localized;
+  explanation?: Localized;
+  items: number;
+  pass?: Pass;
+  feedback: string[];
+}
+
+export interface LessonView {
+  id: string;
+  module: string;
+  unit: string;
+  level: string;
+  title: Localized;
+  goal: Localized;
+  minutes: number;
+  checkpoint: boolean;
+  exercises: ExerciseView[];
+  /** Hex salt of this attempt; pass it back to `item_next`. */
+  salt: string;
+}
+
+export interface Opt {
+  id: string;
+  label?: Localized;
+  /** Language-neutral label (note names, symbols, numbers). */
+  text?: string;
+}
+
+export interface PitchTarget {
+  name: string;
+  midi: number;
+  freq: number;
+  string?: number;
+}
+
+export type Question =
+  | { type: 'info' }
+  | { type: 'choice'; options: Opt[] }
+  | { type: 'notes'; count: number; input: string; rhythmGiven: boolean }
+  | { type: 'slots'; steps: number; stepsPerBeat: number; bars: number }
+  | { type: 'taps'; target: string; expected: number }
+  | { type: 'number'; min: number; max: number; unit: string }
+  | { type: 'pitch'; targets: PitchTarget[]; maxCents: number; holdSeconds: number }
+  | { type: 'position'; instrument: string; maxFret: number }
+  | { type: 'compose'; brief: string; checks: string[] };
+
+export interface NoteEvent {
+  start: number;
+  dur: number;
+  midi: number;
+  /** Spelled English name with octave ("Eb3"); format with the user's note naming. */
+  name: string;
+  voice: string;
+}
+
+export interface ChordEvent {
+  start: number;
+  dur: number;
+  numeral?: string;
+  symbol: string;
+  root: string;
+  quality: string;
+  tones: string[];
+  voicing: string[];
+  voicingMidi: number[];
+}
+
+export interface Material {
+  bpm?: number;
+  meter?: string;
+  feel?: string;
+  swing?: number;
+  groove?: string;
+  bars?: number;
+  countInBars?: number;
+  key?: string;
+  scale?: string;
+  notes?: NoteEvent[];
+  chords?: ChordEvent[];
+  rhythm?: string[];
+  extra?: Record<string, unknown>;
+}
+
+export interface Item {
+  id: string;
+  lessonId: string;
+  exerciseId: string;
+  index: number;
+  seed: number;
+  kind: string;
+  skill: string | null;
+  question: Question;
+  material: Material;
+}
+
+export type UserAnswer =
+  | { type: 'choice'; id: string }
+  | { type: 'notes'; notes: string[] }
+  | { type: 'slots'; slots: number[] }
+  /** ms from the first scored downbeat, latency already removed */
+  | { type: 'taps'; timesMs: number[] }
+  | { type: 'number'; value: number }
+  | { type: 'pitch'; freqs: number[]; heldSeconds: number }
+  | { type: 'position'; midi: number | null; string: number | null; fret: number | null }
+  | { type: 'done' };
+
+export interface Feedback {
+  code: string;
+  params: Record<string, unknown>;
+}
+
+export interface Score {
+  correct: boolean;
+  accuracy: number;
+  /** The answer key, revealed after answering. */
+  expected: { type: string } & Record<string, unknown>;
+  feedback: Feedback[];
+  details: Record<string, unknown>;
+}
+
+/** Text in the user's language, falling back to Italian, then any language. */
+export function localized(text: Localized | undefined, lang: 'it' | 'en'): string {
+  if (!text) return '';
+  return text[lang] ?? text.it ?? Object.values(text)[0] ?? '';
+}
+
+/** Label of a choice option. */
+export function optionLabel(o: Opt, lang: 'it' | 'en'): string {
+  return o.label ? localized(o.label, lang) : (o.text ?? o.id);
+}

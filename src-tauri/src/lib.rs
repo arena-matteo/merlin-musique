@@ -4,6 +4,7 @@
 pub mod audio;
 pub mod commands;
 pub mod dsp;
+pub mod exercises;
 pub mod logging;
 pub mod sequencer;
 pub mod storage;
@@ -74,7 +75,30 @@ pub fn run() {
                     let _ = handle.emit("tuner", ev);
                 }),
             );
+            // bundled content (tauri.conf.json resources); dev builds fall back to the repo
+            let content_dir = app
+                .path()
+                .resource_dir()
+                .map(|d| d.join("content"))
+                .ok()
+                .filter(|d| d.join("manifest.json").is_file())
+                .unwrap_or_else(exercises::content::repo_content_dir);
+            let exercises = exercises::runtime::Runtime::load(&content_dir);
+            match exercises.content() {
+                Ok(c) => logger.info(
+                    Source::Core,
+                    "content.load",
+                    json!({"dir": content_dir.display().to_string(), "contentVersion": c.manifest.content_version,
+                           "lessons": c.lesson_index.len(), "generators": c.generators.len()}),
+                ),
+                Err(e) => logger.error(
+                    Source::Core,
+                    "content.load_error",
+                    json!({"dir": content_dir.display().to_string(), "error": e.0}),
+                ),
+            }
             app.manage(AppState {
+                exercises,
                 data,
                 settings: Mutex::new(settings),
                 logger,
@@ -104,6 +128,9 @@ pub fn run() {
             commands::tuner_stop,
             commands::tuner_reference_tone,
             commands::tuner_stop_tone,
+            commands::lesson_load,
+            commands::item_next,
+            commands::item_answer,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Merlin Musique")
