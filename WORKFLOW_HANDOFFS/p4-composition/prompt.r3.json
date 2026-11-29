@@ -1,0 +1,288 @@
+{
+ "schema_version": "1.0",
+ "task_id": "p4-composition",
+ "handoff_id": "p4-composition.prompt.r3",
+ "revision": 3,
+ "created_at": "2026-11-29T10:05:37Z",
+ "stage": "prompt",
+ "producer": "Prompter",
+ "consumer": "Planner",
+ "predecessor": {
+  "path": "WORKFLOW_HANDOFFS/p4-composition/brief.r3.json",
+  "handoff_id": "p4-composition.brief.r3",
+  "revision": 3
+ },
+ "intent": {
+  "objective": "Add the Composizione section: staff notebook (grand staff default), piano/fretboard views, playback, rule checker and the composition lesson player.",
+  "task_class": "substantial"
+ },
+ "scope": {
+  "allowed_paths": [
+   "src",
+   "src-tauri",
+   "content",
+   "docs",
+   "README.md",
+   "QA.md",
+   "package.json",
+   "package-lock.json",
+   "WORKFLOW_HANDOFFS/p4-composition"
+  ],
+  "exclusions": [
+   "Code signing and notarization",
+   "Automatic optical music recognition inside the app (D-24 c, open)",
+   "Audio recording to file"
+  ],
+  "constraints": [
+   "Requires merged Phase 3 (shared Staff/Keyboard/Fretboard components, exercise runtime, sound palette, release pipeline)",
+   "No telemetry, accounts or network at runtime",
+   "Original content only; reference products (MuseScore Studio, EarMaster, Ableton Live) inform features only — no code, text, graphics or sounds",
+   "Groove-based musical direction; no classical repertoire or framing (STYLE_GUIDE §1)",
+   "Local activity log for every notebook action (D-16, SPEC §3.4b Logging)",
+   "D-20: branch phase/p4-composition, tools/phase-sync.sh after every PASS step",
+   "D-21 (MusicXML/MIDI export, piano roll) must be decided by the owner before planning",
+   "D-22 resolved: TAB + fingering in v1; D-24 a/b resolved: PDF view + guided transcription, MusicXML import",
+   "D-23 release gate: the Windows 10 VM test of the installer (WebView2 decline/accept) and of input rates must PASS in this phase before any build is shared beyond the owner",
+   "D-25 resolved (owner 2026-11-29): PDF export of the user's staff/TAB/fingering in v1"
+  ]
+ },
+ "context": {
+  "facts": [
+   {
+    "id": "F1",
+    "statement": "Owner wants a composition-training section: staff notebook with treble and bass clef by default, piano and guitar/bass fretboard views of where notes are played, selectable time and key signature, in the app's established style.",
+    "source_ref": "A1",
+    "locator": "verbatim request"
+   },
+   {
+    "id": "F2",
+    "statement": "Phase 3 delivers Staff, ChordSymbols, Keyboard and Fretboard components and the exercise runtime that already loads and generates composition items.",
+    "source_ref": "A5",
+    "locator": "D-19"
+   },
+   {
+    "id": "F3",
+    "statement": "Composition tasks are rule-checked only (C-53); notebook defaults per C-54; written/sounding octave per C-52.",
+    "source_ref": "A4",
+    "locator": "C-50…C-54"
+   },
+   {
+    "id": "F4",
+    "statement": "Owner wants to import a PDF score, see it on screen, transcribe it into the notebook, change the BPM while it plays and see tablature and fingerings during playback.",
+    "source_ref": "A1",
+    "locator": "Addendum 2026-11-29"
+   },
+   {
+    "id": "F5",
+    "statement": "PDF.js is Apache-2.0; Audiveris (OMR) is AGPLv3 + Java; OMR stays out of v1.",
+    "source_ref": "A6",
+    "locator": "§6b"
+   },
+   {
+    "id": "F6",
+    "statement": "Owner wants the notation, tablature and fingering written by the user exportable to PDF.",
+    "source_ref": "A1",
+    "locator": "Addendum 2"
+   }
+  ],
+  "assumptions": [
+   "Reference products are used for feature ideas only"
+  ],
+  "blocking_unknowns": [
+   "D-21 export formats and piano-roll view"
+  ]
+ },
+ "artifacts": [
+  {
+   "id": "A1",
+   "path": "WORKFLOW_HANDOFFS/p4-composition/REQUEST.md",
+   "purpose": "Verbatim owner request (EV-01) and interpretation"
+  },
+  {
+   "id": "A2",
+   "path": "docs/SPEC.md",
+   "purpose": "§3.4b Composizione, §6.1 composition exercise types, §7 compositions/*.json"
+  },
+  {
+   "id": "A3",
+   "path": "docs/ARCHITECTURE.md",
+   "purpose": "`score` module, shared UI components"
+  },
+  {
+   "id": "A4",
+   "path": "docs/STYLE_GUIDE.md",
+   "purpose": "C-50…C-54 plus bass/riff/voicing constraints used by the rule checker"
+  },
+  {
+   "id": "A5",
+   "path": "docs/OPEN_DECISIONS.md",
+   "purpose": "D-19 placement, D-21/D-22 open"
+  },
+  {
+   "id": "A6",
+   "path": "docs/research/07-composition-notation.md",
+   "purpose": "Knowledge base"
+  },
+  {
+   "id": "A7",
+   "path": "content/modules/composition/module.json",
+   "purpose": "Composition learning path (4 levels, 8 units, 24 lessons)"
+  },
+  {
+   "id": "A8",
+   "path": "content/generators/composition.json",
+   "purpose": "Composition generators and data (clefs, ranges, instruments, key signatures, briefs)"
+  },
+  {
+   "id": "A9",
+   "path": "WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.addendum-2026-11-29b.md",
+   "purpose": "Verbatim owner addendum 2"
+  }
+ ],
+ "acceptance_criteria": [
+  {
+   "id": "AC1",
+   "condition": "Notebook: create/open/save/delete documents; grand staff by default, treble-only and bass-only layouts; key (≤ 6 ♯/♭), time (metronome meters) and tempo selectable; input by staff (duration then pitch, shortcuts), on-screen piano, fretboard and MIDI; undo/redo; transpose with correct spelling.",
+   "verification": {
+    "kind": "command",
+    "instruction": "npx vitest run src/views/composition && cargo test --manifest-path src-tauri/Cargo.toml score",
+    "expected_result": "all pass"
+   }
+  },
+  {
+   "id": "AC2",
+   "condition": "Instrument views highlight the selected and playing note on piano and fretboard simultaneously with the C-52 octave rule and a concert-pitch toggle.",
+   "verification": {
+    "kind": "command",
+    "instruction": "npx vitest run src/lib/instruments src/views/composition",
+    "expected_result": "all pass"
+   }
+  },
+  {
+   "id": "AC3",
+   "condition": "Score model: bar completeness, beaming C-50, ranges C-51, spelling C-23 and JSON round-trip of compositions/*.json.",
+   "verification": {
+    "kind": "command",
+    "instruction": "cargo test --manifest-path src-tauri/Cargo.toml score::",
+    "expected_result": "all pass incl. property tests over generated scores"
+   }
+  },
+  {
+   "id": "AC4",
+   "condition": "Rule checker for briefs (C-10…C-14, C-21, C-22, C-30…C-32, C-50, C-51) reports bar + rule per failure and never a single correct answer.",
+   "verification": {
+    "kind": "command",
+    "instruction": "cargo test --manifest-path src-tauri/Cargo.toml score::rules",
+    "expected_result": "fixtures of passing and failing solutions per brief behave as expected"
+   }
+  },
+  {
+   "id": "AC5",
+   "condition": "Every lesson of the composition module is playable end to end.",
+   "verification": {
+    "kind": "command",
+    "instruction": "npm run test:content-playable -- --module composition --check-log",
+    "expected_result": "all 24 lessons pass scripted runs"
+   }
+  },
+  {
+   "id": "AC6",
+   "condition": "Playback of documents through the Rust engine with the sound palette over an optional groove; playhead and instrument highlights in sync.",
+   "verification": {
+    "kind": "observation",
+    "instruction": "Owner plays the 8-bar sketch lesson result and a free document",
+    "expected_result": "audible, in time, highlights follow"
+   }
+  },
+  {
+   "id": "AC7",
+   "condition": "Every notebook action is logged (composition.* events incl. import, bar boxes, TAB/fingering overrides, tempo changes; SPEC §3.4b).",
+   "verification": {
+    "kind": "command",
+    "instruction": "npm run test:content-playable -- --module composition --check-log",
+    "expected_result": "composition.* events with expected fields"
+   }
+  },
+  {
+   "id": "AC8",
+   "condition": "D-21/D-22 outcomes implemented as decided (e.g. MusicXML/MIDI export validated by re-import tests, piano-roll view).",
+   "verification": {
+    "kind": "command",
+    "instruction": "cargo test --manifest-path src-tauri/Cargo.toml score::export",
+    "expected_result": "pass (or criterion removed if the owner declines)"
+   }
+  },
+  {
+   "id": "AC9",
+   "condition": "D-20 sync for every PASS step; PR ready at the end.",
+   "verification": {
+    "kind": "command",
+    "instruction": "git log --format=%B origin/phase/p4-composition | grep -c \"Phase-Sync: task=p4-composition\"",
+    "expected_result": "≥ number of PASS steps"
+   }
+  },
+  {
+   "id": "AC10",
+   "condition": "PDF import: pages rendered offline next to the notebook; bar boxes can be drawn and linked to bars; the active box lights up during editing and playback.",
+   "verification": {
+    "kind": "command",
+    "instruction": "npx vitest run src/views/composition/pdf",
+    "expected_result": "all pass (rendering mocked, box↔bar mapping, persistence in compositions/*.json)"
+   }
+  },
+  {
+   "id": "AC11",
+   "condition": "MusicXML import of clefs, key, meter, notes, ties, chord symbols, fingerings and string/fret technical marks into the score model.",
+   "verification": {
+    "kind": "command",
+    "instruction": "cargo test --manifest-path src-tauri/Cargo.toml score::import_musicxml",
+    "expected_result": "fixtures (incl. files exported by MuseScore Studio) round-trip without loss of the listed elements"
+   }
+  },
+  {
+   "id": "AC12",
+   "condition": "TAB and fingering: TAB staff for guitar/bass, positions minimising hand movement, overridable; finger numbers by position; piano fingering from the score, auto-suggestion marked approximate; all visible during playback.",
+   "verification": {
+    "kind": "command",
+    "instruction": "cargo test --manifest-path src-tauri/Cargo.toml score::fingering && npx vitest run src/lib/notation",
+    "expected_result": "all pass"
+   }
+  },
+  {
+   "id": "AC13",
+   "condition": "BPM can be changed while a document plays (30–300), applied at the next 16th without stopping; playhead and highlights stay in sync.",
+   "verification": {
+    "kind": "command",
+    "instruction": "cargo test --manifest-path src-tauri/Cargo.toml sequencer score::playback",
+    "expected_result": "tempo change applies at next unit, no gap, events logged"
+   }
+  },
+  {
+   "id": "AC14",
+   "condition": "Release gate (D-23): on a Windows 10 VM without WebView2 the installer declines/accepts WebView2 correctly, the app starts, and the input-rate drop-down behaves per research 08 (Windows section).",
+   "verification": {
+    "kind": "observation",
+    "instruction": "Run the Phase 4 release build on the Windows 10 VM (decline, then accept WebView2), open Settings → Audio with a USB microphone",
+    "expected_result": "decline installs nothing with an actionable message; accept installs WebView2 then the app; rate list and hint as specified"
+   }
+  },
+  {
+   "id": "AC15",
+   "condition": "PDF export (D-25): vector PDF of the user document with selectable staff / TAB / fingering / chord symbols / header / bar numbers, A4 or Letter, same layout as on screen, offline, saved via dialog, logged.",
+   "verification": {
+    "kind": "command",
+    "instruction": "cargo test --manifest-path src-tauri/Cargo.toml score::export_pdf && npx vitest run src/views/composition/export",
+    "expected_result": "PDF parses, page count and embedded text (title, bar numbers, finger numbers) as expected for fixtures; options respected"
+   }
+  }
+ ],
+ "approval": {
+  "status": "pending",
+  "evidence": null
+ },
+ "payload": {
+  "implementation_prompt": "Implement SPEC §3.4b Composizione on top of Phase 3. Rust `score` module (ARCHITECTURE §3): document → parts → measures → notes/rests with spelling, durations, dots, ties, chord symbols; validation (C-50, C-51, C-52, C-23), conversion to sequencer events, (de)serialization of <data>/compositions/*.json with atomic writes and schema field; rule checker for content/generators/composition.json briefs (C-53). Svelte view src/views/Composition.svelte + src/views/composition/*: document list, notebook with the Phase 3 Staff (grand staff default), toolbar for clef/key/time/tempo/bars, staff input (duration then pitch, keys 1–6 . 0 T, A–G, arrows, +/-), piano/fretboard/MIDI input, chord symbols, undo/redo, copy/paste, transpose, playback with playhead and instrument highlights, rule-check panel with per-bar feedback codes (content/feedback comp.*). Composition lesson player for exercise types note_name_identify, note_place, staff_to_instrument, instrument_to_staff, key_signature_identify, rhythm_notate, compose_task. Sidebar entry after Orecchio; Ctrl+1…8. IT/EN strings. Log every action (composition.*). Revision 2: PDF import (pdfjs-dist, Apache-2.0, offline worker) shown next to the notebook with bar boxes linked to bars; MusicXML 4.0 import into the score model (incl. fingering and string/fret marks); TAB staff (VexFlow TabStave) with a position/fingering solver for guitar/bass (minimise hand movement, overridable), piano fingering from the score with an approximate single-line suggestion; live BPM change during playback (sequencer applies at next 16th); final release-gate step on a Windows 10 VM (D-23, AC14) before sharing any build. Implement D-21 as decided by the owner. No bundled OMR (D-24 c). Revision 3: PDF export (D-25) — vector PDF from the VexFlow SVG via a Rust converter (verify licence, e.g. svg2pdf/usvg), options staff/TAB/fingering/chord symbols/header/bar numbers, A4/Letter, save dialog, composition.export_pdf log event.",
+  "done_when": "AC1–AC15 PASS with evidence (AC14 on a real Windows 10 VM); deviations in docs/PHASE4_NOTES.md; PR from phase/p4-composition ready for the owner."
+ },
+ "next_action": "Planner drafts plan.r1.json after Phase 3 is merged and D-21 is decided; human approval before Executor."
+}

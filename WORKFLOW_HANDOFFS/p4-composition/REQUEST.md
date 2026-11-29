@@ -15,3 +15,7 @@ The full message also contained CR-01 and the GitHub-sync request (see `WORKFLOW
 > Inoltre, a sezione compose permettera` di importare il pdf di un foglio pentagrammato e di trascriverlo virtualmente nella sezione compose? Vorrei che questa cosa fosse possibile farla facendo vedere il pentagramma sul PC e anche possibilita di cambiarne il tempo (BPM) del metronomo e di tedere tabulature e diteggiature mentre la treascrittura e` in esecuzione.
 
 > Per il momento non ho un PC con windows 10 ma ci atrezziamo in seguito con una VM [...] tenendo traccia del test su windows 10 in una fase che ritieni sia quella necessaria (entro la quale necessariamente dovremmo fare la cosa).
+
+## Addendum 2 — 2026-11-29 (verbatim)
+
+> non vorrei interromperti ma ovviamente nella sezione compose aggiungi anche la possibilita di esportare il pentagramma o le tabulature/difeggiature in pdf scritte da chi usa l'applicativo
