@@ -117,8 +117,9 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** camelCase → kebab-case; digits stay attached ("surface3" → "surface3", as the components use it). */
 function kebab(s: string): string {
-  return s.replace(/[A-Z0-9]/g, (m) => '-' + m.toLowerCase());
+  return s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
 }
 
 /** CSS custom properties for one theme. */
