@@ -231,6 +231,8 @@ pub struct AudioSettings {
     pub buffer_frames: u32,
     pub output_latency_ms: f32,
     pub input_latency_ms: f32,
+    /// the tap latency was measured (first-run calibration, Phase 3 S7)
+    pub input_latency_calibrated: bool,
 }
 
 impl Default for AudioSettings {
@@ -242,6 +244,7 @@ impl Default for AudioSettings {
             buffer_frames: 512,
             output_latency_ms: 0.0,
             input_latency_ms: 0.0,
+            input_latency_calibrated: false,
         }
     }
 }
@@ -252,6 +255,8 @@ pub struct MidiSettings {
     pub input_device: Option<String>,
     pub note_filter: Option<Vec<u8>>,
     pub latency_ms: f32,
+    /// the MIDI latency was measured (Phase 3 S7)
+    pub latency_calibrated: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -283,6 +288,43 @@ impl Default for FeelSettings {
     }
 }
 
+/// How the rhythm exercises say the time (S7, docs/research/10-counting-aloud.md).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum CountingStyle {
+    /// "1 e & a"
+    #[default]
+    Numbers,
+    /// "ta ka di mi"
+    Takadimi,
+    /// "ta ka", "ta ki ta" groups
+    Konnakol,
+    /// Italian words ("dón-do-la")
+    WordsIt,
+    /// English words ("pine-ap-ple")
+    WordsEn,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CountingSettings {
+    pub style: CountingStyle,
+    /// say the count along with clicks before each tap exercise
+    pub count_along: bool,
+    /// show the rhythm's notes on the staff in read-and-tap and listen-and-repeat
+    pub show_notes: bool,
+}
+
+impl Default for CountingSettings {
+    fn default() -> Self {
+        Self {
+            style: CountingStyle::default(),
+            count_along: true,
+            show_notes: true,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum LogLevel {
@@ -304,6 +346,7 @@ pub struct Settings {
     pub audio: AudioSettings,
     pub midi: MidiSettings,
     pub feel: FeelSettings,
+    pub counting: CountingSettings,
     pub a4_hz: f32,
     pub daily_goal_xp: u32,
     pub reduced_motion: bool,
@@ -321,6 +364,7 @@ impl Default for Settings {
             audio: AudioSettings::default(),
             midi: MidiSettings::default(),
             feel: FeelSettings::default(),
+            counting: CountingSettings::default(),
             a4_hz: 440.0,
             daily_goal_xp: 20,
             reduced_motion: false,

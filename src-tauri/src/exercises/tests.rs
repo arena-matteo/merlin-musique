@@ -592,6 +592,14 @@ fn exercises_tuner_and_composition_keys_are_consistent() {
 fn content_playable_report() {
     let out = std::env::var("CONTENT_PLAYABLE_OUT").expect("CONTENT_PLAYABLE_OUT");
     let score_items = std::env::var("CONTENT_PLAYABLE_MODE").as_deref() != Ok("load");
+    let check_log = std::env::var("CONTENT_PLAYABLE_LOG").as_deref() == Ok("1");
+    // --module rhythm,ear: only these modules (empty = all)
+    let modules: Vec<String> = std::env::var("CONTENT_PLAYABLE_MODULES")
+        .unwrap_or_default()
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
     let salts: u64 = std::env::var("CONTENT_PLAYABLE_SALTS")
         .ok()
         .and_then(|s| s.parse().ok())
@@ -609,7 +617,16 @@ fn content_playable_report() {
             return;
         }
     };
-    for (unit, lesson) in c.lessons() {
+    let selected: Vec<_> = c
+        .lessons()
+        .filter(|(u, _)| modules.is_empty() || modules.contains(&u.module))
+        .collect();
+    let log_runs = if check_log {
+        scripted_log_runs(&selected)
+    } else {
+        Default::default()
+    };
+    for (unit, lesson) in selected.iter().copied() {
         let mut exercises = Vec::new();
         for ex in &lesson.exercises {
             let (mut generated, mut scored, mut ok) = (0, 0, true);
@@ -645,16 +662,193 @@ fn content_playable_report() {
             }
             exercises.push(serde_json::json!({"id": ex.id, "kind": ex.kind, "generated": generated, "scored": scored, "ok": ok}));
         }
-        lessons.push(
-            serde_json::json!({"id": lesson.id, "module": unit.module, "exercises": exercises}),
-        );
+        let mut entry =
+            serde_json::json!({"id": lesson.id, "module": unit.module, "exercises": exercises});
+        if check_log {
+            let problems = log_runs.get(&lesson.id).cloned().unwrap_or_default();
+            errors.extend(problems.iter().map(|p| format!("{}: log: {p}", lesson.id)));
+            entry["log"] = serde_json::json!({"ok": problems.is_empty(), "problems": problems});
+        }
+        lessons.push(entry);
     }
     let report = serde_json::json!({
         "contentVersion": c.manifest.content_version,
         "mode": if score_items { "score" } else { "load" },
+        "modules": modules,
+        "checkLog": check_log,
         "salts": salts,
         "lessons": lessons,
         "errors": errors,
     });
     std::fs::write(&out, serde_json::to_string_pretty(&report).unwrap()).unwrap();
+}
+
+/// Run every selected lesson through `session::Lessons` (as the UI does: load, items,
+/// perfect answers, completion) on a temporary data folder, then check the activity
+/// log it wrote: lesson.load, exercise.start / answer / end with their fields and
+/// lesson.complete. Composition: load and items only (player in Phase 4).
+/// Returns lesson id → problems.
+fn scripted_log_runs(
+    lessons: &[(&content::Unit, &content::Lesson)],
+) -> std::collections::BTreeMap<String, Vec<String>> {
+    use crate::logging::Logger;
+    use crate::storage::{DataDir, LogLevel, learner::Learner};
+    use serde_json::Value;
+    use std::collections::BTreeMap;
+
+    let tmp = tempfile::tempdir().expect("temp dir");
+    let data = DataDir {
+        path: tmp.path().to_path_buf(),
+        portable: false,
+    };
+    std::fs::create_dir_all(data.logs()).expect("logs dir");
+    let logger = Logger::start(data.logs(), LogLevel::Debug);
+    let learner = std::sync::Mutex::new(Learner::load(&data).expect("learner").0);
+    let rt = runtime::Runtime::load(&repo_content_dir());
+    let s = session::Lessons {
+        rt: &rt,
+        learner: &learner,
+        logger: &logger,
+        data: &data,
+    };
+    let mut problems: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (unit, lesson) in lessons {
+        let p = problems.entry(lesson.id.clone()).or_default();
+        let view = match s.load(&lesson.id, 0x5eed) {
+            Ok(v) => v,
+            Err(e) => {
+                p.push(format!("load: {e}"));
+                continue;
+            }
+        };
+        let salt = u64::from_str_radix(&view.salt, 16).unwrap_or(0x5eed);
+        let (mut sum, mut n) = (0.0, 0.0);
+        for ex in &lesson.exercises {
+            for i in 0..item_count(ex) {
+                let item = match s.next(&lesson.id, &ex.id, i, salt) {
+                    Ok(it) => it,
+                    Err(e) => {
+                        p.push(format!("{}/{i}: {e}", ex.id));
+                        continue;
+                    }
+                };
+                if unit.module == "composition" {
+                    continue;
+                }
+                match s.answer(&item.id, &perfect_answer(&item), Some(1500.0), &CTX) {
+                    Ok(sc) => {
+                        sum += sc.accuracy;
+                        n += 1.0;
+                    }
+                    Err(e) => p.push(format!("{}/{i} answer: {e}", ex.id)),
+                }
+            }
+        }
+        if unit.module != "composition" {
+            let acc = if n > 0.0 { sum / n } else { 1.0 };
+            if let Err(e) = s.complete(&lesson.id, acc, true) {
+                p.push(format!("complete: {e}"));
+            }
+        }
+    }
+    logger.flush();
+
+    // read the log back
+    let mut events: Vec<(String, Value)> = Vec::new();
+    for f in std::fs::read_dir(data.logs()).expect("logs").flatten() {
+        let name = f.file_name().to_string_lossy().to_string();
+        if !(name.starts_with("activity-") && name.ends_with(".jsonl")) {
+            continue;
+        }
+        for line in std::fs::read_to_string(f.path())
+            .unwrap_or_default()
+            .lines()
+        {
+            if let Ok(v) = serde_json::from_str::<Value>(line) {
+                let ev = v["event"].as_str().unwrap_or("").to_string();
+                events.push((ev, v["data"].clone()));
+            }
+        }
+    }
+    let of = |lesson: &str, ev: &str| -> Vec<&Value> {
+        events
+            .iter()
+            .filter(|(e, d)| e == ev && d["lessonId"] == lesson)
+            .map(|(_, d)| d)
+            .collect()
+    };
+    let has = |d: &Value, keys: &[&str]| -> Vec<String> {
+        keys.iter()
+            .filter(|k| d.get(**k).is_none_or(Value::is_null))
+            .map(|k| k.to_string())
+            .collect()
+    };
+    for (unit, lesson) in lessons {
+        let p = problems.entry(lesson.id.clone()).or_default();
+        let id = lesson.id.as_str();
+        if of(id, "lesson.load").is_empty() {
+            p.push("no lesson.load".into());
+        }
+        let composition = unit.module == "composition";
+        for ex in &lesson.exercises {
+            let items = item_count(ex) as usize;
+            let mine = |ev: &str| -> Vec<&Value> {
+                of(id, ev)
+                    .into_iter()
+                    .filter(|d| d["exerciseId"] == ex.id.as_str())
+                    .collect()
+            };
+            match mine("exercise.start").as_slice() {
+                [d] => {
+                    let missing = has(d, &["kind", "items", "salt"]);
+                    if !missing.is_empty() {
+                        p.push(format!("{} exercise.start without {missing:?}", ex.id));
+                    }
+                }
+                other => p.push(format!("{}: {} exercise.start events", ex.id, other.len())),
+            }
+            if composition {
+                continue;
+            }
+            let answers = mine("exercise.answer");
+            if answers.len() != items {
+                p.push(format!(
+                    "{}: {} exercise.answer events for {items} items",
+                    ex.id,
+                    answers.len()
+                ));
+            }
+            for d in &answers {
+                let missing = has(
+                    d,
+                    &[
+                        "itemId", "kind", "correct", "accuracy", "answer", "expected",
+                    ],
+                );
+                if !missing.is_empty() {
+                    p.push(format!("{} exercise.answer without {missing:?}", ex.id));
+                }
+            }
+            match mine("exercise.end").as_slice() {
+                [d] => {
+                    let missing = has(d, &["kind", "items", "correct", "accuracy", "passed"]);
+                    if !missing.is_empty() {
+                        p.push(format!("{} exercise.end without {missing:?}", ex.id));
+                    } else if d["correct"].as_u64() != Some(items as u64) || d["passed"] != true {
+                        p.push(format!("{} exercise.end of a perfect run: {d}", ex.id));
+                    }
+                }
+                other => p.push(format!("{}: {} exercise.end events", ex.id, other.len())),
+            }
+        }
+        if !composition {
+            match of(id, "lesson.complete").as_slice() {
+                [d] if has(d, &["accuracy", "passed", "best", "attempts"]).is_empty() => {}
+                [d] => p.push(format!("lesson.complete fields: {d}")),
+                other => p.push(format!("{} lesson.complete events", other.len())),
+            }
+        }
+    }
+    logger.shutdown();
+    problems
 }

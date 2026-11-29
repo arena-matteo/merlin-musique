@@ -57,6 +57,18 @@ describe('ActivityLog', () => {
 });
 
 describe('installGlobalErrorForwarding', () => {
+  it('keeps the benign ResizeObserver notice out of ui.error', async () => {
+    vi.useFakeTimers();
+    const sent: UiEvent[][] = [];
+    const target = new EventTarget() as unknown as Window;
+    const log = new ActivityLog(async (b) => void sent.push(b), 10);
+    installGlobalErrorForwarding(log, target);
+    target.dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' }));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(sent[0]?.[0]).toMatchObject({ event: 'ui.resize_observer_loop', level: 'debug' });
+    vi.useRealTimers();
+  });
+
   it('logs uncaught errors as ui.error', async () => {
     vi.useFakeTimers();
     const sent: UiEvent[][] = [];

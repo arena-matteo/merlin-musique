@@ -121,6 +121,46 @@ impl HeldNotes {
     }
 }
 
+/// Events the OS delivers in the first moments after a port opens were played
+/// before it opened (queued by the MIDI system): they arrive as one burst within a
+/// few ms. They are dropped so they never count as taps or leave notes stuck.
+pub const STALE_WINDOW_MS: f64 = 50.0;
+
+#[derive(Debug, Clone)]
+pub struct StaleGate {
+    opened_ms: f64,
+    dropped: u32,
+    reported: bool,
+}
+
+impl StaleGate {
+    pub fn new(opened_ms: f64) -> Self {
+        Self {
+            opened_ms,
+            dropped: 0,
+            reported: false,
+        }
+    }
+
+    /// `true` when an event arriving at `t_ms` is live.
+    pub fn accept(&mut self, t_ms: f64) -> bool {
+        if t_ms - self.opened_ms < STALE_WINDOW_MS {
+            self.dropped += 1;
+            return false;
+        }
+        true
+    }
+
+    /// Number of dropped events, once, after the window has passed.
+    pub fn take_report(&mut self) -> Option<u32> {
+        if self.reported || self.dropped == 0 {
+            return None;
+        }
+        self.reported = true;
+        Some(self.dropped)
+    }
+}
+
 /// What the UI receives on the `midi` event.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -184,6 +224,8 @@ impl Midi {
         let emit = self.emit.clone();
         let logger = self.logger.clone();
         let state = Arc::new(Mutex::new(HeldNotes::default()));
+        let mut gate = StaleGate::new(mono_ms());
+        let gate_port = port_name.clone();
         let conn = input
             .connect(
                 port,
@@ -191,6 +233,16 @@ impl Midi {
                 move |_stamp, bytes, _| {
                     // timestamp on the core clock as soon as the message arrives
                     let t = mono_ms();
+                    if !gate.accept(t) {
+                        return;
+                    }
+                    if let Some(n) = gate.take_report() {
+                        logger.info(
+                            Source::Midi,
+                            "midi.stale_dropped",
+                            json!({"port": gate_port, "count": n, "windowMs": STALE_WINDOW_MS}),
+                        );
+                    }
                     let Some(e) = parse(bytes, t) else { return };
                     let active = match state.lock() {
                         Ok(mut s) => {
@@ -323,6 +375,22 @@ mod tests {
     }
 
     #[test]
+    fn midi_events_queued_before_open_are_dropped() {
+        // burst at open (as seen on a USB keyboard: 30 note-ons within 2.3 ms), then live notes
+        let mut g = StaleGate::new(1000.0);
+        let burst = (0..30).map(|i| 1000.0 + i as f64 * 0.08);
+        assert!(burst.map(|t| g.accept(t)).all(|ok| !ok));
+        assert_eq!(g.take_report(), Some(30));
+        assert_eq!(g.take_report(), None, "reported once");
+        assert!(g.accept(1103.4));
+        assert!(g.accept(1382.8));
+        // nothing queued: nothing reported
+        let mut quiet = StaleGate::new(0.0);
+        assert!(quiet.accept(400.0));
+        assert_eq!(quiet.take_report(), None);
+    }
+
+    #[test]
     fn midi_ports_can_be_listed_without_hardware() {
         // CI machines may have no MIDI system at all: listing must not panic
         let _ = list_ports();
@@ -330,12 +398,18 @@ mod tests {
 
     /// Opens every MIDI input the OS lists for `MIDI_SECONDS` (default 5) and prints
     /// what arrives; play a few notes and the pedal on each device.
+    /// `MIDI_PORT=<text>` listens only to the ports whose name contains it.
     /// `cargo test -- --ignored live_midi_every_port --nocapture`
     #[test]
     #[ignore]
     fn live_midi_every_port() {
         let ports = list_ports().expect("MIDI system");
         println!("ports: {ports:?}");
+        let only = std::env::var("MIDI_PORT").ok().filter(|s| !s.is_empty());
+        let ports: Vec<String> = ports
+            .into_iter()
+            .filter(|p| only.as_deref().is_none_or(|o| p.contains(o)))
+            .collect();
         let secs: u64 = std::env::var("MIDI_SECONDS")
             .ok()
             .and_then(|s| s.parse().ok())
@@ -370,6 +444,30 @@ mod tests {
                     println!("{name}: {} events, {notes} note-ons", ev.len());
                     for e in ev.iter().take(12) {
                         println!("  {}", serde_json::to_string(e).unwrap());
+                    }
+                    // every note-on with its gap to the previous one: shows whether the
+                    // device delivers events live or in bursts
+                    let mut prev: Option<f64> = None;
+                    for e in ev.iter() {
+                        if let UiMidiEvent::Event {
+                            event:
+                                MidiEvent::NoteOn {
+                                    note,
+                                    velocity,
+                                    channel,
+                                    t_ms,
+                                },
+                            ..
+                        } = e
+                        {
+                            let gap = prev.map(|p| t_ms - p);
+                            println!(
+                                "  note_on {note:3} vel {velocity:3} ch {:2} at {t_ms:10.1} ms  gap {}",
+                                channel + 1,
+                                gap.map_or("-".into(), |g| format!("{g:8.1} ms"))
+                            );
+                            prev = Some(*t_ms);
+                        }
                     }
                 }
                 Err(e) => println!("{p}: cannot open ({e})"),

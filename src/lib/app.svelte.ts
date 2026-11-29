@@ -30,14 +30,20 @@ export interface Settings {
     bufferFrames: number;
     outputLatencyMs: number;
     inputLatencyMs: number;
+    /** Tap latency measured by the calibration (Phase 3 S7). */
+    inputLatencyCalibrated: boolean;
   };
-  midi: { inputDevice: string | null; noteFilter: number[] | null; latencyMs: number };
+  midi: { inputDevice: string | null; noteFilter: number[] | null; latencyMs: number; latencyCalibrated: boolean };
   feel: { laidBackMs: MsRange; pushedMs: MsRange };
+  /** how rhythm exercises say the time, and the count-along before tap exercises (S7) */
+  counting: { style: CountingStyle; countAlong: boolean; showNotes: boolean };
   a4Hz: number;
   dailyGoalXp: number;
   reducedMotion: boolean;
   logLevel: 'error' | 'warn' | 'info' | 'debug';
 }
+
+export type CountingStyle = 'numbers' | 'takadimi' | 'konnakol' | 'wordsIt' | 'wordsEn';
 
 export interface AppInfo {
   version: string;
@@ -57,9 +63,10 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   noteNaming: 'solfege',
   instrument: { type: 'guitar', strings: 6, tuningId: 'guitar-standard' },
-  audio: { outputDevice: null, inputDevice: null, inputRates: {}, bufferFrames: 512, outputLatencyMs: 0, inputLatencyMs: 0 },
-  midi: { inputDevice: null, noteFilter: null, latencyMs: 0 },
+  audio: { outputDevice: null, inputDevice: null, inputRates: {}, bufferFrames: 512, outputLatencyMs: 0, inputLatencyMs: 0, inputLatencyCalibrated: false },
+  midi: { inputDevice: null, noteFilter: null, latencyMs: 0, latencyCalibrated: false },
   feel: structuredClone(DEFAULT_FEEL),
+  counting: { style: 'numbers', countAlong: true, showNotes: true },
   a4Hz: 440,
   dailyGoalXp: 20,
   reducedMotion: false,

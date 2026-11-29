@@ -210,7 +210,8 @@ fn rhythm_item(ctx: &mut Ctx, show_notation: bool) -> Result<Generated, GenError
     let focus = ctx.params.strs("focus");
     let bars = ctx.params.int_or("bars", 1) as u32;
     let meter_id = ctx.params.str_or("meter", "4-4");
-    let pulses = bar_pulses(meter(ctx, &meter_id)?, bars);
+    let mdef = meter(ctx, &meter_id)?.clone();
+    let pulses = bar_pulses(&mdef, bars);
     let (feel, ratio) = feel_of(ctx);
     let tie = ctx.params.bool_or("tieAnticipations", false);
     let r = build_cells(ctx, &pool, &focus, &pulses, tie, &feel, ratio)?;
@@ -240,8 +241,24 @@ fn rhythm_item(ctx: &mut Ctx, show_notation: bool) -> Result<Generated, GenError
     );
     m.set("onsetsBeats", r.onsets.clone());
     m.set("tiedBeats", r.tied.clone());
+    // the cells' slot strings ("x.x.", "x..") for the notation in the UI
+    let cell_slots: Vec<String> = r
+        .cells
+        .iter()
+        .map(|c| {
+            ctx.data()
+                .cells
+                .get(c)
+                .map(|d| d.slots.clone())
+                .unwrap_or_default()
+        })
+        .collect();
+    m.set("cellSlots", cell_slots);
     m.set("barPulses", pulses);
     m.set("poolSize", pool.len());
+    // for the staff: "7/8" with its groups, "4/4|3/4" for changing meters
+    m.set("meterSignature", mdef.signature.as_str());
+    m.set("meterGrouping", mdef.grouping.clone());
     // laid-back / pushed move the backbeats (C-41): beats 2 and 4 of 4/4 bars,
     // the first pulse of the last group in odd meters (C-42)
     let feel_shift: Vec<bool> = if matches!(m.feel.as_deref(), Some("laidback" | "pushed")) {
@@ -414,6 +431,9 @@ pub fn dictation(ctx: &mut Ctx) -> Result<Generated, GenError> {
             r = rebuild(ctx, &cells, &pulses)?;
         }
         m.rhythm = r.cells.clone();
+        // the dictated rhythm is heard on a woodblock over the groove
+        m.set("onsetsBeats", r.onsets.clone());
+        m.set("playRhythm", true);
         (
             r.slots.clone(),
             r.slots_per_beat,
@@ -1159,6 +1179,44 @@ mod tests {
             panic!()
         };
         (onsets_ms.clone(), *beat_ms)
+    }
+
+    #[test]
+    fn exercises_rhythm_feedback_says_where() {
+        let c = content();
+        let (it, ex) = item(&c, "rhythm.cells", |_| true);
+        let (on, beat) = taps_of(&it);
+        let fb = |times: Vec<f64>| {
+            let s = score(
+                &it,
+                &ex,
+                &UserAnswer::Taps {
+                    times_ms: times,
+                    source: None,
+                },
+                &ScoreContext::default(),
+            )
+            .unwrap();
+            s.feedback
+                .iter()
+                .map(|f| (f.code.clone(), f.params.get("slot").cloned()))
+                .collect::<Vec<_>>()
+        };
+        // no taps: the first note is missing, on beat 1 (never a message with empty placeholders)
+        assert_eq!(
+            fb(vec![]),
+            vec![("rhythm.missed_note".into(), Some(json!("1")))]
+        );
+        // one tap too many, on the "&" of beat 1
+        let mut extra = on.clone();
+        extra.push(beat * 0.5);
+        extra.sort_by(f64::total_cmp);
+        if !on.iter().any(|o| (o - beat * 0.5).abs() < 1.0) {
+            assert_eq!(
+                fb(extra),
+                vec![("rhythm.extra_tap".into(), Some(json!("1 &")))]
+            );
+        }
     }
 
     #[test]

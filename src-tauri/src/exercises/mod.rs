@@ -17,6 +17,7 @@ pub mod rhythm;
 pub mod rng;
 pub mod runtime;
 pub mod score;
+pub mod session;
 pub mod tuner;
 
 use crate::theory::{Note, PitchClass, TheoryError};

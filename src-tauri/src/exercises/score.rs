@@ -37,6 +37,35 @@ impl Feedback {
     }
 }
 
+/// Pulses per bar of an item (`barPulses`), default 4/4.
+fn bar_pulses_of(m: &super::Material) -> Vec<u32> {
+    m.extra
+        .get("barPulses")
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default()
+}
+
+/// Counting name of a time: beat in its bar plus "e", "&", "a" for 16ths
+/// ("1", "2 e", "3 &", "4 a"); other subdivisions round to the nearest of those.
+pub fn slot_name(ms: f64, beat_ms: f64, bar_pulses: &[u32]) -> String {
+    let beats = (ms / beat_ms).max(0.0);
+    let q = (beats * 4.0).round() / 4.0;
+    let (mut beat, frac) = (q.floor(), q - q.floor());
+    for &n in bar_pulses.iter().chain(std::iter::repeat(&4)) {
+        if beat < n as f64 || n == 0 {
+            break;
+        }
+        beat -= n as f64;
+    }
+    let n = beat as u32 + 1;
+    match (frac * 4.0).round() as u32 {
+        1 => format!("{n} e"),
+        2 => format!("{n} &"),
+        3 => format!("{n} a"),
+        _ => n.to_string(),
+    }
+}
+
 /// SPEC §6.3 windows in ms for a beat of `beat_ms` (a 16th is beat/4).
 pub fn windows(beat_ms: f64) -> (f64, f64, f64) {
     let s16 = beat_ms / 4.0;
@@ -293,10 +322,22 @@ pub fn score(
             if !steady_ok {
                 ms("rhythm.unsteady", steady);
             }
-            if extra > 0 && fb.is_empty() {
-                fb.push(Feedback::new("rhythm.extra_tap"));
-                fb.last_mut()
-                    .map(|f| f.params.insert("slot".into(), json!(extra)));
+            // where: the first extra tap, else the first missed note ("2 e", "3 &")
+            let pulses = bar_pulses_of(&item.material);
+            if fb.is_empty() {
+                if let Some(i) = used.iter().position(|u| !*u) {
+                    let mut f = Feedback::new("rhythm.extra_tap");
+                    f.params
+                        .insert("slot".into(), json!(slot_name(taps[i], *beat_ms, &pulses)));
+                    fb.push(f);
+                } else if let Some(k) = offsets.iter().position(Option::is_none) {
+                    let mut f = Feedback::new("rhythm.missed_note");
+                    f.params.insert(
+                        "slot".into(),
+                        json!(slot_name(onsets_ms[k], *beat_ms, &pulses)),
+                    );
+                    fb.push(f);
+                }
             }
             let worst = measured.iter().fold(0.0f64, |m, d| m.max(d.abs()));
             if !measured.is_empty() {
@@ -315,6 +356,7 @@ pub fn score(
                              "sdMs": (sd * 10.0).round() / 10.0,
                              "driftMs": (drift * 10.0).round() / 10.0, "steadyMs": (steady * 10.0).round() / 10.0,
                              "hits": hits, "extra": extra, "windowMs": limit,
+                             "windowsMs": [perfect, good, ok],
                              "latencyMs": latency, "feelShiftMs": shift});
             let min = pass.map_or(0.8, |p| p.min_accuracy);
             (acc >= min && drift_ok && steady_ok, acc, fb)
@@ -393,6 +435,22 @@ pub fn score(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn rhythm_slot_names_count_beats_and_sixteenths() {
+        use super::slot_name;
+        // 500 ms beats, 4/4
+        assert_eq!(slot_name(0.0, 500.0, &[4, 4]), "1");
+        assert_eq!(slot_name(625.0, 500.0, &[4, 4]), "2 e");
+        assert_eq!(slot_name(1250.0, 500.0, &[4, 4]), "3 &");
+        assert_eq!(slot_name(1875.0, 500.0, &[4, 4]), "4 a");
+        // bar 2 starts again from 1; 7/8 bars of 7 pulses
+        assert_eq!(slot_name(2000.0, 500.0, &[4, 4]), "1");
+        assert_eq!(slot_name(3500.0, 500.0, &[7, 7]), "1");
+        assert_eq!(slot_name(3000.0, 500.0, &[7, 7]), "7");
+        // a triplet rounds to the nearest 16th
+        assert_eq!(slot_name(500.0 / 3.0, 500.0, &[]), "1 e");
+    }
+
     use super::*;
 
     #[test]

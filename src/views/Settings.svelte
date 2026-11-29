@@ -3,7 +3,9 @@
   import { save } from '@tauri-apps/plugin-dialog';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
   import Download from '@lucide/svelte/icons/download';
-  import { app, DEFAULT_FEEL } from '../lib/app.svelte';
+  import { app, DEFAULT_FEEL, type CountingStyle } from '../lib/app.svelte';
+  import { COUNTING_STYLES } from '../lib/rhythm/counting';
+  import type { MessageKey } from '../lib/i18n';
   import { track } from '../lib/log';
   import { shortcutMap } from '../lib/shell/shortcuts';
   import Button from '../lib/ui/Button.svelte';
@@ -167,6 +169,39 @@
           label: `${v} (${((v / 48000) * 1000).toFixed(1)} ms @ 48 kHz)`,
         }))}
         onchange={(v) => app.updateSettings((x) => (x.audio.bufferFrames = Number(v)))}
+      />
+    </Row>
+  </section>
+
+  <section>
+    <h2>{app.t('settings.counting')}</h2>
+    <p class="muted intro">{app.t('settings.countingHelp')}</p>
+    <Row label={app.t('settings.countingStyle')}>
+      <Select
+        logId="settings.counting.style"
+        label={app.t('settings.countingStyle')}
+        value={s.counting.style}
+        options={COUNTING_STYLES.map((v) => ({
+          value: v,
+          label: `${app.t(`settings.countingStyles.${v}` as MessageKey)} — ${app.t(`settings.countingExamples.${v}` as MessageKey)}`,
+        }))}
+        onchange={(v) => app.updateSettings((x) => (x.counting.style = v as CountingStyle))}
+      />
+    </Row>
+    <Row label={app.t('settings.countAlong')} help={app.t('settings.countAlongHelp')}>
+      <Switch
+        logId="settings.counting.count_along"
+        label={app.t('settings.countAlong')}
+        checked={s.counting.countAlong}
+        onchange={(v) => app.updateSettings((x) => (x.counting.countAlong = v))}
+      />
+    </Row>
+    <Row label={app.t('settings.showNotes')} help={app.t('settings.showNotesHelp')}>
+      <Switch
+        logId="settings.counting.show_notes"
+        label={app.t('settings.showNotes')}
+        checked={s.counting.showNotes}
+        onchange={(v) => app.updateSettings((x) => (x.counting.showNotes = v))}
       />
     </Row>
   </section>

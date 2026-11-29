@@ -13,7 +13,32 @@ const MAX_ITEMS: usize = 512;
 
 pub struct Runtime {
     content: Result<Content, String>,
-    items: Mutex<(BTreeMap<String, Item>, VecDeque<String>)>,
+    items: Mutex<(ItemMap, VecDeque<String>)>,
+    /// open exercises: answers so far, for `exercise.end`
+    tallies: Mutex<BTreeMap<String, Tally>>,
+}
+
+/// item id → (item, salt of the lesson attempt)
+type ItemMap = BTreeMap<String, (Item, u64)>;
+
+/// Answers of one exercise in one lesson attempt.
+#[derive(Debug, Default)]
+struct Tally {
+    items: u32,
+    /// item index → (correct, accuracy)
+    answers: BTreeMap<u32, (bool, f64)>,
+}
+
+/// An exercise whose items have all been answered.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExerciseEnd {
+    pub items: u32,
+    pub correct: u32,
+    pub accuracy: f64,
+}
+
+fn tally_key(lesson_id: &str, exercise_id: &str, salt: u64) -> String {
+    format!("{lesson_id}/{exercise_id}/{salt:x}")
 }
 
 impl Runtime {
@@ -21,6 +46,7 @@ impl Runtime {
         Self {
             content: Content::load(dir).map_err(|e: ContentError| e.to_string()),
             items: Mutex::new((BTreeMap::new(), VecDeque::new())),
+            tallies: Mutex::new(BTreeMap::new()),
         }
     }
 
@@ -63,7 +89,7 @@ impl Runtime {
             .lock()
             .map_err(|_| GenError("state poisoned".into()))?;
         let (map, order) = &mut *g;
-        if map.insert(item.id.clone(), item.clone()).is_none() {
+        if map.insert(item.id.clone(), (item.clone(), salt)).is_none() {
             order.push_back(item.id.clone());
         }
         while order.len() > MAX_ITEMS {
@@ -81,17 +107,66 @@ impl Runtime {
             .lock()
             .map_err(|_| GenError("state poisoned".into()))?;
         g.0.get(item_id)
-            .cloned()
+            .map(|(i, _)| i.clone())
             .ok_or_else(|| GenError(format!("unknown or expired item {item_id}")))
     }
 
+    /// Number of items of an exercise.
+    pub fn items_of(&self, lesson_id: &str, exercise_id: &str) -> Result<u32, GenError> {
+        let c = self.content()?;
+        c.lesson(lesson_id)
+            .and_then(|(_, l)| l.exercises.iter().find(|e| e.id == exercise_id))
+            .map(item_count)
+            .ok_or_else(|| GenError(format!("unknown exercise {lesson_id}/{exercise_id}")))
+    }
+
+    /// Start (or restart) the tally of an exercise attempt.
+    pub fn begin_exercise(&self, lesson_id: &str, exercise_id: &str, salt: u64, items: u32) {
+        if let Ok(mut t) = self.tallies.lock() {
+            // attempts left open (lesson quit) are dropped first
+            if t.len() > 64 {
+                t.clear();
+            }
+            t.insert(
+                tally_key(lesson_id, exercise_id, salt),
+                Tally {
+                    items,
+                    ..Default::default()
+                },
+            );
+        }
+    }
+
+    /// Record an answer; returns the summary once every item has been answered.
+    fn record(&self, item: &Item, salt: u64, correct: bool, accuracy: f64) -> Option<ExerciseEnd> {
+        let items = self.items_of(&item.lesson_id, &item.exercise_id).ok()?;
+        let mut t = self.tallies.lock().ok()?;
+        let key = tally_key(&item.lesson_id, &item.exercise_id, salt);
+        let tally = t.entry(key.clone()).or_insert_with(|| Tally {
+            items,
+            ..Default::default()
+        });
+        tally.answers.insert(item.index, (correct, accuracy));
+        if (tally.answers.len() as u32) < tally.items {
+            return None;
+        }
+        let tally = t.remove(&key)?;
+        let n = tally.answers.len().max(1) as f64;
+        Some(ExerciseEnd {
+            items: tally.items,
+            correct: tally.answers.values().filter(|(c, _)| *c).count() as u32,
+            accuracy: tally.answers.values().map(|(_, a)| a).sum::<f64>() / n,
+        })
+    }
+
+    /// Score an answer. The third value is set when it completes its exercise.
     pub fn answer(
         &self,
         item_id: &str,
         answer: &UserAnswer,
         ctx: &super::score::ScoreContext,
-    ) -> Result<(Item, Score), GenError> {
-        let item = {
+    ) -> Result<(Item, Score, Option<ExerciseEnd>), GenError> {
+        let (item, salt) = {
             let g = self
                 .items
                 .lock()
@@ -110,7 +185,8 @@ impl Runtime {
             .find(|e| e.id == item.exercise_id)
             .ok_or_else(|| GenError("exercise gone".into()))?;
         let s = score(&item, ex, answer, ctx)?;
-        Ok((item, s))
+        let end = self.record(&item, salt, s.correct, s.accuracy);
+        Ok((item, s, end))
     }
 }
 
@@ -132,10 +208,12 @@ mod tests {
         let crate::exercises::Answer::Choice { id } = item.answer.clone() else {
             panic!()
         };
-        let (_, s) = rt
+        let (_, s, end) = rt
             .answer(&item.id, &UserAnswer::Choice { id }, &Default::default())
             .unwrap();
         assert!(s.correct);
+        // the exercise has more items: not over yet
+        assert_eq!(end, None);
         assert!(
             rt.answer("nope", &UserAnswer::Done, &Default::default())
                 .is_err()

@@ -437,13 +437,41 @@ pub fn tuner_stop_tone(state: State<'_, AppState>) -> AudioResult<()> {
 
 // ---- lessons and exercise items (Phase 3 S2) ---------------------------------------
 
-fn exercise_err(state: &AppState, what: &str, e: crate::exercises::GenError) -> CmdError {
-    state.logger.error(
-        Source::Core,
-        "exercise.error",
-        json!({"action": what, "detail": e.0}),
-    );
+impl AppState {
+    /// Lesson attempts (load, items, answers, completion) with their log events.
+    pub fn lessons(&self) -> crate::exercises::session::Lessons<'_> {
+        crate::exercises::session::Lessons {
+            rt: &self.exercises,
+            learner: &self.learner,
+            logger: &self.logger,
+            data: &self.data,
+        }
+    }
+}
+
+fn exercise_cmd_err(e: crate::exercises::GenError) -> CmdError {
     CmdError::new("exercise_error", e.0)
+}
+
+/// Levels, units and lessons of a module with the learner's progress.
+#[tauri::command]
+pub fn module_outline(
+    state: State<'_, AppState>,
+    module: String,
+) -> CmdResult<crate::exercises::session::ModuleOutline> {
+    state.lessons().outline(&module).map_err(exercise_cmd_err)
+}
+
+/// Feedback messages of the content (code → it/en text with `{placeholders}`).
+#[tauri::command]
+pub fn feedback_messages(
+    state: State<'_, AppState>,
+) -> CmdResult<std::collections::BTreeMap<String, crate::exercises::content::Localized>> {
+    state
+        .exercises
+        .content()
+        .map(|c| c.feedback.clone())
+        .map_err(exercise_cmd_err)
 }
 
 /// Open a lesson: its exercises plus a fresh salt, so every attempt gets new items.
@@ -453,16 +481,10 @@ pub fn lesson_load(
     lesson_id: String,
 ) -> CmdResult<crate::exercises::LessonView> {
     let salt = uuid::Uuid::new_v4().as_u64_pair().0;
-    let view = state
-        .exercises
-        .lesson(&lesson_id, salt)
-        .map_err(|e| exercise_err(&state, "lesson_load", e))?;
-    state.logger.info(
-        Source::Core,
-        "lesson.load",
-        json!({"lessonId": view.id, "module": view.module, "exercises": view.exercises.len(), "salt": view.salt}),
-    );
-    Ok(view)
+    state
+        .lessons()
+        .load(&lesson_id, salt)
+        .map_err(exercise_cmd_err)
 }
 
 #[tauri::command]
@@ -474,20 +496,13 @@ pub fn item_next(
     salt: String,
 ) -> CmdResult<crate::exercises::Item> {
     let salt = u64::from_str_radix(&salt, 16).map_err(|e| CmdError::new("bad_salt", e))?;
-    let item = state
-        .exercises
+    state
+        .lessons()
         .next(&lesson_id, &exercise_id, index, salt)
-        .map_err(|e| exercise_err(&state, "item_next", e))?;
-    state.logger.info(
-        Source::Core,
-        "exercise.item",
-        json!({"itemId": item.id, "kind": item.kind, "skill": item.skill, "index": index}),
-    );
-    Ok(item)
+        .map_err(exercise_cmd_err)
 }
 
 /// Score an answer, append it to attempts.jsonl and reschedule the item's skill (FSRS).
-/// `elapsed_ms` (time to answer) feeds the Hard/Easy ratings; concept cards are not reviewed.
 #[tauri::command]
 pub fn item_answer(
     state: State<'_, AppState>,
@@ -500,68 +515,10 @@ pub fn item_answer(
         .lock()
         .map(|s| crate::exercises::score::ScoreContext::from_settings(&s))
         .unwrap_or_default();
-    let (item, score) = state
-        .exercises
-        .answer(&item_id, &answer, &ctx)
-        .map_err(|e| exercise_err(&state, "item_answer", e))?;
-    let now = time::OffsetDateTime::now_utc();
-    let reviewed = item.kind != "concept_card";
-    let rating = reviewed.then(|| {
-        crate::review::rating_for(
-            score.correct,
-            score.accuracy,
-            elapsed_ms,
-            score.timing.as_deref(),
-        )
-    });
-    let mut card = None;
-    if let (Some(skill), Some(r)) = (&item.skill, rating)
-        && let Ok(mut l) = state.learner.lock()
-    {
-        card = Some(l.review.record(skill, r, now));
-        if let Err(e) = l.save_review(&state.data) {
-            state.logger.error(
-                Source::Storage,
-                "review.save_error",
-                json!({"error": e.to_string()}),
-            );
-        }
-    }
-    if reviewed {
-        let attempt = storage::learner::Attempt {
-            ts: crate::review::fmt(now),
-            session: state.logger.session().to_string(),
-            lesson_id: item.lesson_id.clone(),
-            exercise_id: item.exercise_id.clone(),
-            item_key: item.skill.clone().unwrap_or_else(|| item.id.clone()),
-            correct: score.correct,
-            offsets_ms: score
-                .details
-                .get("offsetsMs")
-                .and_then(|v| serde_json::from_value(v.clone()).ok()),
-            answer: serde_json::to_value(&answer).unwrap_or_default(),
-            expected: serde_json::to_value(&score.expected).unwrap_or_default(),
-            rating,
-        };
-        if let Err(e) = storage::learner::append_attempt(&state.data, &attempt) {
-            state.logger.error(
-                Source::Storage,
-                "attempts.save_error",
-                json!({"error": e.to_string()}),
-            );
-        }
-    }
-    state.logger.info(
-        Source::Core,
-        "exercise.answer",
-        json!({"itemId": item.id, "kind": item.kind, "skill": item.skill,
-               "correct": score.correct, "accuracy": score.accuracy, "timing": score.timing,
-               "elapsedMs": elapsed_ms, "rating": rating,
-               "due": card.as_ref().map(|c| c.due.clone()),
-               "answer": answer, "expected": score.expected,
-               "feedback": score.feedback.iter().map(|f| &f.code).collect::<Vec<_>>()}),
-    );
-    Ok(score)
+    state
+        .lessons()
+        .answer(&item_id, &answer, elapsed_ms, &ctx)
+        .map_err(exercise_cmd_err)
 }
 
 /// Record the end of a lesson attempt in progress.json (best result kept).
@@ -572,35 +529,10 @@ pub fn lesson_complete(
     accuracy: f64,
     passed: bool,
 ) -> CmdResult<storage::learner::LessonProgress> {
-    let mut l = state
-        .learner
-        .lock()
-        .map_err(|e| CmdError::new("state_poisoned", e))?;
-    if let Ok(c) = state.exercises.content() {
-        l.progress.content_version = c.manifest.content_version.clone();
-    }
-    l.progress.record_lesson(
-        &lesson_id,
-        accuracy,
-        passed,
-        time::OffsetDateTime::now_utc(),
-    );
-    l.save_progress(&state.data).map_err(|e| {
-        state.logger.error(
-            Source::Storage,
-            "progress.save_error",
-            json!({"error": e.to_string()}),
-        );
-        CmdError::new("progress_save_failed", e)
-    })?;
-    let p = l.progress.lessons[&lesson_id].clone();
-    state.logger.info(
-        Source::Storage,
-        "lesson.complete",
-        json!({"lessonId": lesson_id, "accuracy": accuracy, "passed": passed,
-               "best": p.best_accuracy, "attempts": p.attempts}),
-    );
-    Ok(p)
+    state
+        .lessons()
+        .complete(&lesson_id, accuracy, passed)
+        .map_err(|e| CmdError::new("progress_save_failed", e))
 }
 
 /// Skill keys to review now: due FSRS items plus recently missed ones (max 10).
@@ -634,6 +566,55 @@ pub struct PhraseInfo {
     pub length_ms: f64,
 }
 
+/// Build and start a phrase; the UI gets its timing and, on the `audio` event,
+/// `phrase_started` with the core-clock time of its first sample.
+fn play_material(
+    state: &AppState,
+    material: &crate::exercises::Material,
+    opts: &crate::audio::phrase::PhraseOptions,
+    what: &str,
+    log: serde_json::Value,
+) -> AudioResult<PhraseInfo> {
+    let content = state.exercises.content().map_err(|e| AudioCmdError {
+        code: devices::AudioErrorCode::Backend,
+        detail: e.0,
+    })?;
+    // open the output first: the phrase is timed in samples of the device rate
+    audio_send(state, Command::StopPhrase, "phrase_stop")?;
+    let sr = state.output.status().sample_rate.unwrap_or(48_000);
+    let phrase = crate::audio::phrase::build(
+        material,
+        &content.data.patterns,
+        &content.data.meters,
+        opts,
+        sr,
+    );
+    let ms = |s: f64| s / sr as f64 * 1000.0;
+    let info = PhraseInfo {
+        id: phrase.id,
+        beat_ms: ms(phrase.beat_samples),
+        lead_in_ms: ms(phrase.lead_in as f64),
+        length_ms: ms(phrase.length as f64),
+    };
+    let mut data = json!({"phraseId": info.id, "events": phrase.events.len(),
+               "slow": opts.slow, "dry": opts.dry, "arpeggiate": opts.arpeggiate,
+               "referenceRoot": opts.reference_root, "rhythm": opts.rhythm,
+               "leadInMs": info.lead_in_ms.round(), "lengthMs": info.length_ms.round()});
+    if let (Some(d), serde_json::Value::Object(extra)) = (data.as_object_mut(), log) {
+        d.extend(extra);
+    }
+    state.logger.info(Source::Audio, what, data);
+    audio_send(
+        state,
+        Command::PlayPhrase {
+            phrase: std::sync::Arc::new(phrase),
+            delay: sr / 20, // 50 ms so the first note is never cut
+        },
+        what,
+    )?;
+    Ok(info)
+}
+
 /// Play an item's material (notes, chords, groove) with the palette voices.
 #[tauri::command]
 pub fn phrase_play(
@@ -645,44 +626,42 @@ pub fn phrase_play(
         code: devices::AudioErrorCode::Backend,
         detail: e.0,
     })?;
-    let content = state.exercises.content().map_err(|e| AudioCmdError {
-        code: devices::AudioErrorCode::Backend,
-        detail: e.0,
-    })?;
-    // open the output first: the phrase is timed in samples of the device rate
-    audio_send(&state, Command::StopPhrase, "phrase_stop")?;
-    let sr = state.output.status().sample_rate.unwrap_or(48_000);
     let opts = options.unwrap_or_default();
-    let phrase = crate::audio::phrase::build(
-        &item.material,
-        &content.data.patterns,
-        &content.data.meters,
-        &opts,
-        sr,
-    );
-    let ms = |s: f64| s / sr as f64 * 1000.0;
-    let info = PhraseInfo {
-        id: phrase.id,
-        beat_ms: ms(phrase.beat_samples),
-        lead_in_ms: ms(phrase.lead_in as f64),
-        length_ms: ms(phrase.length as f64),
-    };
-    state.logger.info(
-        Source::Audio,
-        "phrase.play",
-        json!({"itemId": item.id, "phraseId": info.id, "events": phrase.events.len(),
-               "slow": opts.slow, "dry": opts.dry, "arpeggiate": opts.arpeggiate,
-               "referenceRoot": opts.reference_root, "lengthMs": info.length_ms.round()}),
-    );
-    audio_send(
+    play_material(
         &state,
-        Command::PlayPhrase {
-            phrase: std::sync::Arc::new(phrase),
-            delay: sr / 20, // 50 ms so the first note is never cut
-        },
-        "phrase_play",
-    )?;
-    Ok(info)
+        &item.material,
+        &opts,
+        "phrase.play",
+        json!({"itemId": item.id}),
+    )
+}
+
+/// Latency calibration (S7): `clicks` woodblock clicks at `bpm`, no count-in.
+#[tauri::command]
+pub fn calibration_play(
+    state: State<'_, AppState>,
+    bpm: f64,
+    clicks: u32,
+) -> AudioResult<PhraseInfo> {
+    let clicks = clicks.clamp(4, 32);
+    let mut m = crate::exercises::Material {
+        bpm: Some(bpm.clamp(60.0, 140.0)),
+        meter: Some("4-4".into()),
+        bars: Some(clicks.div_ceil(4)),
+        ..Default::default()
+    };
+    m.set(
+        "onsetsBeats",
+        (0..clicks).map(|k| k as f64).collect::<Vec<_>>(),
+    );
+    m.set("playRhythm", true);
+    play_material(
+        &state,
+        &m,
+        &Default::default(),
+        "latency.calibration_play",
+        json!({"bpm": m.bpm, "clicks": clicks}),
+    )
 }
 
 #[tauri::command]
@@ -759,11 +738,13 @@ pub fn latency_calibrate(
         .map_err(|e| CmdError::new("state_poisoned", e))?;
     let value = cal.latency_ms.clamp(-50.0, 250.0) as f32;
     let (path, old) = if source == "midi" {
+        s.midi.latency_calibrated = true;
         (
             "midi.latencyMs",
             std::mem::replace(&mut s.midi.latency_ms, value),
         )
     } else {
+        s.audio.input_latency_calibrated = true;
         (
             "audio.inputLatencyMs",
             std::mem::replace(&mut s.audio.input_latency_ms, value),

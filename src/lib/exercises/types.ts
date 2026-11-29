@@ -116,8 +116,8 @@ export type UserAnswer =
   | { type: 'choice'; id: string }
   | { type: 'notes'; notes: string[] }
   | { type: 'slots'; slots: number[] }
-  /** ms from the first scored downbeat, latency already removed */
-  | { type: 'taps'; timesMs: number[] }
+  /** ms from beat 1 of the material; the core removes the calibrated latency of `source` */
+  | { type: 'taps'; timesMs: number[]; source?: 'midi' | 'tap' }
   | { type: 'number'; value: number }
   | { type: 'pitch'; freqs: number[]; heldSeconds: number }
   | { type: 'position'; midi: number | null; string: number | null; fret: number | null }
@@ -146,4 +146,89 @@ export function localized(text: Localized | undefined, lang: 'it' | 'en'): strin
 /** Label of a choice option. */
 export function optionLabel(o: Opt, lang: 'it' | 'en'): string {
   return o.label ? localized(o.label, lang) : (o.text ?? o.id);
+}
+
+// ---- lesson outline, playback, MIDI (Phase 3 S7) ------------------------------------------
+
+export interface LessonEntry {
+  id: string;
+  title: Localized;
+  goal: Localized;
+  minutes: number;
+  checkpoint: boolean;
+  exercises: number;
+  bestAccuracy: number | null;
+  passed: boolean;
+  attempts: number;
+}
+
+export interface UnitEntry {
+  id: string;
+  title: Localized;
+  description: Localized;
+  lessons: LessonEntry[];
+}
+
+export interface LevelEntry {
+  id: string;
+  title: Localized;
+  description: Localized;
+  units: UnitEntry[];
+}
+
+export interface ModuleOutline {
+  id: string;
+  title: Localized;
+  description: Localized;
+  levels: LevelEntry[];
+}
+
+export interface LessonProgress {
+  bestAccuracy: number;
+  passed: boolean;
+  attempts: number;
+  lastAt: string | null;
+}
+
+export interface PhraseOptions {
+  slow?: number;
+  dry?: boolean;
+  arpeggiate?: boolean;
+  referenceRoot?: boolean;
+  loops?: number;
+  /** play the item's rhythm on a woodblock */
+  rhythm?: boolean;
+  /** count-along: only clicks for this many bars of the item's meter */
+  countBars?: number;
+}
+
+export interface PhraseInfo {
+  id: number;
+  beatMs: number;
+  /** count-in (and reference root) before beat 1 */
+  leadInMs: number;
+  lengthMs: number;
+}
+
+export interface Calibration {
+  latencyMs: number;
+  spreadMs: number;
+  matched: number;
+}
+
+export type MidiEvent =
+  | { type: 'note_on'; note: number; velocity: number; channel: number; tMs: number }
+  | { type: 'note_off'; note: number; velocity: number; channel: number; tMs: number }
+  | { type: 'sustain'; on: boolean; channel: number; tMs: number }
+  | { type: 'control_change'; controller: number; value: number; channel: number; tMs: number };
+
+export type UiMidiEvent =
+  | { kind: 'event'; event: MidiEvent; active: number[] }
+  | { kind: 'opened'; port: string }
+  | { kind: 'closed' }
+  | { kind: 'error'; detail: string };
+
+/** Fill `{placeholders}` of a feedback message. */
+export function fillMessage(text: string, params: Record<string, unknown>): string {
+  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
 }

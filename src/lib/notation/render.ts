@@ -33,6 +33,12 @@ export interface StaffNote {
   /** length in 16ths */
   dur: number;
   highlight?: boolean;
+  /**
+   * Triplet member: notes (and rests, `keys: []`) with the same `group` share one
+   * "3" bracket. `start`/`dur` stay real time (an 8th triplet lasts 4/3 of a 16th);
+   * `written` is the drawn value in 16ths (2 = 8th, 4 = quarter).
+   */
+  tuplet?: { group: number; written: number };
 }
 
 export interface Measure {
@@ -70,6 +76,8 @@ export interface StaveGeometry {
   top: number;
   spacing: number;
   noteStartX: number;
+  /** where each note of the bar was drawn: 16th inside the bar → x of the notehead centre */
+  anchors?: Array<{ at: number; x: number }>;
 }
 
 export interface RenderResult {
@@ -92,23 +100,32 @@ function staffNotes(m: Measure, clef: Clef, model: StaffModel, meter: Meter): Pa
     const n = toWritten(noteFrom(k), writing);
     return model.layout !== 'grand' || grandStaffClef(n, model.splitMidi) === clef;
   };
+  // triplet rests are kept: they are part of their bracket
   const own = m.notes
     .map((n) => ({ ...n, keys: n.keys.filter(pick) }))
-    .filter((n) => n.keys.length > 0)
+    .filter((n) => n.keys.length > 0 || n.tuplet)
+    .map((n) => (n.keys.length === 0 ? { ...n, rest: true } : n))
     .sort((a, b) => a.start - b.start);
   const bar = barSixteenths(meter);
+  const EPS = 1e-6; // triplet times are thirds of a 16th
   const filled: Part[] = [];
   let at = 0;
   for (const n of own) {
-    if (n.start > at) filled.push({ keys: [], start: at, dur: n.start - at, rest: true });
-    if (n.start < at) continue; // overlapping onsets on one staff: keep the first
+    if (n.start > at + EPS) filled.push({ keys: [], start: at, dur: n.start - at, rest: true });
+    if (n.start < at - EPS) continue; // overlapping onsets on one staff: keep the first
     filled.push(n);
     at = n.start + n.dur;
   }
-  if (at < bar) filled.push({ keys: [], start: at, dur: bar - at, rest: true });
-  // split at beat 3 / group boundaries, then into writable durations
+  if (at < bar - EPS) filled.push({ keys: [], start: at, dur: bar - at, rest: true });
+  // split at beat 3 / group boundaries, then into writable durations (triplets are drawn as given)
   const out: Part[] = [];
-  for (const p of splitForBeats(filled, meter)) {
+  const plain = filled.filter((p) => !p.tuplet);
+  const split = [...splitForBeats(plain, meter), ...filled.filter((p) => p.tuplet)].sort((a, b) => a.start - b.start);
+  for (const p of split) {
+    if (p.tuplet) {
+      out.push(p);
+      continue;
+    }
     const parts = writableParts(p.dur);
     let s = p.start;
     parts.forEach((d, i) => {
@@ -121,7 +138,7 @@ function staffNotes(m: Measure, clef: Clef, model: StaffModel, meter: Meter): Pa
 
 function makeNote(p: Part, clef: Clef, model: StaffModel, acc: Array<string | null>): InstanceType<typeof VF.StaveNote> {
   const writing = model.writing ?? 'concert';
-  const dur = vexDuration(p.dur) ?? 'q';
+  const dur = vexDuration(p.tuplet?.written ?? p.dur) ?? 'q';
   const dotted = dur.endsWith('d');
   const base = dotted ? dur.slice(0, -1) : dur;
   // whole rests hang from the 4th line, other rests sit on the middle line
@@ -140,7 +157,7 @@ function makeNote(p: Part, clef: Clef, model: StaffModel, acc: Array<string | nu
 
 interface BarData {
   index: number;
-  rows: Array<{ clef: Clef; notes: InstanceType<typeof VF.StaveNote>[]; parts: Part[] }>;
+  rows: Array<{ clef: Clef; notes: InstanceType<typeof VF.StaveNote>[]; parts: Part[]; tuplets: InstanceType<typeof VF.Tuplet>[] }>;
   minWidth: number;
 }
 
@@ -175,7 +192,13 @@ function notesOfBar(b: number, model: StaffModel, meter: Meter, clefs: Clef[], p
     const accs = barAccidentals(written, key);
     let k = 0;
     const notes = parts.map((p) => makeNote(p, clef, model, p.rest ? [] : p.keys.map(() => accs[k++] ?? null)));
-    return { clef, notes, parts };
+    // "3" brackets: created before the voice so the notes' ticks become 2/3
+    const groups = new Map<number, InstanceType<typeof VF.StaveNote>[]>();
+    parts.forEach((p, j) => {
+      if (p.tuplet) groups.set(p.tuplet.group, [...(groups.get(p.tuplet.group) ?? []), notes[j]!]);
+    });
+    const tuplets = [...groups.values()].map((g) => new VF.Tuplet(g, { numNotes: 3, notesOccupied: 2, bracketed: true, ratioed: false }));
+    return { clef, notes, parts, tuplets };
   });
 }
 
@@ -247,7 +270,7 @@ export function renderStaff(el: HTMLElement, model: StaffModel): RenderResult {
         stave.setContext(ctx).draw();
         if (bi === 0) firstStaves.push(stave);
         if (bi === line.length - 1) lastStaves.push(stave);
-        staves.push({
+        const geom: StaveGeometry = {
           clef: row.clef,
           bar: bar.index,
           x,
@@ -255,8 +278,9 @@ export function renderStaff(el: HTMLElement, model: StaffModel): RenderResult {
           top: stave.getYForLine(0),
           spacing: stave.getSpacingBetweenLines(),
           noteStartX: stave.getNoteStartX(),
-        });
-        return { stave, row, voice: voiceOf(row.notes, meter) };
+        };
+        staves.push(geom);
+        return { stave, row, voice: voiceOf(row.notes, meter), geom };
       });
       drawn.forEach((d) => d.voice.setStave(d.stave));
       const voices = drawn.map((d) => d.voice);
@@ -265,13 +289,20 @@ export function renderStaff(el: HTMLElement, model: StaffModel): RenderResult {
       const fmt = new VF.Formatter();
       voices.forEach((v) => fmt.joinVoices([v]));
       fmt.formatToStave(voices, drawn[0]!.stave, { context: ctx });
-      for (const { stave, row, voice } of drawn) {
+      for (const { stave, row, voice, geom } of drawn) {
+        // a triplet quarter (written 4) is not beamed; thirds of a 16th get a hair of slack
         const beams = beamGroups(
-          row.parts.map((p, j) => ({ ...p, j })),
+          row.parts.map((p, j) => ({ ...p, j, dur: p.tuplet ? (p.tuplet.written >= 4 ? 4 : p.dur - 1e-6) : p.dur })),
           meter,
         ).map((g) => new VF.Beam(g.map((p) => row.notes[p.j]!)));
         voice.draw(ctx, stave);
+        // the formatter does not space notes linearly: keep the real positions for the playhead
+        geom.anchors = row.parts.map((p, j) => {
+          const n = row.notes[j]!;
+          return { at: p.start, x: (n.getNoteHeadBeginX() + n.getNoteHeadEndX()) / 2 };
+        });
         beams.forEach((bm) => bm.setContext(ctx).draw());
+        row.tuplets.forEach((t) => t.setContext(ctx).draw());
         row.parts.forEach((p, j) => {
           if (p.tieToNext && row.notes[j + 1] && !row.parts[j + 1]!.rest) {
             new VF.StaveTie({ firstNote: row.notes[j], lastNote: row.notes[j + 1], firstIndexes: [0], lastIndexes: [0] })
@@ -293,9 +324,21 @@ export function renderStaff(el: HTMLElement, model: StaffModel): RenderResult {
   return { height, staves };
 }
 
-/** x of a 16th position inside a bar (linear inside the note area). */
-function xAt(g: StaveGeometry, at: number, meter: Meter): number {
-  return g.noteStartX + ((g.x + g.width - g.noteStartX - 10) * at) / barSixteenths(meter);
+/**
+ * x of a 16th position inside a bar: on a drawn note it is the note's own x;
+ * between notes (and without notes) it is interpolated.
+ */
+export function xAt(g: StaveGeometry, at: number, meter: Meter): number {
+  const end = { at: barSixteenths(meter), x: g.x + g.width - 10 };
+  const pts = [...(g.anchors ?? [])].filter((a) => a.at < end.at).sort((a, b) => a.at - b.at);
+  if (pts.length === 0 || pts[0]!.at > 0) pts.unshift({ at: 0, x: g.noteStartX });
+  pts.push(end);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i]!;
+    const b = pts[i + 1]!;
+    if (at >= a.at && at <= b.at) return b.at === a.at ? a.x : a.x + ((b.x - a.x) * (at - a.at)) / (b.at - a.at);
+  }
+  return at < 0 ? pts[0]!.x : end.x;
 }
 
 function drawChords(el: HTMLElement, model: StaffModel, staves: StaveGeometry[], meter: Meter): void {

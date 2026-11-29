@@ -115,6 +115,11 @@ function describeError(err: unknown): Record<string, unknown> {
 /** Forward uncaught errors and unhandled rejections as `ui.error`. */
 export function installGlobalErrorForwarding(log: ActivityLog, target: Window = window): void {
   target.addEventListener('error', (e: ErrorEvent) => {
+    // a benign layout notice of WebKit/Chromium, not an app error
+    if (typeof e.message === 'string' && e.message.startsWith('ResizeObserver loop')) {
+      log.track('ui.resize_observer_loop', { message: e.message }, 'debug');
+      return;
+    }
     log.track(
       'ui.error',
       {

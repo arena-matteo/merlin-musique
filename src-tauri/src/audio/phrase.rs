@@ -2,7 +2,12 @@
 //! timed events for the engine (Phase 3 S5). Built on a normal thread, handed to the
 //! audio callback in an `Arc` and freed back on the event thread (no allocation or
 //! free in the callback). Options: dry (no groove), slow (0.5–1×), arpeggiate
-//! chords, reference root before the phrase, loops.
+//! chords, reference root before the phrase, loops, audible rhythm.
+//!
+//! Rhythm items (S7): `countInBars` clicks before beat 1 (part of `lead_in`, so taps
+//! are measured from `start + lead_in`), `mutedBars` silence the groove (hold time),
+//! `offsetMs` moves the snare (laid-back / pushed feel), `startStep` starts the groove
+//! mid-bar (find the one) and `onsetsBeats` can be played on a woodblock.
 
 use super::synth::Sound;
 use super::synth_palette::Instrument;
@@ -62,6 +67,11 @@ pub struct PhraseOptions {
     pub reference_root: bool,
     /// how many times to play the material (≥ 1; 0 = as the item asks)
     pub loops: u32,
+    /// play the item's rhythm (`onsetsBeats`) on a woodblock (listen and repeat)
+    pub rhythm: bool,
+    /// count-along (S7): only clicks for this many bars of the item's meter, no
+    /// material; the learner says the count before the exercise (0 = off)
+    pub count_bars: u32,
 }
 
 impl Default for PhraseOptions {
@@ -72,6 +82,8 @@ impl Default for PhraseOptions {
             arpeggiate: false,
             reference_root: false,
             loops: 0,
+            rhythm: false,
+            count_bars: 0,
         }
     }
 }
@@ -136,6 +148,62 @@ pub fn build(
     // material length in beats: bars of the meter, else the last note/chord end
     let meter = m.meter.as_deref().and_then(|id| meters.get(id));
     let beats_per_bar = meter.map(|d| d.pulses() as f64).unwrap_or(4.0);
+    let bar_pulses: Vec<f64> = m
+        .extra
+        .get("barPulses")
+        .and_then(|v| serde_json::from_value::<Vec<u32>>(v.clone()).ok())
+        .map(|v| v.into_iter().map(f64::from).collect())
+        .unwrap_or_default();
+
+    // count-along: clicks only, bar by bar in the item's meter (changing meters cycle)
+    if opts.count_bars > 0 {
+        let shapes: Vec<f64> = if bar_pulses.is_empty() {
+            vec![beats_per_bar]
+        } else {
+            bar_pulses.clone()
+        };
+        let mut t = 0.0;
+        for b in 0..opts.count_bars.min(8) as usize {
+            let pulses = shapes[b % shapes.len()];
+            for p in 0..pulses as u32 {
+                events.push(PhraseEvent {
+                    at: at(t + p as f64),
+                    kind: PhraseKind::Hit {
+                        sound: Sound::ClickTick,
+                        gain: if p == 0 { 0.8 } else { 0.55 },
+                        accent: p == 0,
+                    },
+                });
+            }
+            t += pulses;
+        }
+        return Phrase {
+            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            events,
+            length: at(t),
+            beat_samples: spb,
+            lead_in: 0,
+        };
+    }
+
+    // count-in: one click per pulse of the first bar, accent on its beat 1
+    let count_in = m.count_in_bars.unwrap_or(0).min(4);
+    if count_in > 0 {
+        let pulses = bar_pulses.first().copied().unwrap_or(beats_per_bar);
+        for b in 0..count_in {
+            for p in 0..pulses as u32 {
+                events.push(PhraseEvent {
+                    at: at(lead + b as f64 * pulses + p as f64),
+                    kind: PhraseKind::Hit {
+                        sound: Sound::ClickTick,
+                        gain: if p == 0 { 0.8 } else { 0.55 },
+                        accent: p == 0,
+                    },
+                });
+            }
+        }
+        lead += count_in as f64 * pulses;
+    }
     let content_end = m
         .notes
         .iter()
@@ -146,7 +214,21 @@ pub fn build(
         .bars
         .map(|b| b as f64)
         .unwrap_or_else(|| (content_end / beats_per_bar).ceil().max(1.0));
-    let span = (bars * beats_per_bar).max(content_end);
+    // changing meters: the bars' own pulses
+    let bar_span = if bar_pulses.len() as f64 == bars {
+        bar_pulses.iter().sum()
+    } else {
+        bars * beats_per_bar
+    };
+    let span = bar_span.max(content_end);
+    let onsets: Vec<f64> = m
+        .extra
+        .get("onsetsBeats")
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default();
+    let play_rhythm =
+        opts.rhythm || m.extra.get("playRhythm").and_then(|v| v.as_bool()) == Some(true);
+    let shape = GrooveShape::of(m, &bar_pulses, opts.slow.clamp(0.5, 1.0) as f64);
     let loops = if opts.loops > 0 {
         opts.loops
     } else {
@@ -198,8 +280,20 @@ pub fn build(
                 });
             }
         }
+        if play_rhythm {
+            for b in &onsets {
+                events.push(PhraseEvent {
+                    at: at(base + b),
+                    kind: PhraseKind::Hit {
+                        sound: Sound::ClickWood,
+                        gain: 0.85,
+                        accent: false,
+                    },
+                });
+            }
+        }
         if !opts.dry {
-            groove(m, patterns, meters, base, span, &at, &mut events);
+            groove(m, patterns, meters, &shape, base, span, &at, &mut events);
         }
     }
     events.sort_by_key(|e| e.at);
@@ -212,11 +306,51 @@ pub fn build(
     }
 }
 
+/// Rhythm-item changes to the backing groove.
+#[derive(Debug, Default)]
+struct GrooveShape {
+    /// [start, end) beats of the material where the groove is silent
+    muted: Vec<(f64, f64)>,
+    /// snare shift in beats (laid-back > 0, pushed < 0)
+    snare_shift: f64,
+}
+
+impl GrooveShape {
+    fn of(m: &Material, bar_pulses: &[f64], slow: f64) -> Self {
+        let get = |k: &str| m.extra.get(k);
+        let mut muted = Vec::new();
+        if let Some(bars) =
+            get("mutedBars").and_then(|v| serde_json::from_value::<Vec<usize>>(v.clone()).ok())
+        {
+            for b in bars {
+                if b < bar_pulses.len() {
+                    let start: f64 = bar_pulses[..b].iter().sum();
+                    muted.push((start, start + bar_pulses[b]));
+                }
+            }
+        }
+        let bpm = m.bpm.unwrap_or(90.0).clamp(30.0, 300.0) * slow;
+        let offset_ms = get("offsetMs").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        Self {
+            muted,
+            snare_shift: offset_ms / 1000.0 * bpm / 60.0,
+        }
+    }
+
+    fn is_muted(&self, t: f64) -> bool {
+        self.muted
+            .iter()
+            .any(|(a, b)| t >= *a - 1e-9 && t < *b - 1e-9)
+    }
+}
+
 /// Drum lanes of the backing pattern (or the item's varied lanes) over `span` beats.
+#[allow(clippy::too_many_arguments)]
 fn groove(
     m: &Material,
     patterns: &BTreeMap<String, PatternDef>,
     meters: &BTreeMap<String, MeterDef>,
+    shape: &GrooveShape,
     base: f64,
     span: f64,
     at: &dyn Fn(f64) -> u64,
@@ -245,8 +379,17 @@ fn groove(
         .unwrap_or(4.0);
     // swing moves the offbeat 16th pairs / 8ths (S6 adds the feel offsets)
     let swing = m.swing.map(|s| s / 100.0).unwrap_or(0.5);
+    // find the one: the groove enters at `startStep` (grid steps into the bar)
+    let start = m
+        .extra
+        .get("startStep")
+        .and_then(|v| v.as_f64())
+        .map(|s| s / per_pulse)
+        .unwrap_or(0.0);
+    // find the one with bass: the root (E1) doubles every kick, so the low end marks the one
+    let with_bass = m.extra.get("withBass").and_then(|v| v.as_bool()) == Some(true);
     let mut bar = 0.0;
-    while bar < span - 1e-9 {
+    while bar < span + start - 1e-9 {
         for (lane, hits) in &lanes {
             let Some((sound, gain, accent)) = lane_sound(lane) else {
                 continue;
@@ -266,8 +409,14 @@ fn groove(
                 } else {
                     frac
                 };
-                let t = bar + pulse + frac;
-                if t < span - 1e-9 {
+                let shift = if lane == "snare" {
+                    shape.snare_shift
+                } else {
+                    0.0
+                };
+                let t = bar + pulse + frac - start;
+                if t >= -1e-9 && t < span - 1e-9 && !shape.is_muted(t) {
+                    let t = (t + shift).max(0.0);
                     events.push(PhraseEvent {
                         at: at(base + t),
                         kind: PhraseKind::Hit {
@@ -276,6 +425,17 @@ fn groove(
                             accent,
                         },
                     });
+                    if with_bass && lane == "kick" {
+                        events.push(PhraseEvent {
+                            at: at(base + t),
+                            kind: PhraseKind::Note {
+                                instrument: Instrument::Bass,
+                                midi: 28,
+                                gain: 0.9,
+                                hold: at(0.5) as u32,
+                            },
+                        });
+                    }
                 }
             }
         }
@@ -377,6 +537,155 @@ mod tests {
         assert_eq!(at_of(Sound::Snare), vec![24_000, 72_000]);
     }
 
+    fn rhythm_material(extra: &[(&str, serde_json::Value)]) -> Material {
+        let mut m = Material {
+            bpm: Some(120.0),
+            meter: Some("4-4".into()),
+            groove: Some("backbeat-basic".into()),
+            bars: Some(2),
+            ..Default::default()
+        };
+        for (k, v) in extra {
+            m.set(k, v.clone());
+        }
+        m
+    }
+
+    fn hits(p: &Phrase, s: Sound) -> Vec<u64> {
+        p.events
+            .iter()
+            .filter(|e| matches!(e.kind, PhraseKind::Hit { sound, .. } if sound == s))
+            .map(|e| e.at)
+            .collect()
+    }
+
+    #[test]
+    fn rhythm_phrase_count_in_and_audible_rhythm() {
+        let c = content();
+        let mut m = rhythm_material(&[("onsetsBeats", serde_json::json!([0.0, 1.5, 3.0]))]);
+        m.count_in_bars = Some(1);
+        let opts = PhraseOptions {
+            rhythm: true,
+            ..Default::default()
+        };
+        let p = build(&m, &c.data.patterns, &c.data.meters, &opts, 48_000);
+        // one bar of clicks (4 × 24 000 samples) before beat 1
+        assert_eq!(p.lead_in, 96_000);
+        assert_eq!(hits(&p, Sound::ClickTick), vec![0, 24_000, 48_000, 72_000]);
+        assert_eq!(p.length, 96_000 + 8 * 24_000);
+        // the rhythm on a woodblock, from beat 1
+        assert_eq!(hits(&p, Sound::ClickWood), vec![96_000, 132_000, 168_000]);
+        // without the option the rhythm stays silent
+        let p = build(
+            &m,
+            &c.data.patterns,
+            &c.data.meters,
+            &PhraseOptions::default(),
+            48_000,
+        );
+        assert!(hits(&p, Sound::ClickWood).is_empty());
+    }
+
+    #[test]
+    fn rhythm_phrase_count_along_is_clicks_only() {
+        let c = content();
+        let mut m = rhythm_material(&[
+            ("onsetsBeats", serde_json::json!([0.0, 1.5, 3.0])),
+            ("barPulses", serde_json::json!([4, 3])),
+        ]);
+        m.count_in_bars = Some(1);
+        m.bars = Some(2);
+        let opts = PhraseOptions {
+            count_bars: 2,
+            rhythm: true,
+            ..Default::default()
+        };
+        let p = build(&m, &c.data.patterns, &c.data.meters, &opts, 48_000);
+        assert_eq!(p.lead_in, 0);
+        // 4 + 3 clicks, accents on each bar's 1, nothing else
+        let clicks = hits(&p, Sound::ClickTick);
+        assert_eq!(clicks.len(), 7);
+        assert_eq!(p.events.len(), 7);
+        assert_eq!(p.length, 7 * 24_000);
+        let accents: Vec<u64> = p
+            .events
+            .iter()
+            .filter(|e| matches!(e.kind, PhraseKind::Hit { accent: true, .. }))
+            .map(|e| e.at)
+            .collect();
+        assert_eq!(accents, vec![0, 96_000]);
+    }
+
+    #[test]
+    fn rhythm_phrase_muted_bars_feel_and_mid_bar_start() {
+        let c = content();
+        // hold time: bar 2 (index 1) muted
+        let m = rhythm_material(&[
+            ("mutedBars", serde_json::json!([1])),
+            ("barPulses", serde_json::json!([4, 4])),
+        ]);
+        let p = build(
+            &m,
+            &c.data.patterns,
+            &c.data.meters,
+            &PhraseOptions::default(),
+            48_000,
+        );
+        assert!(!p.events.is_empty());
+        assert!(p.events.iter().all(|e| e.at < 96_000), "bar 2 silent");
+        // laid-back 20 ms at 120 BPM: snare 960 samples late, kick unchanged
+        let m = rhythm_material(&[("offsetMs", serde_json::json!(20.0))]);
+        let p = build(
+            &m,
+            &c.data.patterns,
+            &c.data.meters,
+            &PhraseOptions::default(),
+            48_000,
+        );
+        assert_eq!(&hits(&p, Sound::Snare)[..2], &[24_960, 72_960]);
+        assert!(hits(&p, Sound::Kick).contains(&0));
+        // find the one: the groove enters on beat 3 (step 8 of 16): its snare on 4 comes first
+        let m = rhythm_material(&[("startStep", serde_json::json!(8))]);
+        let p = build(
+            &m,
+            &c.data.patterns,
+            &c.data.meters,
+            &PhraseOptions::default(),
+            48_000,
+        );
+        assert_eq!(hits(&p, Sound::Snare)[0], 24_000);
+        assert!(
+            hits(&p, Sound::Kick).contains(&48_000),
+            "the one, two beats in"
+        );
+        // withBass: a bass note on every kick, rotated with the groove
+        let mut mb = m.clone();
+        mb.set("withBass", true);
+        let pb = build(
+            &mb,
+            &c.data.patterns,
+            &c.data.meters,
+            &PhraseOptions::default(),
+            48_000,
+        );
+        let bass: Vec<u64> = pb
+            .events
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e.kind,
+                    PhraseKind::Note {
+                        instrument: Instrument::Bass,
+                        ..
+                    }
+                )
+            })
+            .map(|e| e.at)
+            .collect();
+        assert_eq!(bass, hits(&pb, Sound::Kick));
+        assert!(!bass.is_empty());
+    }
+
     #[test]
     fn synth_palette_phrase_options() {
         let c = content();
@@ -387,6 +696,7 @@ mod tests {
             arpeggiate: true,
             reference_root: true,
             loops: 2,
+            ..Default::default()
         };
         let p = build(&material(), &c.data.patterns, &c.data.meters, &opts, sr);
         // half speed: 48 000 samples per beat; 2 beats of reference root, 2 loops of 4 beats
