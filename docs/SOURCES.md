@@ -105,7 +105,7 @@ Every theory claim in `docs/` and every lesson in `content/` cites one or more I
 | S77 | MDN — AudioContext.baseLatency / outputLatency | https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/baseLatency | CC BY-SA 2.5 | Web Audio latency model (reason to avoid webview audio) | web 2026-11-28 |
 | S78 | WebKit Bugzilla 214258 — latencyHint / underruns | https://bugs.webkit.org/show_bug.cgi?id=214258 | WebKit terms | WebKit Web Audio limitations | web 2026-11-28 |
 | S79 | Svelte releases (5.57.3, Oct 2026) | https://endoflife.date/svelte | CC BY-SA 4.0 (endoflife.date) | Current Svelte 5 line | web 2026-11-28 |
-| S80 | VexFlow on npm (5.0.0, MIT) | https://www.npmjs.com/package/vexflow | MIT | Notation rendering library (Phase 3) | web 2026-11-28 |
+| S80 | VexFlow on npm (5.0.0, MIT) | https://www.npmjs.com/package/vexflow | MIT | Notation rendering library (Phase 3). S4: pinned exactly to 5.0.0 (March 2025). 5.1.0–5.11.0 were all published 16–24 Nov 2026 by the original author; they are too recent to adopt now, so an upgrade will be reviewed later. Bundled fonts: see THIRD_PARTY.md | web 2026-11-28, npm 2026-11-29 |
 | S81 | AppImage documentation | https://docs.appimage.org/ | MIT (docs) | Executable bit, FUSE requirement | web 2026-11-28 |
 | S82 | Apple — Open a Mac app from an unknown developer | https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac | Apple docs terms | Gatekeeper caveat for unsigned builds | web 2026-11-28 |
 | S83 | Wails Windows guide (WebView2 embed bootstrapper ≈150 kB) | https://wails.io/docs/guides/windows | MIT | Comparison data point for stack choice | web 2026-11-28 |

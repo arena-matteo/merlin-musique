@@ -39,6 +39,7 @@
     "@lucide/svelte": "^1.83.0",
     "@tauri-apps/api": "~2.11",
     "@tauri-apps/plugin-dialog": "~2.7",
-    "@tauri-apps/plugin-opener": "~2.5"
+    "@tauri-apps/plugin-opener": "~2.5",
+    "vexflow": "5.0.0"
   }
 }
