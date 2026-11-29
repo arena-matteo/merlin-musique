@@ -21,6 +21,7 @@ pub struct AppState {
     pub output: AudioOutput,
     pub input: AudioInput,
     pub exercises: crate::exercises::runtime::Runtime,
+    pub learner: Mutex<storage::learner::Learner>,
 }
 
 /// Error returned to the UI: a stable code plus a human-readable detail.
@@ -484,23 +485,134 @@ pub fn item_next(
     Ok(item)
 }
 
+/// Score an answer, append it to attempts.jsonl and reschedule the item's skill (FSRS).
+/// `elapsed_ms` (time to answer) feeds the Hard/Easy ratings; concept cards are not reviewed.
 #[tauri::command]
 pub fn item_answer(
     state: State<'_, AppState>,
     item_id: String,
     answer: crate::exercises::UserAnswer,
+    elapsed_ms: Option<f64>,
 ) -> CmdResult<crate::exercises::score::Score> {
     let (item, score) = state
         .exercises
         .answer(&item_id, &answer)
         .map_err(|e| exercise_err(&state, "item_answer", e))?;
+    let now = time::OffsetDateTime::now_utc();
+    let reviewed = item.kind != "concept_card";
+    let rating = reviewed.then(|| {
+        crate::review::rating_for(
+            score.correct,
+            score.accuracy,
+            elapsed_ms,
+            score.timing.as_deref(),
+        )
+    });
+    let mut card = None;
+    if let (Some(skill), Some(r)) = (&item.skill, rating)
+        && let Ok(mut l) = state.learner.lock()
+    {
+        card = Some(l.review.record(skill, r, now));
+        if let Err(e) = l.save_review(&state.data) {
+            state.logger.error(
+                Source::Storage,
+                "review.save_error",
+                json!({"error": e.to_string()}),
+            );
+        }
+    }
+    if reviewed {
+        let attempt = storage::learner::Attempt {
+            ts: crate::review::fmt(now),
+            session: state.logger.session().to_string(),
+            lesson_id: item.lesson_id.clone(),
+            exercise_id: item.exercise_id.clone(),
+            item_key: item.skill.clone().unwrap_or_else(|| item.id.clone()),
+            correct: score.correct,
+            offsets_ms: score
+                .details
+                .get("offsetsMs")
+                .and_then(|v| serde_json::from_value(v.clone()).ok()),
+            answer: serde_json::to_value(&answer).unwrap_or_default(),
+            expected: serde_json::to_value(&score.expected).unwrap_or_default(),
+            rating,
+        };
+        if let Err(e) = storage::learner::append_attempt(&state.data, &attempt) {
+            state.logger.error(
+                Source::Storage,
+                "attempts.save_error",
+                json!({"error": e.to_string()}),
+            );
+        }
+    }
     state.logger.info(
         Source::Core,
         "exercise.answer",
         json!({"itemId": item.id, "kind": item.kind, "skill": item.skill,
-               "correct": score.correct, "accuracy": score.accuracy,
+               "correct": score.correct, "accuracy": score.accuracy, "timing": score.timing,
+               "elapsedMs": elapsed_ms, "rating": rating,
+               "due": card.as_ref().map(|c| c.due.clone()),
                "answer": answer, "expected": score.expected,
                "feedback": score.feedback.iter().map(|f| &f.code).collect::<Vec<_>>()}),
     );
     Ok(score)
+}
+
+/// Record the end of a lesson attempt in progress.json (best result kept).
+#[tauri::command]
+pub fn lesson_complete(
+    state: State<'_, AppState>,
+    lesson_id: String,
+    accuracy: f64,
+    passed: bool,
+) -> CmdResult<storage::learner::LessonProgress> {
+    let mut l = state
+        .learner
+        .lock()
+        .map_err(|e| CmdError::new("state_poisoned", e))?;
+    if let Ok(c) = state.exercises.content() {
+        l.progress.content_version = c.manifest.content_version.clone();
+    }
+    l.progress.record_lesson(
+        &lesson_id,
+        accuracy,
+        passed,
+        time::OffsetDateTime::now_utc(),
+    );
+    l.save_progress(&state.data).map_err(|e| {
+        state.logger.error(
+            Source::Storage,
+            "progress.save_error",
+            json!({"error": e.to_string()}),
+        );
+        CmdError::new("progress_save_failed", e)
+    })?;
+    let p = l.progress.lessons[&lesson_id].clone();
+    state.logger.info(
+        Source::Storage,
+        "lesson.complete",
+        json!({"lessonId": lesson_id, "accuracy": accuracy, "passed": passed,
+               "best": p.best_accuracy, "attempts": p.attempts}),
+    );
+    Ok(p)
+}
+
+/// Skill keys to review now: due FSRS items plus recently missed ones (max 10).
+#[tauri::command]
+pub fn review_queue(state: State<'_, AppState>) -> CmdResult<Vec<String>> {
+    let attempts = storage::learner::read_attempts(&state.data).unwrap_or_default();
+    let l = state
+        .learner
+        .lock()
+        .map_err(|e| CmdError::new("state_poisoned", e))?;
+    let q = storage::learner::review_queue(
+        &l.review,
+        &attempts,
+        time::OffsetDateTime::now_utc(),
+        storage::learner::REVIEW_SESSION_MAX,
+    );
+    state
+        .logger
+        .debug(Source::Core, "review.queue", json!({"size": q.len()}));
+    Ok(q)
 }

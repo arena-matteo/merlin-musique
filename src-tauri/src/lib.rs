@@ -6,6 +6,7 @@ pub mod commands;
 pub mod dsp;
 pub mod exercises;
 pub mod logging;
+pub mod review;
 pub mod sequencer;
 pub mod storage;
 pub mod theory;
@@ -97,7 +98,18 @@ pub fn run() {
                     json!({"dir": content_dir.display().to_string(), "error": e.0}),
                 ),
             }
+            let (learner, learner_warnings) = storage::learner::Learner::load(&data)?;
+            for w in learner_warnings {
+                logger.warn(Source::Storage, "learner.file_reset", json!({"warning": w}));
+            }
+            logger.info(
+                Source::Storage,
+                "learner.load",
+                json!({"lessons": learner.progress.lessons.len(), "reviewItems": learner.review.items.len(),
+                       "xp": learner.profile.xp_total}),
+            );
             app.manage(AppState {
+                learner: Mutex::new(learner),
                 exercises,
                 data,
                 settings: Mutex::new(settings),
@@ -131,6 +143,8 @@ pub fn run() {
             commands::lesson_load,
             commands::item_next,
             commands::item_answer,
+            commands::lesson_complete,
+            commands::review_queue,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Merlin Musique")

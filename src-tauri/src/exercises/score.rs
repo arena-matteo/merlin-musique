@@ -17,6 +17,9 @@ pub struct Score {
     /// Feedback codes (content/feedback/feedback.json) with their placeholders.
     pub feedback: Vec<Feedback>,
     pub details: Value,
+    /// Timing grade of tap items: "perfect" | "good" | "ok" (all hits within that window).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timing: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -86,6 +89,7 @@ pub fn score(item: &Item, ex: &Exercise, answer: &UserAnswer) -> Result<Score, G
     };
     let expected = item.answer.clone();
     let mut details = json!({});
+    let mut timing = None;
     let (correct, accuracy, mut feedback) = match (&item.answer, answer) {
         (Answer::None, UserAnswer::Done) => (true, 1.0, vec![]),
         (Answer::Rules { checks }, UserAnswer::Done) => {
@@ -185,6 +189,19 @@ pub fn score(item: &Item, ex: &Exercise, answer: &UserAnswer) -> Result<Score, G
                 f.params.insert("ms".into(), json!(mean.abs().round()));
                 fb.push(f);
             }
+            let worst = measured.iter().fold(0.0f64, |m, d| m.max(d.abs()));
+            if !measured.is_empty() {
+                timing = Some(
+                    if worst <= perfect {
+                        "perfect"
+                    } else if worst <= good {
+                        "good"
+                    } else {
+                        "ok"
+                    }
+                    .to_string(),
+                );
+            }
             details = json!({"offsetsMs": offsets, "meanMs": (mean * 10.0).round() / 10.0,
                              "hits": hits, "extra": extra, "windowMs": limit});
             let min = pass.map_or(0.8, |p| p.min_accuracy);
@@ -258,6 +275,7 @@ pub fn score(item: &Item, ex: &Exercise, answer: &UserAnswer) -> Result<Score, G
         expected,
         feedback,
         details,
+        timing,
     })
 }
 

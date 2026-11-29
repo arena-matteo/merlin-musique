@@ -11,6 +11,7 @@
 - Spaced repetition schedules reviews at expanding intervals; errors shorten the interval [S61]. The Leitner box system implements this with discrete boxes [S62]. FSRS is a modern parametric scheduler with MIT-licensed implementations [S63].
 - **v1 decision (D-05, 2026-11-28)**: FSRS [S63] with default parameters and desired retention 0.9. Each answer maps to a rating: wrong → Again; correct but slow or timing "ok" → Hard; correct → Good; correct, fast and timing "perfect" → Easy. Leitner [S62] is not used. "Item" = an atomic skill key, e.g. `interval:m7:melodic:asc`, `rhythm-cell:16th:e-a`, `feel:shuffle`, `chord:m9:root`. 
 - Review queue = due items (FSRS `due` ≤ today) ∪ items with ≥ 2 errors in last 3 sessions. Daily review session ≤ 10 items.
+- **Implemented (Phase 3 S3).** `src-tauri/src/review.rs` holds the FSRS-5 model with default weights and retention 0.9. Learning steps are 5 min (Again) and 10 min (Hard) inside a session. "Slow" means more than 8 s to answer and "fast" less than 2.5 s. For tap items the timing grade is the window that contains every hit. `storage::learner` writes `profile.json`, `progress.json`, `review.json` (schema 2; schema 1 items become new FSRS cards) and `attempts.jsonl` (one line per answer, with the session id). `review_queue` returns at most 10 keys.
 
 ## Pass thresholds (defaults; per exercise overridable)
 - Ear multiple choice: ≥ 80 % correct in a lesson; checkpoint ≥ 85 %.

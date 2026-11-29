@@ -89,7 +89,7 @@ Every theory claim in `docs/` and every lesson in `content/` cites one or more I
 | --- | --- | --- | --- | --- | --- |
 | S61 | Wikipedia — Spaced repetition | https://en.wikipedia.org/wiki/Spaced_repetition | CC BY-SA 4.0 | Expanding intervals, error-driven review | web 2026-11-28 |
 | S62 | Wikipedia — Leitner system | https://en.wikipedia.org/wiki/Leitner_system | CC BY-SA 4.0 | Box-based scheduling (v1 algorithm) | web 2026-11-28 |
-| S63 | Open Spaced Repetition — FSRS | https://github.com/open-spaced-repetition | MIT (implementations; fsrs-rs reported BSD-3 — check) | Candidate v2 scheduler (D-05) | web 2026-11-28 |
+| S63 | Open Spaced Repetition — FSRS | https://github.com/open-spaced-repetition | MIT (implementations; fsrs-rs reported BSD-3 — check) | Scheduler (D-05). Phase 3 S3: own FSRS-5 implementation (`src-tauri/src/review.rs`, default weights, retention 0.9) from the published model; no FSRS crate is bundled, so its licence does not apply | web 2026-11-28 |
 
 ## F. Technology stack
 

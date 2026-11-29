@@ -12,6 +12,10 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+pub mod learner;
+#[cfg(test)]
+mod roundtrip;
+
 pub const DATA_DIR_NAME: &str = "merlin-data";
 pub const SETTINGS_FILE: &str = "settings.json";
 pub const SETTINGS_SCHEMA: u32 = 1;
