@@ -1,0 +1,7 @@
+# Owner request addendum 2 — 2026-11-29 (verbatim, Italian)
+
+> Questo: "Il menu a tendina mostra tutte le frequenze supportate dal dispositivo, sopra e sotto il default" E` vero per ogni periferica possibile su qualsiasi PC oppure l'hai "cablata" sulle periferiche attualmente presenti sul mio PC? Per il momento non ho un PC con windows 10 ma ci atrezziamo in seguito con una VM, se possibile ti chiedero a te di configurarla. Per il momento rimandiamo tenendo traccia del test su windows 10 in una fase che ritieni sia quella necessaria (entro la quale necessariamente dovremmo fare la cosa). Inoltre, a sezione compose permettera` di importare il pdf di un foglio pentagrammato e di trascriverlo virtualmente nella sezione compose? Vorrei che questa cosa fosse possibile farla facendo vedere il pentagramma sul PC e anche possibilita di cambiarne il tempo (BPM) del metronomo e di tedere tabulature e diteggiature mentre la treascrittura e` in esecuzione. Per i permessi di git indicami cosa devo fare. DOpo procederemo con la fase 3
+
+## Applied
+- Phase 3: AC9 also covers the per-OS shapes of the rate list (fixtures: discrete native list, continuous range only, single shared-mode rate). AC5 is split: CI artifacts (Phase 3) and the Windows 10 VM test (D-23, DEFERRED to the Phase 4 release gate).
+- Phase 4: PDF import + guided transcription and MusicXML import (D-24 a/b), TAB and fingering (D-22), live BPM change during playback.

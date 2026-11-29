@@ -9,3 +9,9 @@ The full message also contained CR-01 and the GitHub-sync request (see `WORKFLOW
 - Reference products: Ableton Live, EarMaster and MuseScore Studio, for features only. The look follows the existing design system (STYLE_GUIDE §5, SPEC §2).
 - Knowledge base delivered on 2026-11-29: `docs/research/07-composition-notation.md`, sources S84–S105, `content/modules/composition` (4 levels, 8 units, 24 lessons), `content/generators/composition.json`, constraints C-50…C-54.
 - Phase placement (D-19): shared components in Phase 3; this phase delivers the notebook, the score model, the rule checker and the lesson player for the composition module.
+
+## Addendum 2026-11-29 (verbatim excerpt; full text in `WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.addendum-2026-11-29b.md`)
+
+> Inoltre, a sezione compose permettera` di importare il pdf di un foglio pentagrammato e di trascriverlo virtualmente nella sezione compose? Vorrei che questa cosa fosse possibile farla facendo vedere il pentagramma sul PC e anche possibilita di cambiarne il tempo (BPM) del metronomo e di tedere tabulature e diteggiature mentre la treascrittura e` in esecuzione.
+
+> Per il momento non ho un PC con windows 10 ma ci atrezziamo in seguito con una VM [...] tenendo traccia del test su windows 10 in una fase che ritieni sia quella necessaria (entro la quale necessariamente dovremmo fare la cosa).

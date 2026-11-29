@@ -142,3 +142,7 @@ Sources for `docs/research/07-composition-notation.md` and `08-input-quality.md`
 | S107 | Audacity Manual — Sample Rates | https://manual.audacityteam.org/man/sample_rates.html | Audacity Team docs (cited only) | Common rates, 44.1 kHz default | web 2026-11-29 |
 | S108 | Wikipedia — Sampling (signal processing), "Audio sampling" | https://en.wikipedia.org/wiki/Sampling_(signal_processing) | CC BY-SA 4.0 | Nyquist limit, 44.1/48/96 kHz uses, AES recommendation | web 2026-11-29 |
 | S109 | Blue Yeti quick-start guide (specifications) | https://www.glencoelibrary.org/wp-content/uploads/2023/02/User-guide.pdf | Manufacturer document (cited only) | Yeti: 48 kHz / 16-bit | web 2026-11-29 |
+| S110 | PDF.js (Mozilla) | https://github.com/mozilla/pdf.js | Apache-2.0 | PDF page rendering for score import (D-24 a) | web 2026-11-29 |
+| S111 | Audiveris (OMR) | https://github.com/Audiveris/audiveris | AGPL-3.0 | Candidate OMR engine, MusicXML 4.0 export (D-24 c, open) | web 2026-11-29 |
+| S112 | Wikipedia — Optical music recognition | https://en.wikipedia.org/wiki/Optical_music_recognition | CC BY-SA 4.0 | OMR background and limits | web 2026-11-29 |
+| S113 | VexFlow — TabStave / TabNote / FretHandFinger API docs | https://unpkg.com/vexflow@3.0.9/releases/docs/tabnote.html | MIT | TAB staff, fret positions and finger numbers rendering (D-22) | web 2026-11-29 |

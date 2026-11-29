@@ -1,6 +1,6 @@
-# THINK — Phase 3 (p3-training-packaging), plan r1
+# THINK — Phase 3 (p3-training-packaging), plan r2
 
-Canonical plan: `plan.r1.json`, which is authoritative if this file disagrees. Inputs: `prompt.r3.json` (REQUEST.md + REQUEST.addendum-2026-11-29.md, D-01…D-20).
+Canonical plan: `plan.r2.json` (r1 superseded, never approved), which is authoritative if this file disagrees. Inputs: `prompt.r4.json` (REQUEST.md + REQUEST.addendum-2026-11-29.md + addendum-2026-11-29b.md, D-01…D-24).
 
 ## Evidence
 - Phase 2 is merged (PR #4); the owner-test fixes are in PR #5, which awaits merge. The audio engine, sequencer, tuner, storage and activity log exist. Missing: exercise runtime, FSRS, notation, the bass/EP/guitar voices (synth has drums, clicks and tone only), MIDI, packaging.
@@ -20,5 +20,5 @@ Canonical plan: `plan.r1.json`, which is authoritative if this file disagrees. I
 - Risks: Windows WebView2 consent flow (S12) cannot be tested on Linux and needs a Windows 10 VM, otherwise AC5 is partially BLOCKED. Singing accuracy in noisy rooms (mitigated by a confidence gate and skippable items).
 
 ## Questions for the owner (do not block approval)
-- Does the owner have a Windows 10 VM or PC for the AC5 WebView2 test?
-- D-21 / D-22 (Phase 4) can wait until Phase 3 is merged.
+- Windows 10 VM: none available yet. The owner postponed the test (D-23); it becomes the Phase 4 release gate (AC14 there).
+- D-21 (Phase 4 exports/piano roll) can wait until Phase 3 is merged; D-22 resolved (TAB + fingering).

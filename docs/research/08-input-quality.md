@@ -16,6 +16,13 @@ Owner change request (2026-11-29, D-18). The user can choose the sample rate of 
 
 Every ALSA device is listed twice under the same name: once as the hardware device (discrete native rates) and once as a "plug" device (a continuous, meaningless range, converted in software). The current listing (`devices::rates`) keeps whichever entry comes first and probes only 44.1/48/88.2/96 kHz.
 
+## What each operating system exposes (cpal 0.18.2 source, checked 2026-11-29) [S74]
+The rules below are generic: they apply to whatever the OS reports for any device. The table above only supplies test fixtures. What the drop-down can offer depends on the platform:
+- **Linux (ALSA host)**: hardware entries report their native discrete rates and plug entries a continuous range. The drop-down shows the real native list (e.g. Yeti 44.1/48, HDA up to 192).
+- **macOS (CoreAudio)**: cpal reads the device's `AvailableNominalSampleRates`, so the native list is real. Choosing a rate changes the device's nominal rate system-wide; the UI says so.
+- **Windows (WASAPI, shared mode)**: cpal tries the common rates with `IsFormatSupported`. For capture only native formats work, and in shared mode the audio engine usually accepts just the **mix format set in Windows** (Sound settings → device → Advanced → Default format). The drop-down will then often show **one rate**. In that case the app shows that rate and the hint "per cambiarla: Impostazioni audio di Windows → Proprietà del dispositivo → Formato predefinito". Exclusive mode is out of scope for v1. To verify on the Windows 10/11 VM (D-23).
+- Rates above 192 kHz (cpal also probes 352.8 kHz and up, plus DSD rates) are not offered. They bring no benefit for tuning or singing and cost CPU.
+
 ## Rules (implemented in Phase 3, step CR-01)
 1. Candidate rates are the standard set 8 000, 11 025, 16 000, 22 050, 32 000, 44 100, 48 000, 88 200, 96 000, 176 400 and 192 000 Hz.
 2. Entries with the same device name are merged. If any entry has discrete (min = max) ranges, only those native rates are offered. A continuous range wider than 8 kHz–192 kHz counts as resampling: it contributes rates only when the device has no native list (e.g. the PipeWire/"default" device, Windows WASAPI shared mode, macOS).

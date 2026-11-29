@@ -43,6 +43,12 @@ Knowledge base for the composition section (owner request 2026-11-29, D-19): a s
 - **EarMaster**: rhythm and melodic dictation written on an empty staff, sight-reading with tapping [S103].
 - Our notebook mixes these: staff input (duration then pitch, keyboard shortcuts), input from the on-screen piano/fretboard and MIDI (D-14), and a piano-roll view as an alternative layout (Phase 4, D-21).
 
+## 6b. Import, tablature and fingering (owner request 2026-11-29)
+- **PDF**: PDF.js (Apache-2.0) renders pages to canvas inside the webview, with no network [S110]. The learner transcribes manually and can mark bar boxes on the page.
+- **MusicXML** is the robust import path. Score editors and OMR programs export it [S97, S111].
+- **OMR** (automatic recognition) works on clean printed scores and degrades with scans, photos and handwriting [S112]. Audiveris is AGPLv3 and exports MusicXML 4.0 [S111]. It is kept out of v1 (D-24 c).
+- **TAB and fingering**: VexFlow has a TAB staff, fret/string notes and finger-number modifiers [S113]. Fret positions follow the tuning tables [S52, S54]. The guitar/bass written-octave rule still applies (C-52).
+
 ## 7. Rendering stack
 - **VexFlow 5** (MIT) is already chosen for rhythm notation [S80]. It renders staves, clefs, key and time signatures, beams, ties and stave connectors (brace for the grand staff). Voices on different staves must be formatted together [S99].
 - Music glyphs come from **SMuFL** fonts. **Bravura** and **Petaluma** use the SIL Open Font License 1.1, which allows embedding and redistribution with software, including commercial software [S98].
