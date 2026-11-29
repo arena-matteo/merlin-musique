@@ -1,0 +1,252 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.1.0",
+  "id": "composition-l4-u2",
+  "module": "composition",
+  "level": "composition-l4",
+  "title": {
+    "it": "Dal riff alla lead sheet",
+    "en": "From riff to lead sheet"
+  },
+  "description": {
+    "it": "Simboli degli accordi, voicing sul doppio pentagramma e uno sketch di 8 battute.",
+    "en": "Chord symbols, voicings on the grand staff and an 8-bar sketch."
+  },
+  "prerequisites": [
+    "composition-l4-u1"
+  ],
+  "skills": [
+    "comp-write:chord-symbols",
+    "comp-write:voicing",
+    "comp-write:sketch"
+  ],
+  "lessons": [
+    {
+      "id": "composition-l4-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Simboli sopra il rigo",
+        "en": "Symbols above the staff"
+      },
+      "goal": {
+        "it": "Leggere e scrivere i simboli degli accordi di una lead sheet.",
+        "en": "Read and write lead-sheet chord symbols."
+      },
+      "minutes": 4,
+      "sources": [
+        "S93",
+        "S37",
+        "S40"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "La lead sheet",
+            "en": "The lead sheet"
+          },
+          "body": {
+            "it": "Melodia sul rigo, accordi sopra, parole sotto: una pagina basta per suonare un brano. Il simbolo vale finché non ne arriva un altro; la barra indica il basso (C/E).",
+            "en": "Melody on the staff, chords above, lyrics below: one page is enough to play a tune. A symbol holds until the next one; the slash names the bass note (C/E)."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "lead-sheet"
+            }
+          }
+        },
+        {
+          "id": "slash",
+          "type": "multiple_choice",
+          "prompt": {
+            "it": "Cosa indica G/B?",
+            "en": "What does G/B mean?"
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": {
+                "it": "Sol maggiore con il Si al basso",
+                "en": "G major with B in the bass"
+              },
+              "correct": true
+            },
+            {
+              "id": "b",
+              "label": {
+                "it": "Un accordo di Si",
+                "en": "A B chord"
+              },
+              "correct": false
+            },
+            {
+              "id": "c",
+              "label": {
+                "it": "Sol e Si alternati",
+                "en": "G and B alternating"
+              },
+              "correct": false
+            }
+          ],
+          "items": 1,
+          "pass": {
+            "minAccuracy": 1
+          },
+          "feedback": [
+            "comp.chord_symbol"
+          ],
+          "explanation": {
+            "it": "La lettera dopo la barra è la nota più bassa: l'accordo resta Sol.",
+            "en": "The letter after the slash is the lowest note: the chord is still G."
+          }
+        }
+      ]
+    },
+    {
+      "id": "composition-l4-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Voicing sul doppio rigo",
+        "en": "Voicings on the grand staff"
+      },
+      "goal": {
+        "it": "Scrivere un vamp a due accordi con voci vicine.",
+        "en": "Write a two-chord vamp with close voice leading."
+      },
+      "minutes": 5,
+      "sources": [
+        "S41",
+        "S38",
+        "S84"
+      ],
+      "prerequisites": [
+        "composition-l4-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Muoversi poco",
+            "en": "Move a little"
+          },
+          "body": {
+            "it": "Basso in chiave di Fa, accordo in chiave di violino. Tra un accordo e l'altro ogni voce si sposta al massimo di quattro semitoni: il vamp scorre senza salti.",
+            "en": "Bass in F clef, chord in treble clef. Between chords each voice moves four semitones at most: the vamp flows without jumps."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "grand",
+              "topic": "lead-sheet",
+              "view": "piano"
+            }
+          }
+        },
+        {
+          "id": "voicing",
+          "type": "compose_task",
+          "prompt": {
+            "it": "Scrivi Fmaj7–B♭maj7 sul doppio rigo.",
+            "en": "Write Fmaj7–B♭maj7 on the grand staff."
+          },
+          "generator": {
+            "ref": "composition.compose",
+            "params": {
+              "brief": "voicing-vamp",
+              "key": "F",
+              "bpm": 84
+            }
+          },
+          "items": 1,
+          "pass": {
+            "minAccuracy": 1
+          },
+          "feedback": [
+            "comp.voice_leap",
+            "comp.low_close_voicing",
+            "comp.spelling",
+            "comp.chord_symbol"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l4-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Sketch di otto battute",
+        "en": "Eight-bar sketch"
+      },
+      "goal": {
+        "it": "Unire riff, accordi e basso in una lead sheet di 8 battute.",
+        "en": "Combine riff, chords and bass in an 8-bar lead sheet."
+      },
+      "minutes": 5,
+      "sources": [
+        "S88",
+        "S89",
+        "S93",
+        "S95"
+      ],
+      "prerequisites": [
+        "composition-l4-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "A e A'",
+            "en": "A and A'"
+          },
+          "body": {
+            "it": "Otto battute: quattro per il motivo, quattro per la sua variazione. Accordi sopra, basso sotto, il groove sotto tutto. Poi ascolta: se una regola salta, il controllo ti dice dove.",
+            "en": "Eight bars: four for the motif, four for its variation. Chords above, bass below, the groove under it all. Then listen: if a rule breaks, the check tells you where."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "grand",
+              "topic": "form",
+              "view": "all"
+            }
+          }
+        },
+        {
+          "id": "sketch",
+          "type": "compose_task",
+          "prompt": {
+            "it": "Scrivi una lead sheet di 8 battute su Sol–Do.",
+            "en": "Write an 8-bar lead sheet over G–C."
+          },
+          "generator": {
+            "ref": "composition.compose",
+            "params": {
+              "brief": "lead-sheet-8",
+              "key": "G",
+              "bpm": 100,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 1,
+          "pass": {
+            "minAccuracy": 1
+          },
+          "feedback": [
+            "comp.form_repeat",
+            "comp.riff_shape",
+            "comp.no_root_on_one",
+            "comp.beam_hides_beat",
+            "comp.spelling"
+          ]
+        }
+      ],
+      "checkpoint": true
+    }
+  ]
+}

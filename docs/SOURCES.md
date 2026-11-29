@@ -109,3 +109,36 @@ Every theory claim in `docs/` and every lesson in `content/` cites one or more I
 | S81 | AppImage documentation | https://docs.appimage.org/ | MIT (docs) | Executable bit, FUSE requirement | web 2026-11-28 |
 | S82 | Apple — Open a Mac app from an unknown developer | https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac | Apple docs terms | Gatekeeper caveat for unsigned builds | web 2026-11-28 |
 | S83 | Wails Windows guide (WebView2 embed bootstrapper ≈150 kB) | https://wails.io/docs/guides/windows | MIT | Comparison data point for stack choice | web 2026-11-28 |
+
+## G. Notation, composition and input quality (added 2026-11-29: EV-01 / CR-01)
+
+Sources for `docs/research/07-composition-notation.md` and `08-input-quality.md`. Commercial products (S101–S103) are cited as **feature references only**: no code, text, graphics or sounds are taken from them.
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S84 | OMT — The Keyboard and Grand Staff | https://viva.pressbooks.pub/openmusictheory/chapter/the-keyboard-and-grand-staff/ | CC BY-SA 4.0 | Grand staff, brace, middle C on ledger lines | web 2026-11-29 |
+| S85 | OMT — Clefs; Notation of Notes, Clefs and Ledger Lines | https://pressbooks.nebraska.edu/openmusictheory/chapter/clefs | CC BY-SA 4.0 | Treble/bass clef line and space names, ledger lines | web 2026-11-29 |
+| S86 | OMT — Simple Meter and Time Signatures | https://viva.pressbooks.pub/openmusictheory/chapter/simple-meter-and-time-signatures/ | CC BY-SA 4.0 | Beaming by beat, time-signature meaning | web 2026-11-29 |
+| S87 | OMT — Major Scales (key signatures) | https://viva.pressbooks.pub/openmusictheory/chapter/major-scales/ | CC BY-SA 4.0 | Key signatures from scales | web 2026-11-29 |
+| S88 | OMT — Introduction to Form in Popular Music | https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-form-in-popular-music/ | CC BY-SA 4.0 | Section length 8–24 bars, 2–4 phrases, labels | web 2026-11-29 |
+| S89 | OMT — Verse-Chorus Form | https://viva.pressbooks.pub/openmusictheory/chapter/verse-chorus-form/ | CC BY-SA 4.0 | Verse/chorus roles, hook in chorus, optional sections | web 2026-11-29 |
+| S90 | Wikipedia — Key signature | https://en.wikipedia.org/wiki/Key_signature | CC BY-SA 4.0 | Order of sharps/flats, tonic from last sharp | web 2026-11-29 |
+| S91 | Wikipedia — Transposing instrument | https://en.wikipedia.org/wiki/Transposing_instrument | CC BY-SA 4.0 | Guitar and bass guitar sound an octave below written | web 2026-11-29 |
+| S92 | Wikipedia — Scientific pitch notation | https://en.wikipedia.org/wiki/Scientific_pitch_notation | CC BY-SA 4.0 | C4 = middle C = MIDI 60; vendor octave-label differences | web 2026-11-29 |
+| S93 | Wikipedia — Lead sheet | https://en.wikipedia.org/wiki/Lead_sheet | CC BY-SA 4.0 | Melody + chord symbols + lyrics; chord chart | web 2026-11-29 |
+| S94 | Wikipedia — Riff | https://en.wikipedia.org/wiki/Riff | CC BY-SA 4.0 | Riff definition, funk usage, riff ≈ ostinato | web 2026-11-29 |
+| S95 | Wikipedia — Motif (music) | https://en.wikipedia.org/wiki/Motif_(music) | CC BY-SA 4.0 | Motif and its development (repetition, sequence, variation) | web 2026-11-29 |
+| S96 | Wikipedia — Staff (music) | https://en.wikipedia.org/wiki/Staff_(music) | CC BY-SA 4.0 | Staff, ledger lines, staff groups | web 2026-11-29 |
+| S97 | MusicXML 4.0 (W3C Music Notation CG) — octave-change element | https://www.w3.org/2021/06/musicxml40/musicxml-reference/examples/octave-change-element | W3C Community Final Specification Agreement | Guitar written an octave higher; future export format | web 2026-11-29 |
+| S98 | SMuFL — Fonts (Bravura, Petaluma) | https://www.smufl.org/fonts/ | SIL OFL 1.1 (fonts) | Music glyph font licence for VexFlow rendering | web 2026-11-29 |
+| S99 | VexFlow wiki — Tutorial and FAQ | https://github.com/0xfe/vexflow/wiki/Tutorial | MIT | Stave, clef, time signature, StaveConnector brace, multi-stave formatting | web 2026-11-29 |
+| S100 | MuseScore Studio Handbook — Entering notes and rests | https://handbook.musescore.org/basics/entering-notes-and-rests | CC BY-SA 4.0 | Feature reference: duration-then-pitch input | web 2026-11-29 |
+| S101 | MuseScore Studio README | https://raw.githubusercontent.com/musescore/MuseScore/main/README.md | GPL-3.0 (software) | Feature reference only; no code reuse | web 2026-11-29 |
+| S102 | Ableton Live 12 Manual — Editing MIDI Notes and Velocities | https://www.ableton.com/en/live-manual/12/editing-midi-notes-and-velocities/ | Ableton terms (all rights reserved) | Feature reference: piano-roll editing, draw mode, grid | web 2026-11-29 |
+| S103 | EarMaster — product page | https://earmaster.com/products/ear-training-sight-singing/earmaster-software.html | Proprietary | Feature reference: rhythm/melodic dictation on an empty staff | web 2026-11-29 |
+| S104 | Wikipedia — Comparison of MIDI editors and sequencers | https://en.wikipedia.org/wiki/Comparison_of_MIDI_editors_and_sequencers | CC BY-SA 4.0 | Piano roll vs. staff editors in open tools | web 2026-11-29 |
+| S105 | Rideout — "Creativity and Songwriting" (MA thesis, Univ. of Huddersfield, 2014) | https://eprints.hud.ac.uk/id/eprint/25896/ | Repository terms (cited, not adapted) | Songwriting tasks and creativity outcomes | web 2026-11-29 |
+| S106 | Audacity Manual — Audio Settings Preferences | https://manual.audacityteam.org/man/devices_preferences.html | Audacity Team docs (cited only) | Project/default sample rate, device settings | web 2026-11-29 |
+| S107 | Audacity Manual — Sample Rates | https://manual.audacityteam.org/man/sample_rates.html | Audacity Team docs (cited only) | Common rates, 44.1 kHz default | web 2026-11-29 |
+| S108 | Wikipedia — Sampling (signal processing), "Audio sampling" | https://en.wikipedia.org/wiki/Sampling_(signal_processing) | CC BY-SA 4.0 | Nyquist limit, 44.1/48/96 kHz uses, AES recommendation | web 2026-11-29 |
+| S109 | Blue Yeti quick-start guide (specifications) | https://www.glencoelibrary.org/wp-content/uploads/2023/02/User-guide.pdf | Manufacturer document (cited only) | Yeti: 48 kHz / 16-bit | web 2026-11-29 |

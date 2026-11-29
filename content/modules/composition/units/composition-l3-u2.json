@@ -1,0 +1,259 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.1.0",
+  "id": "composition-l3-u2",
+  "module": "composition",
+  "level": "composition-l3",
+  "title": {
+    "it": "La tonalità del groove",
+    "en": "The groove's key"
+  },
+  "description": {
+    "it": "Vamp modali, scale in tonalità e ripasso delle armature.",
+    "en": "Modal vamps, scales in a key and key-signature review."
+  },
+  "prerequisites": [
+    "composition-l3-u1"
+  ],
+  "skills": [
+    "comp-key:modal",
+    "comp-key:scale-writing"
+  ],
+  "lessons": [
+    {
+      "id": "composition-l3-u2-l1",
+      "order": 1,
+      "title": {
+        "it": "Vamp dorico e misolidio",
+        "en": "Dorian and Mixolydian vamps"
+      },
+      "goal": {
+        "it": "Scegliere l'armatura di un vamp modale.",
+        "en": "Choose the signature for a modal vamp."
+      },
+      "minutes": 4,
+      "sources": [
+        "S34",
+        "S35",
+        "S90"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "L'armatura del modo",
+            "en": "The mode's signature"
+          },
+          "body": {
+            "it": "Un vamp in Mi dorico usa le note di Re maggiore: in questa app si scrive con due diesis, così il Do♯ (il colore dorico) non sembra un'alterazione. Sol misolidio: armatura di Do.",
+            "en": "An E Dorian vamp uses the notes of D major: in this app it is written with two sharps, so the C♯ (the Dorian colour) doesn't look like an accidental. G Mixolydian: C signature."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "modal-signature",
+              "key": "D"
+            }
+          }
+        },
+        {
+          "id": "modal",
+          "type": "key_signature_identify",
+          "prompt": {
+            "it": "Quale armatura per questo vamp?",
+            "en": "Which signature for this vamp?"
+          },
+          "generator": {
+            "ref": "composition.key_signature",
+            "params": {
+              "keys": [
+                "D",
+                "G",
+                "C",
+                "F",
+                "A"
+              ],
+              "ask": "modal-parent",
+              "modes": [
+                "dorian",
+                "mixolydian"
+              ]
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.modal_parent",
+            "comp.key_count"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l3-u2-l2",
+      "order": 2,
+      "title": {
+        "it": "Scrivere la pentatonica",
+        "en": "Writing the pentatonic"
+      },
+      "goal": {
+        "it": "Scrivere a orecchio le note di una pentatonica minore.",
+        "en": "Write the notes of a minor pentatonic by ear."
+      },
+      "minutes": 4,
+      "sources": [
+        "S32",
+        "S31"
+      ],
+      "prerequisites": [
+        "composition-l3-u2-l1"
+      ],
+      "exercises": [
+        {
+          "id": "place-penta",
+          "type": "note_place",
+          "prompt": {
+            "it": "Ascolta e scrivi ogni nota del riff.",
+            "en": "Listen and write each note of the riff."
+          },
+          "generator": {
+            "ref": "composition.staff_note",
+            "params": {
+              "clef": "bass",
+              "range": "bass-ledger",
+              "key": "D",
+              "byEar": true
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.75
+          },
+          "feedback": [
+            "comp.line_space",
+            "comp.wrong_octave",
+            "comp.missing_accidental"
+          ]
+        },
+        {
+          "id": "penta-on-neck",
+          "type": "instrument_to_staff",
+          "prompt": {
+            "it": "Scrivi le note che vedi sul basso.",
+            "en": "Write the notes you see on the bass."
+          },
+          "generator": {
+            "ref": "composition.instrument_map",
+            "params": {
+              "instrument": "bass",
+              "tuning": "bass4-standard",
+              "range": "bass-first-position",
+              "key": "E",
+              "maxFret": 5
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.octave_shift",
+            "comp.other_position",
+            "comp.wrong_octave",
+            "comp.line_space"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l3-u2-l3",
+      "order": 3,
+      "title": {
+        "it": "Ripasso delle armature",
+        "en": "Key-signature review"
+      },
+      "goal": {
+        "it": "Tonalità, conteggio e alterazioni in un'unica prova.",
+        "en": "Keys, counts and accidentals in one test."
+      },
+      "minutes": 4,
+      "sources": [
+        "S90"
+      ],
+      "prerequisites": [
+        "composition-l3-u2-l2"
+      ],
+      "exercises": [
+        {
+          "id": "mixed-keys",
+          "type": "key_signature_identify",
+          "prompt": {
+            "it": "Che tonalità?",
+            "en": "Which key?"
+          },
+          "generator": {
+            "ref": "composition.key_signature",
+            "params": {
+              "keys": [
+                "G",
+                "D",
+                "A",
+                "E",
+                "F",
+                "Bb",
+                "Eb"
+              ],
+              "ask": "key"
+            }
+          },
+          "items": 10,
+          "pass": {
+            "minAccuracy": 0.85
+          },
+          "feedback": [
+            "comp.key_count",
+            "comp.key_rule",
+            "comp.missing_accidental"
+          ]
+        },
+        {
+          "id": "counts",
+          "type": "key_signature_identify",
+          "prompt": {
+            "it": "Quante alterazioni?",
+            "en": "How many accidentals?"
+          },
+          "generator": {
+            "ref": "composition.key_signature",
+            "params": {
+              "keys": [
+                "A",
+                "E",
+                "B",
+                "Eb",
+                "Ab",
+                "Db"
+              ],
+              "ask": "count"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.key_count",
+            "comp.key_rule",
+            "comp.missing_accidental"
+          ]
+        }
+      ],
+      "checkpoint": true
+    }
+  ]
+}

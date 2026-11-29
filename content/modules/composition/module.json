@@ -1,0 +1,93 @@
+{
+  "$schema": "../../schema/module.schema.json",
+  "schemaVersion": "1.1.0",
+  "id": "composition",
+  "title": {
+    "it": "Composizione",
+    "en": "Composition"
+  },
+  "description": {
+    "it": "Il quaderno pentagrammato: leggere, scrivere e comporre groove, con pianoforte e manico sempre sott'occhio.",
+    "en": "The staff notebook: read, write and compose grooves, with piano and fretboard always in view."
+  },
+  "levels": [
+    {
+      "id": "composition-l1",
+      "order": 1,
+      "prerequisites": [],
+      "checkpoint": "composition-l1-u2-l3",
+      "title": {
+        "it": "Leggere il pentagramma",
+        "en": "Reading the staff"
+      },
+      "description": {
+        "it": "Chiavi, doppio pentagramma e dove si suonano le note.",
+        "en": "Clefs, the grand staff and where notes are played."
+      },
+      "units": [
+        "composition-l1-u1",
+        "composition-l1-u2"
+      ]
+    },
+    {
+      "id": "composition-l2",
+      "order": 2,
+      "prerequisites": [
+        "composition-l1"
+      ],
+      "checkpoint": "composition-l2-u2-l3",
+      "title": {
+        "it": "Il ritmo sul foglio",
+        "en": "Rhythm on paper"
+      },
+      "description": {
+        "it": "Scrivere i groove: travature, pause, legature, anticipi.",
+        "en": "Writing grooves: beams, rests, ties, anticipations."
+      },
+      "units": [
+        "composition-l2-u1",
+        "composition-l2-u2"
+      ]
+    },
+    {
+      "id": "composition-l3",
+      "order": 3,
+      "prerequisites": [
+        "composition-l2"
+      ],
+      "checkpoint": "composition-l3-u2-l3",
+      "title": {
+        "it": "Tonalità e armature",
+        "en": "Keys and signatures"
+      },
+      "description": {
+        "it": "Diesis, bemolle e vamp modali.",
+        "en": "Sharps, flats and modal vamps."
+      },
+      "units": [
+        "composition-l3-u1",
+        "composition-l3-u2"
+      ]
+    },
+    {
+      "id": "composition-l4",
+      "order": 4,
+      "prerequisites": [
+        "composition-l3"
+      ],
+      "checkpoint": "composition-l4-u2-l3",
+      "title": {
+        "it": "Scrivere un groove",
+        "en": "Writing a groove"
+      },
+      "description": {
+        "it": "Bass line, riff, domanda e risposta, lead sheet.",
+        "en": "Bass lines, riffs, call and response, lead sheets."
+      },
+      "units": [
+        "composition-l4-u1",
+        "composition-l4-u2"
+      ]
+    }
+  ]
+}

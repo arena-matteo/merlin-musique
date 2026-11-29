@@ -1,0 +1,266 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.1.0",
+  "id": "composition-l3-u1",
+  "module": "composition",
+  "level": "composition-l3",
+  "title": {
+    "it": "Armature",
+    "en": "Key signatures"
+  },
+  "description": {
+    "it": "Diesis e bemolle in chiave, nell'ordine giusto.",
+    "en": "Sharps and flats in the signature, in the right order."
+  },
+  "prerequisites": [
+    "composition-l1-u2"
+  ],
+  "skills": [
+    "comp-key:sharps",
+    "comp-key:flats",
+    "comp-key:accidentals"
+  ],
+  "lessons": [
+    {
+      "id": "composition-l3-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Le tonalità con i diesis",
+        "en": "Sharp keys"
+      },
+      "goal": {
+        "it": "Riconoscere Sol, Re, La, Mi: le tonalità delle corde a vuoto.",
+        "en": "Recognise G, D, A, E: the open-string keys."
+      },
+      "minutes": 4,
+      "sources": [
+        "S90",
+        "S87"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Fa Do Sol Re",
+            "en": "F C G D"
+          },
+          "body": {
+            "it": "I diesis arrivano sempre in quest'ordine: Fa♯ Do♯ Sol♯ Re♯ La♯ Mi♯. La tonica maggiore è un semitono sopra l'ultimo diesis: quattro diesis, ultimo Re♯, tonalità di Mi.",
+            "en": "Sharps always come in this order: F♯ C♯ G♯ D♯ A♯ E♯. The major tonic is a half step above the last sharp: four sharps, last D♯, key of E."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "key-signature",
+              "key": "E"
+            }
+          }
+        },
+        {
+          "id": "sharp-keys",
+          "type": "key_signature_identify",
+          "prompt": {
+            "it": "Che tonalità indica l'armatura?",
+            "en": "Which key does the signature show?"
+          },
+          "generator": {
+            "ref": "composition.key_signature",
+            "params": {
+              "keys": [
+                "G",
+                "D",
+                "A",
+                "E"
+              ],
+              "ask": "key"
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.key_count",
+            "comp.key_rule",
+            "comp.missing_accidental"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l3-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Le tonalità con i bemolle",
+        "en": "Flat keys"
+      },
+      "goal": {
+        "it": "Riconoscere Fa, Si♭, Mi♭: le tonalità dei fiati.",
+        "en": "Recognise F, B♭, E♭: the horn keys."
+      },
+      "minutes": 4,
+      "sources": [
+        "S90",
+        "S87"
+      ],
+      "prerequisites": [
+        "composition-l3-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Si Mi La Re",
+            "en": "B E A D"
+          },
+          "body": {
+            "it": "I bemolle vanno al contrario: Si♭ Mi♭ La♭ Re♭ Sol♭. La tonica è il penultimo bemolle; con un solo bemolle sei in Fa. Le sezioni fiati soul amano Si♭ e Mi♭.",
+            "en": "Flats go the other way: B♭ E♭ A♭ D♭ G♭. The tonic is the second-to-last flat; with one flat you are in F. Soul horn sections love B♭ and E♭."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "key-signature",
+              "key": "Bb"
+            }
+          }
+        },
+        {
+          "id": "flat-keys",
+          "type": "key_signature_identify",
+          "prompt": {
+            "it": "Che tonalità indica l'armatura?",
+            "en": "Which key does the signature show?"
+          },
+          "generator": {
+            "ref": "composition.key_signature",
+            "params": {
+              "keys": [
+                "F",
+                "Bb",
+                "Eb",
+                "Ab"
+              ],
+              "ask": "key",
+              "clef": "bass"
+            }
+          },
+          "items": 8,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.key_count",
+            "comp.key_rule",
+            "comp.missing_accidental"
+          ]
+        },
+        {
+          "id": "next",
+          "type": "key_signature_identify",
+          "prompt": {
+            "it": "Qual è la prossima alterazione?",
+            "en": "Which accidental comes next?"
+          },
+          "generator": {
+            "ref": "composition.key_signature",
+            "params": {
+              "keys": [
+                "G",
+                "D",
+                "A",
+                "F",
+                "Bb",
+                "Eb"
+              ],
+              "ask": "next-accidental"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.key_count",
+            "comp.key_rule",
+            "comp.missing_accidental"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l3-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Alterazioni nel riff",
+        "en": "Accidentals in the riff"
+      },
+      "goal": {
+        "it": "Leggere le note alterate dall'armatura e quelle fuori armatura.",
+        "en": "Read notes changed by the signature and outside it."
+      },
+      "minutes": 4,
+      "sources": [
+        "S90",
+        "S31",
+        "S33"
+      ],
+      "prerequisites": [
+        "composition-l3-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "La blue note",
+            "en": "The blue note"
+          },
+          "body": {
+            "it": "L'armatura vale per tutta la battuta e per ogni ottava. La blue note si scrive ♭5 quando scende al 4 e ♯4 quando sale al 5: la grafia segue la direzione.",
+            "en": "The signature applies to the whole bar and every octave. The blue note is written ♭5 when it falls to 4 and ♯4 when it rises to 5: spelling follows direction."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "accidentals",
+              "key": "A"
+            }
+          }
+        },
+        {
+          "id": "read-in-key",
+          "type": "note_name_identify",
+          "prompt": {
+            "it": "Che nota suona davvero, con l'armatura?",
+            "en": "Which note really sounds, with the signature?"
+          },
+          "generator": {
+            "ref": "composition.staff_note",
+            "params": {
+              "clef": "treble",
+              "range": "treble-staff",
+              "key": "A",
+              "accidentals": true
+            }
+          },
+          "items": 10,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.missing_accidental",
+            "comp.line_space",
+            "comp.spelling"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -8,7 +8,7 @@
   "properties": {
     "$schema": { "type": "string" },
     "schemaVersion": { "$ref": "common.schema.json#/$defs/semver" },
-    "id": { "enum": ["rhythm", "ear", "metronome", "tuner"] },
+    "id": { "enum": ["rhythm", "ear", "metronome", "tuner", "composition"] },
     "title": { "$ref": "common.schema.json#/$defs/localized" },
     "description": { "$ref": "common.schema.json#/$defs/localized" },
     "levels": {

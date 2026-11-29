@@ -1,0 +1,233 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.1.0",
+  "id": "composition-l4-u1",
+  "module": "composition",
+  "level": "composition-l4",
+  "title": {
+    "it": "Bass line e riff",
+    "en": "Bass lines and riffs"
+  },
+  "description": {
+    "it": "Scrivere le prime parti del groove: basso, riff, domanda e risposta.",
+    "en": "Write the first groove parts: bass, riff, call and response."
+  },
+  "prerequisites": [
+    "composition-l2-u2",
+    "composition-l3-u1"
+  ],
+  "skills": [
+    "comp-write:bassline",
+    "comp-write:riff",
+    "comp-write:call-response"
+  ],
+  "lessons": [
+    {
+      "id": "composition-l4-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "La tua prima bass line",
+        "en": "Your first bass line"
+      },
+      "goal": {
+        "it": "Scrivere due battute di basso su un vamp minore.",
+        "en": "Write two bars of bass over a minor vamp."
+      },
+      "minutes": 5,
+      "sources": [
+        "S17",
+        "S14",
+        "S93"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Le regole del pocket",
+            "en": "Pocket rules"
+          },
+          "body": {
+            "it": "Fondamentale sull'uno, almeno un terzo di semicrome vuote, un colpo dove la cassa tace. Il resto lo decidi tu: il controllo segnala solo le regole infrante.",
+            "en": "Root on the one, at least a third of the sixteenths empty, one hit where the kick is silent. The rest is your call: the check only flags broken rules."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "bass",
+              "topic": "riff",
+              "view": "bass"
+            }
+          }
+        },
+        {
+          "id": "bass-vamp",
+          "type": "compose_task",
+          "prompt": {
+            "it": "Scrivi 2 battute di basso sul vamp Mi-7.",
+            "en": "Write 2 bars of bass over the E-7 vamp."
+          },
+          "generator": {
+            "ref": "composition.compose",
+            "params": {
+              "brief": "bass-root-pump",
+              "key": "E",
+              "bpm": 96,
+              "backing": "funk-a"
+            }
+          },
+          "items": 1,
+          "pass": {
+            "minAccuracy": 1
+          },
+          "feedback": [
+            "comp.no_root_on_one",
+            "comp.no_space",
+            "comp.out_of_range",
+            "comp.non_chord_tone",
+            "comp.no_interlock",
+            "comp.bar_length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l4-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Un riff di una battuta",
+        "en": "A one-bar riff"
+      },
+      "goal": {
+        "it": "Comporre un riff pentatonico che chiude sull'accordo.",
+        "en": "Compose a pentatonic riff that ends on the chord."
+      },
+      "minutes": 5,
+      "sources": [
+        "S94",
+        "S95",
+        "S32"
+      ],
+      "prerequisites": [
+        "composition-l4-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Corto e ripetibile",
+            "en": "Short and repeatable"
+          },
+          "body": {
+            "it": "Un riff sta in 1–2 battute, usa una sola scala, ha almeno una pausa e chiude su una nota dell'accordo. Se lo canti dopo averlo sentito due volte, funziona.",
+            "en": "A riff fits in 1–2 bars, uses one scale, has at least one rest and ends on a chord tone. If you can sing it after two listens, it works."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "riff",
+              "view": "guitar"
+            }
+          }
+        },
+        {
+          "id": "riff",
+          "type": "compose_task",
+          "prompt": {
+            "it": "Scrivi un riff in La pentatonica minore.",
+            "en": "Write a riff in A minor pentatonic."
+          },
+          "generator": {
+            "ref": "composition.compose",
+            "params": {
+              "brief": "riff-minor-penta",
+              "key": "A",
+              "bpm": 100,
+              "backing": "funk-b"
+            }
+          },
+          "items": 1,
+          "pass": {
+            "minAccuracy": 1
+          },
+          "feedback": [
+            "comp.scale_mixed",
+            "comp.riff_shape",
+            "comp.bar_length",
+            "comp.out_of_range"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l4-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Domanda e risposta",
+        "en": "Call and response"
+      },
+      "goal": {
+        "it": "Rispondere a una frase di due battute.",
+        "en": "Answer a two-bar phrase."
+      },
+      "minutes": 5,
+      "sources": [
+        "S13",
+        "S95"
+      ],
+      "prerequisites": [
+        "composition-l4-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Stesso ritmo, altra fine",
+            "en": "Same rhythm, new ending"
+          },
+          "body": {
+            "it": "La risposta riprende il ritmo della domanda e cambia direzione o nota finale. Ripetizione con una variazione: è così che un motivo diventa una frase.",
+            "en": "The answer reuses the call's rhythm and changes direction or the last note. Repetition with one variation: that's how a motif becomes a phrase."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "call-response"
+            }
+          }
+        },
+        {
+          "id": "response",
+          "type": "compose_task",
+          "prompt": {
+            "it": "Scrivi la risposta alla domanda data.",
+            "en": "Write the answer to the given call."
+          },
+          "generator": {
+            "ref": "composition.compose",
+            "params": {
+              "brief": "call-response",
+              "key": "D",
+              "bpm": 92,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 1,
+          "pass": {
+            "minAccuracy": 1
+          },
+          "feedback": [
+            "comp.response_copy",
+            "comp.response_rhythm",
+            "comp.riff_shape"
+          ]
+        }
+      ]
+    }
+  ]
+}

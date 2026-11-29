@@ -1,0 +1,295 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.1.0",
+  "id": "composition-l2-u1",
+  "module": "composition",
+  "level": "composition-l2",
+  "title": {
+    "it": "La battuta",
+    "en": "The bar"
+  },
+  "description": {
+    "it": "Indicazione di tempo, travature per tempo e pause come spazio.",
+    "en": "Time signatures, beaming by beat and rests as space."
+  },
+  "prerequisites": [
+    "composition-l1-u1"
+  ],
+  "skills": [
+    "comp-rhythm:meter",
+    "comp-rhythm:beaming",
+    "comp-rhythm:rests"
+  ],
+  "lessons": [
+    {
+      "id": "composition-l2-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Il tempo in chiave",
+        "en": "The time signature"
+      },
+      "goal": {
+        "it": "Capire cosa dicono i due numeri.",
+        "en": "Understand what the two numbers say."
+      },
+      "minutes": 4,
+      "sources": [
+        "S86",
+        "S23"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Due numeri",
+            "en": "Two numbers"
+          },
+          "body": {
+            "it": "Il numero sopra dice quanti tempi ha la battuta, quello sotto quale figura vale un tempo. 4/4: quattro semiminime, il groove standard. 7/8: sette crome raggruppate 2+2+3.",
+            "en": "The top number says how many beats are in the bar, the bottom one which note gets the beat. 4/4: four quarter notes, the standard groove. 7/8: seven eighths grouped 2+2+3."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "beaming",
+              "meter": "4-4"
+            }
+          }
+        },
+        {
+          "id": "count",
+          "type": "multiple_choice",
+          "prompt": {
+            "it": "In 3/4 quante semiminime entrano in una battuta?",
+            "en": "In 3/4 how many quarter notes fit in a bar?"
+          },
+          "choices": [
+            {
+              "id": "a",
+              "label": {
+                "it": "Due",
+                "en": "Two"
+              },
+              "correct": false
+            },
+            {
+              "id": "b",
+              "label": {
+                "it": "Tre",
+                "en": "Three"
+              },
+              "correct": true
+            },
+            {
+              "id": "c",
+              "label": {
+                "it": "Quattro",
+                "en": "Four"
+              },
+              "correct": false
+            }
+          ],
+          "items": 1,
+          "pass": {
+            "minAccuracy": 1
+          },
+          "feedback": [
+            "comp.bar_length"
+          ],
+          "explanation": {
+            "it": "Il 3 in alto conta i tempi, il 4 in basso dice che il tempo è la semiminima.",
+            "en": "The top 3 counts beats; the bottom 4 says the beat is a quarter note."
+          }
+        },
+        {
+          "id": "fill-bar",
+          "type": "rhythm_notate",
+          "prompt": {
+            "it": "Completa la battuta con le figure giuste.",
+            "en": "Complete the bar with the right notes."
+          },
+          "generator": {
+            "ref": "composition.rhythm_notate",
+            "params": {
+              "pool": [
+                "q",
+                "ee",
+                "q-rest"
+              ],
+              "meter": "4-4",
+              "bars": 1,
+              "bpmMin": 80,
+              "bpmMax": 92,
+              "backing": "backbeat-basic"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.slot_wrong",
+            "comp.beam_hides_beat",
+            "comp.bar_length",
+            "rhythm.tie_attacked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l2-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Travature per tempo",
+        "en": "Beaming by beat"
+      },
+      "goal": {
+        "it": "Scrivere crome e semicrome raggruppate per tempo.",
+        "en": "Write eighths and sixteenths grouped by beat."
+      },
+      "minutes": 4,
+      "sources": [
+        "S86"
+      ],
+      "prerequisites": [
+        "composition-l2-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Ogni tempo si vede",
+            "en": "Every beat shows"
+          },
+          "body": {
+            "it": "Le travature uniscono le note di un solo tempo: quattro semicrome = un tempo. Chi legge vede subito dove cade il 2 e il 4.",
+            "en": "Beams join the notes of one beat: four sixteenths = one beat. The reader sees at once where 2 and 4 fall."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "treble",
+              "topic": "beaming",
+              "meter": "4-4"
+            }
+          }
+        },
+        {
+          "id": "write-16ths",
+          "type": "rhythm_notate",
+          "prompt": {
+            "it": "Ascolta e scrivi il ritmo dell'hi-hat.",
+            "en": "Listen and write the hi-hat rhythm."
+          },
+          "generator": {
+            "ref": "composition.rhythm_notate",
+            "params": {
+              "pool": [
+                "ssss",
+                "e-ss",
+                "ss-e",
+                "ee"
+              ],
+              "meter": "4-4",
+              "bars": 1,
+              "bpmMin": 80,
+              "bpmMax": 92,
+              "backing": "funk-a"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "comp.slot_wrong",
+            "comp.beam_hides_beat",
+            "comp.bar_length",
+            "rhythm.tie_attacked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "composition-l2-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "La pausa è groove",
+        "en": "The rest is groove"
+      },
+      "goal": {
+        "it": "Scrivere lo spazio con le pause giuste.",
+        "en": "Write space with the right rests."
+      },
+      "minutes": 4,
+      "sources": [
+        "S86",
+        "S17"
+      ],
+      "prerequisites": [
+        "composition-l2-u1-l2"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Scrivere il silenzio",
+            "en": "Writing silence"
+          },
+          "body": {
+            "it": "Una bass line funk è fatta per metà di pause. Ogni pausa occupa il suo pezzo di tempo: anche il silenzio si conta.",
+            "en": "A funk bass line is half rests. Each rest fills its slice of the beat: silence is counted too."
+          },
+          "generator": {
+            "ref": "composition.example",
+            "params": {
+              "clef": "bass",
+              "topic": "rests",
+              "meter": "4-4"
+            }
+          }
+        },
+        {
+          "id": "rests",
+          "type": "rhythm_notate",
+          "prompt": {
+            "it": "Scrivi il ritmo, pause comprese.",
+            "en": "Write the rhythm, rests included."
+          },
+          "generator": {
+            "ref": "composition.rhythm_notate",
+            "params": {
+              "pool": [
+                "q",
+                "q-rest",
+                "e-off",
+                "de-s",
+                "a-only"
+              ],
+              "meter": "4-4",
+              "bars": 2,
+              "bpmMin": 84,
+              "bpmMax": 96,
+              "backing": "funk-sparse"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.75
+          },
+          "feedback": [
+            "comp.slot_wrong",
+            "comp.beam_hides_beat",
+            "comp.bar_length",
+            "rhythm.tie_attacked"
+          ]
+        }
+      ]
+    }
+  ]
+}

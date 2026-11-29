@@ -36,7 +36,7 @@ const check = (schemaName, file, doc) => {
 
 // ---------- sources ----------
 const sourcesMd = readFileSync(join(ROOT, 'docs', 'SOURCES.md'), 'utf8');
-const sourceIds = new Set([...sourcesMd.matchAll(/^\|\s*(S\d{2})\s*\|/gm)].map((m) => m[1]));
+const sourceIds = new Set([...sourcesMd.matchAll(/^\|\s*(S\d{2,3})\s*\|/gm)].map((m) => m[1]));
 const checkSources = (file, ids, where) => {
   for (const id of ids || []) if (!sourceIds.has(id)) err(file, `${where}: unknown source ${id} (not in docs/SOURCES.md)`);
 };
@@ -225,6 +225,58 @@ for (const [id, t] of Object.entries(gens.tuner.data.tunings)) {
   if (t.instrument === 'guitar' ? ms.length !== 6 : !expected.includes(ms.length)) err(f, `tuning ${id}: wrong string count`);
 }
 
+// composition (EV-01): clefs, ranges, instruments, key signatures, briefs (C-23, C-51, C-52)
+if (gens.composition) {
+  const C = gens.composition.data;
+  const f = gens.composition.__file;
+  const LETTERS = 'CDEFGAB';
+  const step = (n) => { const m = NOTE.exec(n); return m ? Number(m[3]) * 7 + LETTERS.indexOf(m[1]) : null; }; // diatonic index
+  for (const [id, c] of Object.entries(C.clefs)) {
+    const l = c.lines.map(step), sp = c.spaces.map(step);
+    if (l.length !== 5 || sp.length !== 4 || [...l, ...sp].includes(null)) { err(f, `clef ${id}: needs 5 lines and 4 spaces`); continue; }
+    for (let i = 1; i < 5; i++) if (l[i] - l[i - 1] !== 2) err(f, `clef ${id}: lines must be a third apart (${c.lines[i - 1]} → ${c.lines[i]})`);
+    for (let i = 0; i < 4; i++) if (sp[i] !== l[i] + 1) err(f, `clef ${id}: space ${c.spaces[i]} is not between ${c.lines[i]} and ${c.lines[i + 1]}`);
+  }
+  if (C.clefs.treble && C.clefs.bass && (step(C.clefs.treble.lines[0]) - 2 !== step('C4') || step(C.clefs.bass.lines[4]) + 2 !== step('C4')))
+    err(f, 'clefs: middle C must sit one ledger line below treble and above bass');
+  for (const [id, r] of Object.entries(C.ranges)) {
+    if (midi(r.low) === null || midi(r.high) === null || midi(r.low) >= midi(r.high)) err(f, `range ${id}: low must be below high`);
+    if (!['treble', 'bass', 'grand'].includes(r.clef)) err(f, `range ${id}: unknown clef ${r.clef}`);
+    if (r.clef !== 'grand') { // C-51: at most 3 ledger lines either side; guitar may reach written E3 (open low E)
+      const cl = C.clefs[r.clef];
+      const below = id.startsWith('guitar') ? step(cl.lines[0]) - step('E3') : 6;
+      if (cl && (step(cl.lines[0]) - step(r.low) > below || step(r.high) - step(cl.lines[4]) > 6)) err(f, `range ${id}: C-51 more than 3 ledger lines`);
+    }
+  }
+  for (const [id, ins] of Object.entries(C.instruments)) {
+    if (midi(ins.low) === null || midi(ins.high) === null || midi(ins.low) >= midi(ins.high)) err(f, `instrument ${id}: bad range`);
+    const expectShift = id === 'guitar' || id === 'bass' ? 12 : 0;
+    if (ins.writtenOffset !== expectShift) err(f, `instrument ${id}: C-52 writtenOffset must be ${expectShift}`);
+    if (ins.defaultTuning && !gens.tuner.data.tunings[ins.defaultTuning]) err(f, `instrument ${id}: unknown tuning ${ins.defaultTuning}`);
+  }
+  const SHARPS = ['F#', 'C#', 'G#', 'D#', 'A#', 'E#', 'B#'];
+  const FLATS = ['Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Cb', 'Fb'];
+  const pc = (n) => ((midi(`${n}4`) % 12) + 12) % 12;
+  for (const [tonic, k] of Object.entries(C.keySignatures)) {
+    const n = k.sharps || k.flats;
+    if (k.sharps && k.flats) err(f, `key ${tonic}: both sharps and flats`);
+    const order = k.sharps ? SHARPS : FLATS;
+    if (k.accidentals.length !== n || k.accidentals.some((a, i) => a !== order[i])) err(f, `key ${tonic}: accidentals must be the first ${n} of ${order.join(' ')}`);
+    if (k.sharps && (pc(k.accidentals[n - 1]) + 1) % 12 !== pc(tonic)) err(f, `key ${tonic}: tonic must be a half step above the last sharp`);
+    if (k.flats > 1 && pc(k.accidentals[n - 2]) !== pc(tonic)) err(f, `key ${tonic}: tonic must be the second-to-last flat`);
+    if ((pc(tonic) + 9) % 12 !== pc(k.relativeMinor)) err(f, `key ${tonic}: relative minor ${k.relativeMinor} is not a minor third below`);
+  }
+  for (const [id, b] of Object.entries(C.briefs)) {
+    if (!gens.harmony.data.progressions[b.progression]) err(f, `brief ${id}: unknown progression ${b.progression}`);
+    if (!PITCH.scales[b.scale]) err(f, `brief ${id}: unknown scale ${b.scale}`);
+    if (b.template && !gens.bass.data.templates[b.template]) err(f, `brief ${id}: unknown bass template ${b.template}`);
+    for (const c of b.checks) if (!styleIds.has(c)) err(f, `brief ${id}: check ${c} not defined in STYLE_GUIDE.md`);
+    if (b.task === 'bassline' && !b.checks.includes('C-10')) err(f, `brief ${id}: bass-line briefs must check C-10`);
+    if (b.task === 'riff' && !(b.checks.includes('C-30') && b.checks.includes('C-31'))) err(f, `brief ${id}: riff briefs must check C-30 and C-31`);
+    if (b.task === 'riff' && b.bars > 2) err(f, `brief ${id}: C-31 riffs are 1–2 bars`);
+  }
+}
+
 // ---------- modules / units / lessons ----------
 const lessonIds = new Map(); // id -> {file, lesson, unit}
 const unitIds = new Map();
@@ -257,7 +309,7 @@ const checkParams = (file, where, gen, params) => {
   for (const [lo, hi] of [['bpmMin', 'bpmMax'], ['lengthMin', 'lengthMax'], ['centsMin', 'centsMax'], ['startBpm', 'endBpm']]) {
     if (gen.params[lo] !== undefined && gen.params[hi] !== undefined && gen.params[lo] > gen.params[hi]) err(file, `${where}: ${lo} > ${hi}`);
   }
-  if (['rhythm.cells', 'rhythm.listen_repeat'].includes(gen.ref) && gen.params.pool) {
+  if (['rhythm.cells', 'rhythm.listen_repeat', 'composition.rhythm_notate'].includes(gen.ref) && gen.params.pool) {
     const meter = R.meters[gen.params.meter || '4-4'];
     for (const cid of [...gen.params.pool, ...(gen.params.focus || [])]) {
       const cell = R.cells[cid];
@@ -371,7 +423,7 @@ for (const f of walk(CONTENT).filter((p) => p.endsWith('.json') && !p.includes(`
 const docsDir = join(ROOT, 'docs');
 for (const f of walk(docsDir).filter((p) => p.endsWith('.md') && !p.endsWith('SOURCES.md'))) {
   const text = readFileSync(f, 'utf8');
-  for (const m of text.matchAll(/\[(S\d{2}(?:\s*[,–-]\s*S\d{2})*)\]/g)) {
+  for (const m of text.matchAll(/\[(S\d{2,3}(?:\s*[,–-]\s*S\d{2,3})*)\]/g)) {
     const parts = m[1].split(/\s*,\s*/);
     for (const part of parts) {
       const range = part.split(/\s*[–-]\s*/);
