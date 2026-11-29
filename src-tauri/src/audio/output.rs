@@ -33,6 +33,7 @@ pub enum UiAudioEvent {
     },
     Tempo {
         bpm: f64,
+        trainer: bool,
     },
     State {
         playing: bool,
@@ -181,7 +182,18 @@ impl AudioOutput {
         std::thread::Builder::new()
             .name("audio-output".into())
             .spawn(move || {
-                let opened = open_stream(device.as_deref(), buffer_frames, &logger, err_tx);
+                let mut opened =
+                    open_stream(device.as_deref(), Some(buffer_frames), &logger, err_tx.clone());
+                if let Err(e) = &opened
+                    && e.code == AudioErrorCode::UnsupportedConfig
+                {
+                    logger.warn(
+                        Source::Audio,
+                        "audio.buffer_fallback",
+                        json!({"stream": "output", "requested": buffer_frames, "detail": e.detail}),
+                    );
+                    opened = open_stream(device.as_deref(), None, &logger, err_tx);
+                }
                 let (stream, info) = match opened {
                     Ok(v) => v,
                     Err(e) => {
@@ -274,7 +286,7 @@ struct StreamInfo {
 
 fn open_stream(
     device: Option<&str>,
-    buffer_frames: u32,
+    buffer_frames: Option<u32>,
     logger: &Arc<Logger>,
     err_tx: mpsc::Sender<Ctl>,
 ) -> Result<(cpal::Stream, StreamInfo), AudioError> {
@@ -419,7 +431,9 @@ fn spawn_pump(
                             muted,
                             due_ms: ((at as f64 - now) / sr * 1000.0 + lat).max(0.0),
                         }),
-                        EngineEvent::Tempo { bpm, .. } => Some(UiAudioEvent::Tempo { bpm }),
+                        EngineEvent::Tempo { bpm, trainer, .. } => {
+                            Some(UiAudioEvent::Tempo { bpm, trainer })
+                        }
                         EngineEvent::Started { .. } => Some(UiAudioEvent::State { playing: true }),
                         EngineEvent::Stopped { .. } => Some(UiAudioEvent::State { playing: false }),
                         EngineEvent::Clock { .. } => None,

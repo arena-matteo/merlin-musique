@@ -56,6 +56,7 @@ pub enum EngineEvent {
     Tempo {
         at: u64,
         bpm: f64,
+        trainer: bool,
     },
     Started {
         at: u64,
@@ -255,9 +256,9 @@ impl EngineCore {
                         nb += 1;
                     }
                 }
-                SeqEvent::Tempo { at, bpm } => {
+                SeqEvent::Tempo { at, bpm, trainer } => {
                     if nb < beat_events.len() {
-                        beat_events[nb] = Some(EngineEvent::Tempo { at, bpm });
+                        beat_events[nb] = Some(EngineEvent::Tempo { at, bpm, trainer });
                         nb += 1;
                     }
                 }

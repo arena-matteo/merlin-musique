@@ -128,7 +128,6 @@
   const swingEnabled = $derived(
     isGroove ? p.sound.style !== 'shuffle' : p.subdivision === 'eighth' || p.subdivision === 'sixteenth',
   );
-  let swingStart = 0.5;
 </script>
 
 {#snippet inspector()}
@@ -267,10 +266,10 @@
         step="1"
         disabled={!swingEnabled}
         value={Math.round(p.swing * 100)}
-        onpointerdown={() => (swingStart = p.swing)}
         onchange={(e) => {
+          // p.swing still holds the value before this change (keyboard or pointer)
           const v = Number(e.currentTarget.value) / 100;
-          track('ui.change', { id: 'metronome.swing', from: Math.round(swingStart * 100), to: Math.round(v * 100) });
+          track('ui.change', { id: 'metronome.swing', from: Math.round(p.swing * 100), to: Math.round(v * 100) });
           void metronome.update({ swing: v }, 'swing', 'slider');
         }}
       />

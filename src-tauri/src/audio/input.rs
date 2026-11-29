@@ -136,7 +136,17 @@ impl AudioInput {
             .name("audio-input".into())
             .spawn(move || {
                 let (err_tx, err_rx) = mpsc::channel::<AudioError>();
-                let opened = open_input(device.as_deref(), err_tx);
+                let mut opened = open_input(device.as_deref(), Some(INPUT_BUFFER), err_tx.clone());
+                if let Err(e) = &opened
+                    && e.code == AudioErrorCode::UnsupportedConfig
+                {
+                    logger.warn(
+                        Source::Audio,
+                        "audio.buffer_fallback",
+                        json!({"stream": "input", "requested": INPUT_BUFFER, "detail": e.detail}),
+                    );
+                    opened = open_input(device.as_deref(), None, err_tx);
+                }
                 let (stream, consumer, name, sr) = match opened {
                     Ok(v) => v,
                     Err(e) => {
@@ -205,8 +215,12 @@ impl AudioInput {
 
 type Opened = (cpal::Stream, rtrb::Consumer<f32>, String, u32);
 
+/// Preferred capture buffer; devices that refuse it fall back to their default.
+const INPUT_BUFFER: u32 = 512;
+
 fn open_input(
     device: Option<&str>,
+    buffer_frames: Option<u32>,
     err_tx: mpsc::Sender<AudioError>,
 ) -> Result<Opened, AudioError> {
     let dev = devices::find_input(device)?;
@@ -216,7 +230,7 @@ fn open_input(
         .supported_input_configs()
         .map(|r| r.collect())
         .unwrap_or_default();
-    let config = devices::choose_config(default, &ranges, 512);
+    let config = devices::choose_config(default, &ranges, buffer_frames);
     let sr = config.sample_rate;
     let (producer, consumer) = rtrb::RingBuffer::new(sr as usize); // 1 s of headroom
     let on_err = move |e: cpal::Error| {
@@ -361,6 +375,7 @@ mod tests {
     }
 
     /// Needs a microphone: `cargo test -- --ignored live_input`.
+    /// `INPUT_DEVICE="<name>"` picks a device (e.g. one that refuses a 512-frame buffer).
     #[test]
     #[ignore]
     fn live_input_opens_and_reports_level() {
@@ -368,8 +383,12 @@ mod tests {
         let logger = Logger::start(dir.path().to_path_buf(), crate::storage::LogLevel::Debug);
         let seen = Arc::new(Mutex::new(Vec::new()));
         let s2 = seen.clone();
-        let input = AudioInput::new(logger, Arc::new(move |e| s2.lock().unwrap().push(e)));
-        input.start(None).expect("open input");
+        let input = AudioInput::new(
+            logger.clone(),
+            Arc::new(move |e| s2.lock().unwrap().push(e)),
+        );
+        let device = std::env::var("INPUT_DEVICE").ok();
+        input.start(device.as_deref()).expect("open input");
         std::thread::sleep(Duration::from_millis(1500));
         input.stop();
         std::thread::sleep(Duration::from_millis(300));
@@ -385,6 +404,18 @@ mod tests {
                 > 10
         );
         assert!(matches!(ev.last(), Some(UiTunerEvent::Closed)));
+        logger.flush();
+        let log: String = std::fs::read_dir(dir.path())
+            .unwrap()
+            .flatten()
+            .filter_map(|f| std::fs::read_to_string(f.path()).ok())
+            .collect();
+        for line in log
+            .lines()
+            .filter(|l| l.contains("buffer_fallback") || l.contains("input_open"))
+        {
+            println!("log: {line}");
+        }
     }
 }
 

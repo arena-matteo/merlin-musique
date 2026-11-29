@@ -155,10 +155,11 @@ pub fn find_input(name: Option<&str>) -> Result<cpal::Device, AudioError> {
 }
 
 /// Pick a stream config: preferred rate 48 kHz if supported, requested buffer if in range.
+/// `None` asks for the device's default buffer (the fallback when a fixed size is refused).
 pub fn choose_config(
     default: cpal::SupportedStreamConfig,
     ranges: &[cpal::SupportedStreamConfigRange],
-    buffer_frames: u32,
+    buffer_frames: Option<u32>,
 ) -> cpal::StreamConfig {
     let preferred = ranges
         .iter()
@@ -167,11 +168,13 @@ pub fn choose_config(
         })
         .find_map(|r| r.try_with_sample_rate(48_000))
         .unwrap_or(default);
-    let buffer_size = match preferred.buffer_size() {
-        cpal::SupportedBufferSize::Range { min, max } if (*min..=*max).contains(&buffer_frames) => {
-            cpal::BufferSize::Fixed(buffer_frames)
+    let buffer_size = match (buffer_frames, preferred.buffer_size()) {
+        (Some(n), cpal::SupportedBufferSize::Range { min, max }) if (*min..=*max).contains(&n) => {
+            cpal::BufferSize::Fixed(n)
         }
-        cpal::SupportedBufferSize::Unknown => cpal::BufferSize::Fixed(buffer_frames),
+        // the real range may only be known when the stream is built (ALSA hw devices):
+        // callers retry with `None` if this is refused
+        (Some(n), cpal::SupportedBufferSize::Unknown) => cpal::BufferSize::Fixed(n),
         _ => cpal::BufferSize::Default,
     };
     cpal::StreamConfig {
@@ -193,6 +196,25 @@ mod tests {
         assert_eq!(e.code, AudioErrorCode::DeviceNotAvailable);
         let e: AudioError = cpal::Error::new(cpal::ErrorKind::UnsupportedConfig).into();
         assert_eq!(e.code, AudioErrorCode::UnsupportedConfig);
+    }
+
+    #[test]
+    fn buffer_request_is_honoured_or_left_to_the_device() {
+        let cfg = |b| cpal::SupportedStreamConfig::new(2, 48_000, b, cpal::SampleFormat::F32);
+        let range = cpal::SupportedBufferSize::Range {
+            min: 1024,
+            max: 1024,
+        };
+        // out of range → device default
+        let c = choose_config(cfg(range), &[], Some(512));
+        assert_eq!(c.buffer_size, cpal::BufferSize::Default);
+        let c = choose_config(cfg(range), &[], Some(1024));
+        assert_eq!(c.buffer_size, cpal::BufferSize::Fixed(1024));
+        // unknown range → try the request (callers fall back to `None` if refused)
+        let c = choose_config(cfg(cpal::SupportedBufferSize::Unknown), &[], Some(512));
+        assert_eq!(c.buffer_size, cpal::BufferSize::Fixed(512));
+        let c = choose_config(cfg(cpal::SupportedBufferSize::Unknown), &[], None);
+        assert_eq!(c.buffer_size, cpal::BufferSize::Default);
     }
 
     #[test]

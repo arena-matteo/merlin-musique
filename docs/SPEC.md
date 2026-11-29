@@ -141,5 +141,5 @@ Purpose: debugging and bug fixing from the very first test builds. The log is **
 - **What is never logged**: audio samples or recordings, file contents outside the data folder, anything typed that is not an app control value.
 - **Format**: JSON Lines, one event per line: `{ts (RFC 3339, ms), mono_ms, session, level, source: "ui"|"core"|"audio"|"midi"|"storage", event, view?, data{...}}`. Event names are a stable dotted vocabulary (e.g. `nav.tab_open`, `metronome.bpm_change`, `exercise.answer`, `audio.device_error`).
 - **Retention**: daily files, keep 14 days or 100 MB total (oldest deleted first); crash reports kept 30 days.
-- **Performance**: logging never runs in the audio callback; the callback pushes compact codes into a lock-free queue drained by a logger thread. UI events are batched (≤ 250 ms) to the core.
+- **Performance**: logging never runs in the audio callback; the callback pushes compact codes into a lock-free queue drained by a logger thread. UI events are batched (≤ 250 ms) to the core; each carries `ageMs` (time spent queued) and the core back-dates `ts`/`mono_ms` by it, so UI and core events sort in the order they happened.
 - **Failure**: if the log folder is not writable, the app keeps working and shows one non-blocking notice; logging falls back to the OS user-data directory.

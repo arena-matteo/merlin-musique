@@ -83,6 +83,7 @@ export const en: Dict = {
     openLogs: 'Open log folder',
     exportLogs: 'Export logs',
     exported: 'Logs exported: {n} files.',
+    openFolderFailed: 'Could not open the folder ({detail}). Path: {path}',
     exportFailed: 'Export failed: {detail}',
     shortcuts: 'Keyboard shortcuts',
     version: 'Version {version}',

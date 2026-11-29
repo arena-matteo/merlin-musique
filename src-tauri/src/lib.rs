@@ -89,6 +89,7 @@ pub fn run() {
             commands::update_settings,
             commands::log_ui_events,
             commands::export_logs,
+            commands::open_data_folder,
             commands::list_audio_devices,
             commands::audio_status,
             commands::metronome_start,

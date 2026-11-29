@@ -298,6 +298,8 @@ pub enum SeqEvent {
     Tempo {
         at: u64,
         bpm: f64,
+        /// true: tempo-trainer step; false: a requested BPM change took effect
+        trainer: bool,
     },
 }
 
@@ -542,6 +544,7 @@ impl Sequencer {
                     emit(SeqEvent::Tempo {
                         at: self.seg_start.round() as u64,
                         bpm,
+                        trainer: false,
                     });
                 }
             }
@@ -557,6 +560,7 @@ impl Sequencer {
                     emit(SeqEvent::Tempo {
                         at: self.seg_start.round() as u64,
                         bpm,
+                        trainer: true,
                     });
                 }
             }
@@ -884,6 +888,10 @@ mod tests {
             })
             .collect();
         assert_eq!(tempos, vec![105.0, 110.0]);
+        assert!(
+            ev.iter()
+                .all(|e| !matches!(e, SeqEvent::Tempo { trainer: false, .. }))
+        );
         // tempo changes coincide with a downbeat
         for e in &ev {
             if let SeqEvent::Tempo { at, .. } = e {
@@ -904,12 +912,15 @@ mod tests {
             }
         });
         s.set_params(SeqParams { bpm: 60.0, ..p });
-        s.render(30_000, 200_000, &mut |e| {
-            if let SeqEvent::Beat { at, .. } = e {
-                b.push(at)
-            }
+        let mut tempos = Vec::new();
+        s.render(30_000, 200_000, &mut |e| match e {
+            SeqEvent::Beat { at, .. } => b.push(at),
+            SeqEvent::Tempo { bpm, trainer, .. } => tempos.push((bpm, trainer)),
+            _ => {}
         });
         assert_eq!(b, vec![0, 24_000, 48_000, 96_000, 144_000, 192_000]);
+        // the change is acknowledged once, and not as a trainer step
+        assert_eq!(tempos, vec![(60.0, false)]);
     }
 
     #[test]

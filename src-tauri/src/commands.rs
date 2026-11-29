@@ -140,6 +140,28 @@ pub fn log_ui_events(state: State<'_, AppState>, events: Vec<UiEvent>) -> usize 
     state.logger.ingest_ui(events)
 }
 
+/// Open the data or logs folder in the system file manager.
+///
+/// The path is resolved here, never taken from the UI, so the window needs no
+/// `opener:allow-open-path` scope (the portable data folder sits next to the
+/// executable, which `$EXE` does not cover on Linux).
+#[tauri::command]
+pub fn open_data_folder(state: State<'_, AppState>, which: String) -> CmdResult<()> {
+    let path = match which.as_str() {
+        "data" => state.data.path.clone(),
+        "logs" => state.data.logs(),
+        _ => return Err(CmdError::new("invalid_folder", which)),
+    };
+    tauri_plugin_opener::open_path(&path, None::<&str>)
+        .map_err(|e| CmdError::new("open_failed", e))?;
+    state.logger.info(
+        Source::Core,
+        "settings.open_folder",
+        json!({"which": which}),
+    );
+    Ok(())
+}
+
 /// Write a zip of the last `days` days of logs to `dest` (chosen by the user in a save dialog).
 #[tauri::command]
 pub fn export_logs(

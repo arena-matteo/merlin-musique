@@ -15,8 +15,8 @@ describe('ActivityLog', () => {
     await vi.advanceTimersByTimeAsync(250);
     expect(sent).toHaveLength(1);
     expect(sent[0]).toEqual([
-      { event: 'metronome.play', level: 'info', view: 'metronomo' },
-      { event: 'metronome.bpm_change', level: 'info', view: 'metronomo', data: { from: 100, to: 104 } },
+      { event: 'metronome.play', level: 'info', view: 'metronomo', ageMs: 250 },
+      { event: 'metronome.bpm_change', level: 'info', view: 'metronomo', data: { from: 100, to: 104 }, ageMs: 250 },
     ]);
   });
 
@@ -43,6 +43,8 @@ describe('ActivityLog', () => {
     log.track('nav.view_open', { view: 'accordatore' });
     await vi.advanceTimersByTimeAsync(100);
     expect(sent.flat().map((e) => e.data?.view)).toEqual(['home', 'accordatore']);
+    // the retried event keeps its original time: it waited two flush intervals
+    expect(sent.flat().map((e) => e.ageMs)).toEqual([200, 100]);
   });
 
   it('turns invalid names into log.invalid_event', async () => {
@@ -50,7 +52,7 @@ describe('ActivityLog', () => {
     const log = new ActivityLog(async (b) => void sent.push(b), 10);
     log.track('Bad Name', { x: 1 });
     await vi.advanceTimersByTimeAsync(10);
-    expect(sent[0]?.[0]).toEqual({ event: 'log.invalid_event', level: 'warn', data: { name: 'Bad Name', x: 1 } });
+    expect(sent[0]?.[0]).toEqual({ event: 'log.invalid_event', level: 'warn', data: { name: 'Bad Name', x: 1 }, ageMs: 10 });
   });
 });
 
