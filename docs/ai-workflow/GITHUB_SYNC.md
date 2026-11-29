@@ -19,23 +19,4 @@ Owner decision 2026-11-29: after each phase step passes its tests, the remote re
 The first line is the subject, and it becomes the pull request title on the first step. Put the step summary in the body. End it with the attribution line required by the session (e.g. `Co-Authored-By: …`).
 
 ## Permissions (to be added by the owner)
-An agent cannot loosen its own permissions; the Claude Code guard correctly blocks this. To let the sync run without a prompt each time, the owner adds this block to `.claude/settings.json` (project) or `.claude/settings.local.json` (local only):
-
-```json
-{
-  "permissions": {
-    "allow": [
-      "Bash(bash tools/phase-sync.sh *)",
-      "Bash(npm run phase:checks)",
-      "Bash(git push -u origin phase/*)",
-      "Bash(git push -u origin fix/*)",
-      "Bash(gh pr create *)", "Bash(gh pr view *)", "Bash(gh pr comment *)", "Bash(gh pr ready *)", "Bash(gh pr checks *)"
-    ],
-    "deny": [
-      "Bash(git push origin main*)", "Bash(git push -u origin main*)",
-      "Bash(git push --force*)", "Bash(git push -f *)", "Bash(gh pr merge *)"
-    ]
-  }
-}
-```
-Without these rules the script still works; Claude Code just asks for confirmation each time.
+An agent cannot loosen its own permissions; the Claude Code guard correctly blocks this. The owner adds the rules by following the guided setup in [`CLAUDE_CODE_SETUP.md`](CLAUDE_CODE_SETUP.md): `allow` rules for the sync script, the checks, pushes of `phase/*`, `fix/*` and `docs/*` branches and the `gh pr` commands; `deny` rules for pushes to `main`, force-pushes, `gh pr merge` and repo deletion. It also covers the auto-mode environment in `~/.claude/settings.json`. Without these rules the script still works; Claude Code just asks for confirmation each time.

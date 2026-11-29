@@ -146,3 +146,20 @@ Sources for `docs/research/07-composition-notation.md` and `08-input-quality.md`
 | S111 | Audiveris (OMR) | https://github.com/Audiveris/audiveris | AGPL-3.0 | Candidate OMR engine, MusicXML 4.0 export (D-24 c, open) | web 2026-11-29 |
 | S112 | Wikipedia — Optical music recognition | https://en.wikipedia.org/wiki/Optical_music_recognition | CC BY-SA 4.0 | OMR background and limits | web 2026-11-29 |
 | S113 | VexFlow — TabStave / TabNote / FretHandFinger API docs | https://unpkg.com/vexflow@3.0.9/releases/docs/tabnote.html | MIT | TAB staff, fret positions and finger numbers rendering (D-22) | web 2026-11-29 |
+
+## H. Score import (OMR) and live input (added 2026-11-29: D-24 c, D-21 b, CR-02, CR-03)
+
+Sources for `docs/research/09-score-import-live-input.md`. OMR engines and models are **candidates**: nothing is bundled until its licence is re-checked in the Phase 4 step that adds it.
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S114 | Audiveris handbook — Install (binaries, bundled JRE) and CLI options | https://audiveris.github.io/audiveris/_pages/guides/advanced/cli/ | AGPL-3.0 (software docs) | Batch CLI `-batch -transcribe -export -output`; installers bundle a JRE (Win/macOS/Linux) | web 2026-11-29 |
+| S115 | Audiveris releases (5.11.0 latest) and Quick tour "Load" (PDF, TIFF, JPG, PNG, BMP input) | https://github.com/Audiveris/audiveris/releases | AGPL-3.0 | Version and input formats for the external-engine adapter (D-24 c1) | web 2026-11-29 |
+| S116 | oemer — end-to-end OMR | https://github.com/BreezeWhite/oemer | MIT (code; weights licence to verify) | Candidate engine, images → MusicXML (D-24 c2, not proposed) | web 2026-11-29 |
+| S117 | homr — OMR for camera pictures and PDFs | https://github.com/liebharc/homr | AGPL-3.0 | Candidate second external engine (D-24 c3) | web 2026-11-29 |
+| S118 | Spotify basic-pitch — README | https://github.com/spotify/basic-pitch | Apache-2.0 | Polyphonic, instrument-agnostic audio → note events; mono 22.05 kHz (CR-03 level 2) | web 2026-11-29 |
+| S119 | basic-pitch saved_models/icassp_2022 (nmp.onnx, nmp.tflite, CoreML, SavedModel) | https://github.com/spotify/basic-pitch/tree/main/basic_pitch/saved_models/icassp_2022 | Apache-2.0 (repository; separate weights notice to verify) | Model file for CR-03 level 2 | web 2026-11-29 |
+| S120 | sonos/tract — ONNX/NNEF inference in Rust | https://github.com/sonos/tract | Apache-2.0 OR MIT | Candidate runtime for the basic-pitch model, no native library | web 2026-11-29 |
+| S121 | pykeio/ort — Rust wrapper for ONNX Runtime | https://github.com/pykeio/ort | Apache-2.0 OR MIT | Alternative runtime (native ONNX Runtime library) | web 2026-11-29 |
+| S122 | midir — cross-platform MIDI I/O for Rust | https://github.com/Boddlnagg/midir | MIT | MIDI note events for CR-02 (already chosen for D-14) | web 2026-11-29 |
+| S123 | Fujishima, "Realtime Chord Recognition of Musical Sound" (ICMC 1999), summary by J. O. Smith (CCRMA) | https://ccrma.stanford.edu/~jos/mus423h/Real_Time_Chord_Recognition_Musical.html | Cited only | Pitch-class profile (chroma) + template matching for live chord recognition (CR-03 level 1) | web 2026-11-29 |

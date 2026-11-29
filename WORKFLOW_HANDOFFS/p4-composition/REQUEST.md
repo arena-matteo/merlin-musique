@@ -19,3 +19,9 @@ The full message also contained CR-01 and the GitHub-sync request (see `WORKFLOW
 ## Addendum 2 — 2026-11-29 (verbatim)
 
 > non vorrei interromperti ma ovviamente nella sezione compose aggiungi anche la possibilita di esportare il pentagramma o le tabulature/difeggiature in pdf scritte da chi usa l'applicativo
+
+## Addendum 3 — 2026-11-29 (verbatim excerpt; full text in `WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.addendum-2026-11-29c.md`)
+
+> volevo che studiassimo sin da subito una possibile soluzione di import del pdf del brano e questo convertito in musicxml venisse renderizzato sin da subito su pentagramma digitale con possibilita di modificarlo in note e/o in bpm. Inoltre, tra le possibilita di esportare quanto da me trascritto sul pentagramma digitale la possibilita di esportarlo non solo in pdf ma anche in musicxml.
+
+> Aggiugno una possibile CR da integrare nella sezione compose e` quella di suonare su una testiera midi e di vedere dinamicamente o registrare diteggiatura e pentagramma. Se possibile, con microfono con una chitarra vera poter fare qualcosa di simile. Ad esempio: suono un accordo il microfono lo capta il pentagramma digitale si valorizza e vedo in contemporanea la tabulatura insieme al pentagramma.
