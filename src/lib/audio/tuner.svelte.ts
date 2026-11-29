@@ -21,7 +21,8 @@ import {
 } from './tuner';
 
 type TunerEvent =
-  | { type: 'opened'; device: string; sampleRate: number }
+  | { type: 'opened'; device: string; sampleRate: number; format: string }
+  | { type: 'rate_fallback'; device: string; requested: number; sampleRate: number }
   | { type: 'pitch'; freq: number; clarity: number; level: number }
   | { type: 'level'; level: number }
   | { type: 'no_signal' }
@@ -44,7 +45,9 @@ class TunerStore {
   streak = $state(0);
   noSignal = $state(false);
   error = $state<AudioErrorInfo | null>(null);
-  input = $state<{ device: string; sampleRate: number } | null>(null);
+  input = $state<{ device: string; sampleRate: number; format: string } | null>(null);
+  /** Chosen rate refused by the device (CR-01 rule 4): shown until the next start. */
+  rateFallback = $state<{ device: string; requested: number; sampleRate: number } | null>(null);
   toneFreq = $state<number | null>(null);
 
   private stability = new Stability();
@@ -71,6 +74,7 @@ class TunerStore {
     if (!this.unlisten) this.unlisten = await listen<TunerEvent>('tuner', (e) => this.onEvent(e.payload));
     track('tuner.start_request', { via, mode: this.mode, tuning: this.tuning.id });
     this.noSignal = false;
+    this.rateFallback = null;
     try {
       await invoke('tuner_start');
       this.running = true;
@@ -95,7 +99,11 @@ class TunerStore {
   private onEvent(e: TunerEvent): void {
     switch (e.type) {
       case 'opened':
-        this.input = { device: e.device, sampleRate: e.sampleRate };
+        this.input = { device: e.device, sampleRate: e.sampleRate, format: e.format };
+        break;
+      case 'rate_fallback':
+        this.rateFallback = { device: e.device, requested: e.requested, sampleRate: e.sampleRate };
+        track('tuner.rate_fallback_shown', { device: e.device, requested: e.requested, sampleRate: e.sampleRate }, 'warn');
         break;
       case 'pitch': {
         this.freq = e.freq;

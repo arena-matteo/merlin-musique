@@ -118,8 +118,23 @@ pub fn update_settings(state: State<'_, AppState>, settings: Settings) -> CmdRes
     state.logger.set_level(new.log_level);
     let audio_changed = guard.audio.output_device != new.audio.output_device
         || guard.audio.buffer_frames != new.audio.buffer_frames;
+    let input_changed = guard.audio.input_device != new.audio.input_device
+        || guard.audio.input_rates != new.audio.input_rates;
     *guard = new.clone();
     drop(guard);
+    // a new input device or rate reopens the running input stream (CR-01 rule 4)
+    if input_changed
+        && state.input.is_open()
+        && let Err(e) = state
+            .input
+            .start(new.audio.input_device.as_deref(), &new.audio.input_rates)
+    {
+        state.logger.error(
+            Source::Audio,
+            "tuner.reopen_error",
+            json!({"code": e.code, "detail": e.detail}),
+        );
+    }
     if audio_changed
         && state.output.status().open
         && let Err(e) = state
@@ -350,12 +365,12 @@ pub fn delete_preset(state: State<'_, AppState>, name: String) -> CmdResult<stor
 
 #[tauri::command]
 pub fn tuner_start(state: State<'_, AppState>) -> AudioResult<()> {
-    let device = state
+    let (device, rates) = state
         .settings
         .lock()
-        .map(|s| s.audio.input_device.clone())
-        .unwrap_or(None);
-    state.input.start(device.as_deref()).map_err(|e| {
+        .map(|s| (s.audio.input_device.clone(), s.audio.input_rates.clone()))
+        .unwrap_or_default();
+    state.input.start(device.as_deref(), &rates).map_err(|e| {
         state.logger.error(
             Source::Audio,
             "tuner.start_error",

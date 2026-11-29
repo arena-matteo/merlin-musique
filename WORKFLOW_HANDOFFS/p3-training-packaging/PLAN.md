@@ -1,4 +1,6 @@
-# PLAN — Phase 3 (p3-training-packaging), plan r3 — **approval pending**
+# PLAN — Phase 3 (p3-training-packaging), plan r4 — **approved 2026-11-29** (`plan.r4.approved.json`)
+
+> **r4 (2026-11-29).** plan.r3 was approved by the owner ("approvo plan.r3, opzione a") and recorded in `plan.r3.approved.json`. While S1 was being executed, it needed three paths outside its approved scope: `src/lib/audio` (device types, rate helpers, tuner store), `src/lib/app.svelte.ts` (`Settings.audio.inputRates`) and `src/views/Tuner.svelte` (fallback notice). r4 adds those paths to S1. At the owner's request, the S1 live check now covers every input device (`live_input_every`) instead of the Yeti only. Steps, ACs and order are otherwise unchanged. Canonical: `plan.r4.json`.
 
 Canonical: `plan.r3.json` (handoff `p3-training-packaging.plan.r3`; supersedes r2 and r1, never approved). Decision record: `THINK.md`. Branch: `phase/p3-training-packaging`. After every PASS step: `tools/phase-sync.sh` (D-20).
 

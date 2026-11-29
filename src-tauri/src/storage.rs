@@ -7,6 +7,7 @@
 //! 2. The OS user-data directory supplied by Tauri (`app_data_dir()`).
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -221,6 +222,8 @@ impl Default for Instrument {
 pub struct AudioSettings {
     pub output_device: Option<String>,
     pub input_device: Option<String>,
+    /// Chosen input sample rate per device name (CR-01); absent = "Automatica (massima)".
+    pub input_rates: BTreeMap<String, u32>,
     pub buffer_frames: u32,
     pub output_latency_ms: f32,
     pub input_latency_ms: f32,
@@ -231,6 +234,7 @@ impl Default for AudioSettings {
         Self {
             output_device: None,
             input_device: None,
+            input_rates: BTreeMap::new(),
             buffer_frames: 512,
             output_latency_ms: 0.0,
             input_latency_ms: 0.0,
@@ -327,6 +331,9 @@ impl Settings {
         self.schema = SETTINGS_SCHEMA;
         self.a4_hz = self.a4_hz.clamp(430.0, 450.0).round();
         self.audio.buffer_frames = self.audio.buffer_frames.clamp(128, 1024);
+        self.audio
+            .input_rates
+            .retain(|_, r| crate::audio::devices::STANDARD_RATES.contains(r));
         if !matches!(self.daily_goal_xp, 10 | 20 | 30 | 50) {
             self.daily_goal_xp = 20;
         }
@@ -544,6 +551,29 @@ mod tests {
         let m = migrate_settings(raw);
         assert_eq!(m["a4Hz"], 432.0);
         assert_eq!(m["schema"], 1);
+    }
+
+    #[test]
+    fn input_rate_settings_are_per_device_and_sanitized() {
+        // settings written before CR-01 have no inputRates: defaults to Automatica everywhere
+        let old =
+            serde_json::json!({"schema": 1, "audio": {"inputDevice": "Yeti", "bufferFrames": 512}});
+        let s: Settings = serde_json::from_value(migrate_settings(old)).unwrap();
+        assert!(s.audio.input_rates.is_empty());
+        let mut s = s;
+        s.audio.input_rates.insert("Yeti".into(), 44_100);
+        s.audio.input_rates.insert("Broken".into(), 12_345); // not a standard rate
+        let s = s.sanitized();
+        assert_eq!(s.audio.input_rates.len(), 1);
+        assert_eq!(s.audio.input_rates["Yeti"], 44_100);
+        let json = serde_json::to_value(&s).unwrap();
+        assert_eq!(json["audio"]["inputRates"]["Yeti"], 44_100);
+        // the change is logged as settings.change with the device in the path
+        let d = settings_diff(&Settings::default(), &s);
+        assert!(
+            d.iter()
+                .any(|(p, _, to)| p == "audio.inputRates.Yeti" && to == 44_100)
+        );
     }
 
     #[test]

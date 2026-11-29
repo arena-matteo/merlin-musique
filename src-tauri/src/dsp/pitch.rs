@@ -18,6 +18,9 @@ pub const MAX_FREQ: f32 = 1_400.0;
 const K: f32 = 0.9;
 const CLARITY_MIN: f32 = 0.6;
 const YIN_THRESHOLD: f32 = 0.15;
+/// A lag where the signal is this periodic (CMNDF below it) is the period, not a harmonic:
+/// the octave check never doubles it. Weak fundamentals leave ≥ 0.05 at the half period.
+const YIN_MIN_APERIODICITY: f32 = 0.02;
 /// RMS below this (≈ −60 dBFS) is treated as silence.
 pub const SILENCE_RMS: f32 = 0.001;
 
@@ -210,6 +213,33 @@ impl PitchDetector {
         }
     }
 
+    /// CMNDF at the sub-sample minimum near `tau`. At low sample rates the true
+    /// period falls far from an integer lag and d(τ) at the integer lag is inflated
+    /// by the upper harmonics, so the octave check compares interpolated minima.
+    fn cmndf_min(&self, tau: usize, max_lag: usize) -> f32 {
+        let lo = tau.saturating_sub(2).max(2);
+        let hi = (tau + 2).min(max_lag.saturating_sub(2));
+        if lo > hi {
+            return self.cmndf(tau);
+        }
+        let t = (lo..=hi)
+            .min_by(|&a, &b| self.diff[a].total_cmp(&self.diff[b]))
+            .unwrap_or(tau);
+        let (a, b, c) = (self.diff[t - 1], self.diff[t], self.diff[t + 1]);
+        let den = a - 2.0 * b + c;
+        let d_min = if den > 1e-12 {
+            (b - (a - c) * (a - c) / (8.0 * den)).max(0.0)
+        } else {
+            b
+        };
+        let sum: f32 = self.diff[1..=t].iter().sum();
+        if sum <= 0.0 {
+            1.0
+        } else {
+            d_min * t as f32 / sum
+        }
+    }
+
     /// If the period twice as long is clearly more periodic, the detected lag was a harmonic.
     fn yin_octave_check(&self, lag: usize, max_lag: usize) -> usize {
         let double = lag * 2;
@@ -221,9 +251,13 @@ impl PitchDetector {
             .filter(|&t| t < max_lag)
             .map(|t| (t, self.cmndf(t)))
             .fold((double, f32::MAX), |a, b| if b.1 < a.1 { b } else { a });
-        let c1 = self.cmndf(lag);
-        let c2 = self.cmndf(best2);
-        if c2 < YIN_THRESHOLD && c2 < 0.5 * c1 && self.nsdf[best2] > 0.95 * self.nsdf[lag] {
+        let c1 = self.cmndf_min(lag, max_lag);
+        let c2 = self.cmndf_min(best2, max_lag);
+        if c1 > YIN_MIN_APERIODICITY
+            && c2 < YIN_THRESHOLD
+            && c2 < 0.5 * c1
+            && self.nsdf[best2] > 0.95 * self.nsdf[lag]
+        {
             best2
         } else {
             lag
@@ -270,6 +304,90 @@ impl Detector {
             }
         }
         p
+    }
+}
+
+/// Highest rate the detector analyses; faster inputs are decimated (CR-01 rule 6).
+pub const ANALYSIS_MAX_RATE: u32 = 48_000;
+
+/// Integer-factor decimator (windowed-sinc low-pass FIR + downsampling) that brings
+/// 88.2–192 kHz input to ≤ 48 kHz. At very high rates the NSDF peaks are so flat that
+/// f32 interpolation loses precision, and the FFTs would cost 4× more CPU.
+pub struct Decimator {
+    factor: usize,
+    taps: Vec<f32>,
+    ring: Vec<f32>,
+    pos: usize,
+    phase: usize,
+    out_rate: u32,
+}
+
+impl Decimator {
+    pub fn for_rate(sample_rate: u32) -> Self {
+        let factor = sample_rate.div_ceil(ANALYSIS_MAX_RATE).max(1) as usize;
+        let out_rate = sample_rate / factor as u32;
+        let taps = if factor == 1 {
+            vec![1.0]
+        } else {
+            // Blackman-windowed sinc, cutoff 0.35 · output rate (≥ 15 kHz at 44.1 kHz)
+            let n = 24 * factor + 1;
+            let fc = 0.35 / factor as f64;
+            let mid = (n - 1) as f64 / 2.0;
+            let mut t: Vec<f64> = (0..n)
+                .map(|i| {
+                    let x = i as f64 - mid;
+                    let sinc = if x == 0.0 {
+                        2.0 * fc
+                    } else {
+                        (std::f64::consts::TAU * fc * x).sin() / (std::f64::consts::PI * x)
+                    };
+                    let w = 0.42 - 0.5 * (std::f64::consts::TAU * i as f64 / (n - 1) as f64).cos()
+                        + 0.08 * (2.0 * std::f64::consts::TAU * i as f64 / (n - 1) as f64).cos();
+                    sinc * w
+                })
+                .collect();
+            let sum: f64 = t.iter().sum();
+            t.iter_mut().for_each(|v| *v /= sum); // unity gain at DC
+            t.into_iter().map(|v| v as f32).collect()
+        };
+        Self {
+            factor,
+            ring: vec![0.0; taps.len()],
+            taps,
+            pos: 0,
+            phase: 0,
+            out_rate,
+        }
+    }
+
+    /// Rate of the decimated signal (= input rate when no decimation is needed).
+    pub fn out_rate(&self) -> u32 {
+        self.out_rate
+    }
+
+    pub fn factor(&self) -> usize {
+        self.factor
+    }
+
+    /// Feed one input sample; returns an output sample every `factor` inputs.
+    pub fn push(&mut self, x: f32) -> Option<f32> {
+        if self.factor == 1 {
+            return Some(x);
+        }
+        let n = self.ring.len();
+        self.ring[self.pos] = x;
+        self.pos = (self.pos + 1) % n;
+        self.phase += 1;
+        if self.phase < self.factor {
+            return None;
+        }
+        self.phase = 0;
+        // oldest sample is at `pos`
+        let mut acc = 0.0f32;
+        for (k, t) in self.taps.iter().enumerate() {
+            acc += t * self.ring[(self.pos + k) % n];
+        }
+        Some(acc)
     }
 }
 
@@ -325,18 +443,24 @@ mod tests {
 
     /// Signal at `f`, normalised to peak ≈ 0.5, plus white noise at −30 dB.
     fn tone(f: f64, wave: Wave, n: usize, seed: u32) -> Vec<f32> {
-        let sr = SR as f64;
+        tone_at(SR, f, wave, n, seed)
+    }
+
+    /// Harmonics stop at 8 kHz or 0.45 · rate, so low rates are not aliased.
+    fn tone_at(rate: u32, f: f64, wave: Wave, n: usize, seed: u32) -> Vec<f32> {
+        let sr = rate as f64;
+        let top = 8_000.0f64.min(0.45 * sr);
         let mut s = seed | 1;
         let harmonics: Vec<(f64, f64)> = match wave {
             Wave::Sine => vec![(1.0, 1.0)],
             Wave::Saw => (1..=40)
                 .map(|k| k as f64)
-                .take_while(|k| k * f < 8_000.0)
+                .take_while(|k| k * f < top)
                 .map(|k| (k, 1.0 / k))
                 .collect(),
             Wave::Plucked => (1..=12)
                 .map(|k| k as f64)
-                .take_while(|k| k * f < 8_000.0)
+                .take_while(|k| k * f < top)
                 .map(|k| (k, if k == 1.0 { 0.35 } else { 1.0 / (k - 0.5) }))
                 .collect(),
         };
@@ -399,6 +523,74 @@ mod tests {
             worst.1,
             worst.2
         );
+    }
+
+    /// CR-01 rule 6: AC1 still holds at every input rate the app offers in the test set.
+    #[test]
+    fn pitch_rates_within_one_cent_at_16_to_192_khz() {
+        for rate in [16_000u32, 44_100, 48_000, 96_000, 192_000] {
+            // same path as the analysis thread: decimate to ≤ 48 kHz, then detect
+            let ar = Decimator::for_rate(rate).out_rate();
+            let mut d = Detector::new(ar);
+            let n = d.history();
+            let factor = rate as usize / ar as usize;
+            let mut worst = (0.0f32, 0.0f64, Wave::Sine);
+            for wave in [Wave::Sine, Wave::Saw, Wave::Plucked] {
+                let mut f = 30.0f64;
+                while f <= 1000.0 {
+                    let raw = tone_at(rate, f, wave, (n + 64) * factor, (f * 1000.0) as u32 ^ rate);
+                    let mut dec = Decimator::for_rate(rate);
+                    let x: Vec<f32> = raw.iter().filter_map(|&v| dec.push(v)).collect();
+                    let p = d
+                        .detect(&x)
+                        .unwrap_or_else(|| panic!("no pitch at {f:.2} Hz {wave:?} @ {rate} Hz"));
+                    let err = cents(p.freq, f as f32).abs();
+                    if err > worst.0 {
+                        worst = (err, f, wave);
+                    }
+                    f *= 2f64.powf(1.0 / 12.0);
+                }
+            }
+            println!(
+                "{rate} Hz: worst {:.3} cents at {:.2} Hz {:?} (history {n})",
+                worst.0, worst.1, worst.2
+            );
+            assert!(
+                worst.0 <= 1.0,
+                "{rate} Hz: worst error {:.3} cents at {:.2} Hz ({:?})",
+                worst.0,
+                worst.1,
+                worst.2
+            );
+        }
+    }
+
+    #[test]
+    fn pitch_rates_decimator_factors_and_gain() {
+        for (rate, factor, out) in [
+            (16_000, 1, 16_000),
+            (48_000, 1, 48_000),
+            (88_200, 2, 44_100),
+            (96_000, 2, 48_000),
+            (176_400, 4, 44_100),
+            (192_000, 4, 48_000),
+        ] {
+            let d = Decimator::for_rate(rate);
+            assert_eq!((d.factor(), d.out_rate()), (factor, out), "{rate}");
+        }
+        // pass band kept (1 kHz), content above the new Nyquist removed (30 kHz)
+        let rate = 192_000;
+        let level = |f: f64| {
+            let mut d = Decimator::for_rate(rate);
+            let y: Vec<f32> = (0..rate as usize / 10)
+                .map(|i| (TAU * f * i as f64 / rate as f64).sin() as f32)
+                .filter_map(|v| d.push(v))
+                .skip(200)
+                .collect();
+            y.iter().fold(0.0f32, |m, v| m.max(v.abs()))
+        };
+        assert!((level(1_000.0) - 1.0).abs() < 0.01);
+        assert!(level(30_000.0) < 0.01);
     }
 
     #[test]

@@ -6,12 +6,13 @@
 //! denied microphone silently delivers zeros [S75].
 
 use super::devices::{self, AudioError, AudioErrorCode};
-use crate::dsp::pitch::{Detector, SILENCE_RMS};
+use crate::dsp::pitch::{Decimator, Detector, SILENCE_RMS};
 use crate::logging::{Logger, Source};
 use cpal::traits::{DeviceTrait, StreamTrait};
 use cpal::{FromSample, SizedSample};
 use serde::Serialize;
 use serde_json::json;
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
@@ -28,6 +29,14 @@ pub enum UiTunerEvent {
     #[serde(rename_all = "camelCase")]
     Opened {
         device: String,
+        sample_rate: u32,
+        format: String,
+    },
+    /// The chosen rate was refused: the input fell back to "Automatica" (CR-01 rule 4).
+    #[serde(rename_all = "camelCase")]
+    RateFallback {
+        device: String,
+        requested: u32,
         sample_rate: u32,
     },
     /// Smoothed pitch plus the input peak level (0…1).
@@ -116,7 +125,13 @@ impl AudioInput {
         self.open.lock().map(|g| g.is_some()).unwrap_or(false)
     }
 
-    pub fn start(&self, device: Option<&str>) -> Result<(), AudioError> {
+    /// Open the input. `rates` maps device names to a chosen rate (`settings.audio.inputRates`);
+    /// a device without an entry opens at "Automatica (massima)".
+    pub fn start(
+        &self,
+        device: Option<&str>,
+        rates: &BTreeMap<String, u32>,
+    ) -> Result<(), AudioError> {
         let mut g = self
             .open
             .lock()
@@ -131,23 +146,14 @@ impl AudioInput {
         let logger = self.logger.clone();
         let emit = self.emit.clone();
         let device = device.map(str::to_string);
+        let rates = rates.clone();
         let stop2 = stop.clone();
         std::thread::Builder::new()
             .name("audio-input".into())
             .spawn(move || {
                 let (err_tx, err_rx) = mpsc::channel::<AudioError>();
-                let mut opened = open_input(device.as_deref(), Some(INPUT_BUFFER), err_tx.clone());
-                if let Err(e) = &opened
-                    && e.code == AudioErrorCode::UnsupportedConfig
-                {
-                    logger.warn(
-                        Source::Audio,
-                        "audio.buffer_fallback",
-                        json!({"stream": "input", "requested": INPUT_BUFFER, "detail": e.detail}),
-                    );
-                    opened = open_input(device.as_deref(), None, err_tx);
-                }
-                let (stream, consumer, name, sr) = match opened {
+                let opened = open_with_fallbacks(device.as_deref(), &rates, &logger, &emit, err_tx);
+                let Opened { stream, consumer, name, sample_rate: sr, format, choice } = match opened {
                     Ok(v) => v,
                     Err(e) => {
                         let _ = ready_tx.send(Err(e));
@@ -157,11 +163,12 @@ impl AudioInput {
                 logger.info(
                     Source::Audio,
                     "tuner.input_open",
-                    json!({"device": name, "sampleRate": sr}),
+                    json!({"device": name, "sampleRate": sr, "format": format, "rateChoice": choice}),
                 );
                 emit(UiTunerEvent::Opened {
                     device: name.clone(),
                     sample_rate: sr,
+                    format,
                 });
                 let _ = ready_tx.send(Ok(()));
                 let analysis =
@@ -213,34 +220,156 @@ impl AudioInput {
     }
 }
 
-type Opened = (cpal::Stream, rtrb::Consumer<f32>, String, u32);
+struct Opened {
+    stream: cpal::Stream,
+    consumer: rtrb::Consumer<f32>,
+    name: String,
+    sample_rate: u32,
+    format: String,
+    /// "auto" or "manual" (activity log)
+    choice: &'static str,
+}
 
 /// Preferred capture buffer; devices that refuse it fall back to their default.
 const INPUT_BUFFER: u32 = 512;
 
-fn open_input(
+/// Open at the chosen rate (or Automatica), retrying with the device buffer if the
+/// 512-frame request is refused, then with Automatica if the chosen rate is refused.
+fn open_with_fallbacks(
     device: Option<&str>,
+    rates: &BTreeMap<String, u32>,
+    logger: &Logger,
+    emit: &TunerEmit,
+    err_tx: mpsc::Sender<AudioError>,
+) -> Result<Opened, AudioError> {
+    // Right after another stream closes, some USB devices are briefly busy or report
+    // nothing (PipeWire probing them): query again for up to ~2 s before giving up.
+    let mut attempt = 0;
+    let (name, entries, configs) = loop {
+        let (name, entries) = devices::input_entries(device)?;
+        let configs: Vec<devices::EntryConfigs> = entries.iter().map(entry_configs).collect();
+        if configs.iter().any(|c| !c.ranges.is_empty()) || attempt >= ENUM_RETRIES {
+            break (name, entries, configs);
+        }
+        attempt += 1;
+        std::thread::sleep(ENUM_RETRY_DELAY);
+    };
+    if attempt > 0 {
+        logger.info(
+            Source::Audio,
+            "audio.input_query_retry",
+            json!({"device": name, "attempts": attempt}),
+        );
+    }
+    if configs.iter().all(|c| c.ranges.is_empty()) {
+        // report what the OS said (e.g. busy: another app holds the device)
+        return Err(configs
+            .iter()
+            .find_map(|c| c.error.clone())
+            .unwrap_or_else(|| {
+                AudioError::new(
+                    AudioErrorCode::DeviceNotAvailable,
+                    "the device reports no input configuration",
+                )
+            }));
+    }
+    let all: Vec<_> = configs
+        .iter()
+        .flat_map(|c| c.ranges.iter().copied())
+        .collect();
+    let device_default = configs
+        .iter()
+        .find_map(|c| c.default.as_ref().map(|d| d.sample_rate()));
+    let auto = devices::rate_set(&all, device_default)
+        .default_rate
+        .or(device_default)
+        .unwrap_or(48_000);
+    let manual = rates.get(&name).copied().filter(|r| *r != auto);
+    let try_rate = |rate: u32| -> Result<Opened, AudioError> {
+        let open = |buffer| open_at(&entries, &configs, &name, rate, buffer, err_tx.clone());
+        match open(Some(INPUT_BUFFER)) {
+            Err(e) if e.code == AudioErrorCode::UnsupportedConfig => {
+                logger.warn(
+                    Source::Audio,
+                    "audio.buffer_fallback",
+                    json!({"stream": "input", "requested": INPUT_BUFFER, "sampleRate": rate, "detail": e.detail}),
+                );
+                open(None)
+            }
+            r => r,
+        }
+    };
+    if let Some(rate) = manual {
+        match try_rate(rate) {
+            Ok(mut o) => {
+                o.choice = "manual";
+                return Ok(o);
+            }
+            Err(e) => {
+                logger.warn(
+                    Source::Audio,
+                    "audio.input_rate_fallback",
+                    json!({"device": name, "requested": rate, "fallback": auto, "code": e.code, "detail": e.detail}),
+                );
+                emit(UiTunerEvent::RateFallback {
+                    device: name.clone(),
+                    requested: rate,
+                    sample_rate: auto,
+                });
+            }
+        }
+    }
+    try_rate(auto)
+}
+
+const ENUM_RETRIES: u32 = 12;
+const ENUM_RETRY_DELAY: Duration = Duration::from_millis(150);
+
+/// Ranges and default config of one entry; a missing default is derived from the
+/// first range, so an entry is never dropped only because that query failed.
+fn entry_configs(d: &cpal::Device) -> devices::EntryConfigs {
+    let (ranges, error) = match d.supported_input_configs() {
+        Ok(r) => (r.collect::<Vec<_>>(), None),
+        Err(e) => (Vec::new(), Some(AudioError::from(e))),
+    };
+    let default = d.default_input_config().ok().or_else(|| {
+        ranges.first().and_then(|r| {
+            r.try_with_sample_rate(48_000u32.clamp(r.min_sample_rate(), r.max_sample_rate()))
+        })
+    });
+    devices::EntryConfigs {
+        default,
+        ranges,
+        error,
+    }
+}
+
+fn open_at(
+    entries: &[cpal::Device],
+    configs: &[devices::EntryConfigs],
+    name: &str,
+    rate: u32,
     buffer_frames: Option<u32>,
     err_tx: mpsc::Sender<AudioError>,
 ) -> Result<Opened, AudioError> {
-    let dev = devices::find_input(device)?;
-    let name = devices::device_name(&dev);
-    let default = dev.default_input_config()?;
-    let ranges: Vec<_> = dev
-        .supported_input_configs()
-        .map(|r| r.collect())
-        .unwrap_or_default();
-    let config = devices::choose_config(default, &ranges, buffer_frames);
+    let (i, config, format) = devices::choose_input_config(configs, rate, buffer_frames)
+        .ok_or_else(|| {
+            AudioError::new(
+                AudioErrorCode::UnsupportedConfig,
+                format!("{rate} Hz is not supported"),
+            )
+        })?;
+    let dev = &entries[i];
     let sr = config.sample_rate;
     let (producer, consumer) = rtrb::RingBuffer::new(sr as usize); // 1 s of headroom
     let on_err = move |e: cpal::Error| {
         let _ = err_tx.send(e.into());
     };
-    let stream = match default.sample_format() {
-        cpal::SampleFormat::F32 => build::<f32>(&dev, &config, producer, on_err),
-        cpal::SampleFormat::I16 => build::<i16>(&dev, &config, producer, on_err),
-        cpal::SampleFormat::U16 => build::<u16>(&dev, &config, producer, on_err),
-        cpal::SampleFormat::I32 => build::<i32>(&dev, &config, producer, on_err),
+    let stream = match format {
+        cpal::SampleFormat::F32 => build::<f32>(dev, &config, producer, on_err),
+        cpal::SampleFormat::I16 => build::<i16>(dev, &config, producer, on_err),
+        cpal::SampleFormat::U16 => build::<u16>(dev, &config, producer, on_err),
+        cpal::SampleFormat::I32 => build::<i32>(dev, &config, producer, on_err),
         f => {
             return Err(AudioError::new(
                 AudioErrorCode::UnsupportedConfig,
@@ -249,7 +378,14 @@ fn open_input(
         }
     }?;
     stream.play()?;
-    Ok((stream, consumer, name, sr))
+    Ok(Opened {
+        stream,
+        consumer,
+        name: name.to_string(),
+        sample_rate: sr,
+        format: format!("{format}"),
+        choice: "auto",
+    })
 }
 
 fn build<T>(
@@ -287,6 +423,9 @@ fn spawn_analysis(
     std::thread::Builder::new()
         .name("tuner-analysis".into())
         .spawn(move || {
+            // > 48 kHz input is decimated before detection (CR-01 rule 6)
+            let mut dec = Decimator::for_rate(sr);
+            let sr = dec.out_rate();
             let mut det = Detector::new(sr);
             let len = det.history();
             let mut hist = vec![0.0f32; len];
@@ -301,9 +440,11 @@ fn spawn_analysis(
             while !stop.load(Ordering::Relaxed) {
                 chunk.clear();
                 while let Ok(s) = consumer.pop() {
-                    chunk.push(s);
-                    if chunk.len() >= hist.len() {
-                        break;
+                    if let Some(y) = dec.push(s) {
+                        chunk.push(y);
+                        if chunk.len() >= hist.len() {
+                            break;
+                        }
                     }
                 }
                 if chunk.is_empty() {
@@ -388,7 +529,17 @@ mod tests {
             Arc::new(move |e| s2.lock().unwrap().push(e)),
         );
         let device = std::env::var("INPUT_DEVICE").ok();
-        input.start(device.as_deref()).expect("open input");
+        // INPUT_RATE=<Hz> chooses a rate for that device (refused → falls back to Automatica)
+        let mut rates = BTreeMap::new();
+        if let (Some(d), Some(r)) = (
+            device.clone(),
+            std::env::var("INPUT_RATE")
+                .ok()
+                .and_then(|r| r.parse().ok()),
+        ) {
+            rates.insert(d, r);
+        }
+        input.start(device.as_deref(), &rates).expect("open input");
         std::thread::sleep(Duration::from_millis(1500));
         input.stop();
         std::thread::sleep(Duration::from_millis(300));
@@ -396,7 +547,21 @@ mod tests {
         println!("first: {:?}", ev.first());
         println!("events: {}", ev.len());
         println!("last: {:?}", ev.last());
-        assert!(matches!(ev.first(), Some(UiTunerEvent::Opened { .. })));
+        let opened = ev
+            .iter()
+            .find_map(|e| match e {
+                UiTunerEvent::Opened { sample_rate, .. } => Some(*sample_rate),
+                _ => None,
+            })
+            .expect("opened event");
+        println!("opened at {opened} Hz");
+        // EXPECT_RATE=<Hz> checks the rate actually opened (e.g. Yeti → 48000)
+        if let Some(want) = std::env::var("EXPECT_RATE")
+            .ok()
+            .and_then(|r| r.parse::<u32>().ok())
+        {
+            assert_eq!(opened, want, "input opened at {opened} Hz, expected {want}");
+        }
         assert!(
             ev.iter()
                 .filter(|e| matches!(e, UiTunerEvent::Level { .. } | UiTunerEvent::Pitch { .. }))
@@ -420,6 +585,100 @@ mod tests {
 }
 
 #[cfg(test)]
+mod every_device {
+    use super::*;
+
+    /// Opens every input device the OS lists, at Automatica and at every offered rate,
+    /// and checks that the stream runs at the rate the drop-down promised. Generic: no
+    /// device names. Needs audio hardware: `cargo test -- --ignored live_input_every --nocapture`.
+    #[test]
+    #[ignore]
+    fn live_input_every_device_every_rate() {
+        let list = devices::list_devices();
+        assert!(!list.inputs.is_empty(), "no input device on this machine");
+        let dir = tempfile::tempdir().unwrap();
+        let logger = Logger::start(dir.path().to_path_buf(), crate::storage::LogLevel::Debug);
+        let mut failures = Vec::new();
+        let mut checked = 0;
+        println!("host {}", list.host);
+        // INPUT_ONLY=<substring> limits the run to matching devices
+        let only = std::env::var("INPUT_ONLY").ok();
+        for d in list
+            .inputs
+            .iter()
+            .filter(|d| only.as_deref().is_none_or(|o| d.name.contains(o)))
+        {
+            let mut choices: Vec<Option<u32>> = vec![None];
+            choices.extend(d.sample_rates.iter().map(|r| Some(*r)));
+            for choice in choices {
+                let seen = Arc::new(Mutex::new(Vec::new()));
+                let s2 = seen.clone();
+                let input = AudioInput::new(
+                    logger.clone(),
+                    Arc::new(move |e| s2.lock().unwrap().push(e)),
+                );
+                let mut rates = BTreeMap::new();
+                if let Some(r) = choice {
+                    rates.insert(d.name.clone(), r);
+                }
+                let want = choice.or(d.default_rate);
+                let res = input.start(Some(&d.name), &rates);
+                std::thread::sleep(Duration::from_millis(400));
+                input.stop();
+                std::thread::sleep(Duration::from_millis(150));
+                let ev = seen.lock().unwrap().clone();
+                let opened = ev.iter().find_map(|e| match e {
+                    UiTunerEvent::Opened {
+                        sample_rate,
+                        format,
+                        ..
+                    } => Some((*sample_rate, format.clone())),
+                    _ => None,
+                });
+                let fell_back = ev
+                    .iter()
+                    .any(|e| matches!(e, UiTunerEvent::RateFallback { .. }));
+                let data = ev
+                    .iter()
+                    .filter(|e| {
+                        matches!(e, UiTunerEvent::Level { .. } | UiTunerEvent::Pitch { .. })
+                    })
+                    .count();
+                let label = choice.map_or("auto".to_string(), |r| r.to_string());
+                println!(
+                    "{:<45} {:>7} → {:?} fallback={fell_back} events={data} {}",
+                    d.name,
+                    label,
+                    opened,
+                    res.as_ref()
+                        .err()
+                        .map(|e| e.to_string())
+                        .unwrap_or_default()
+                );
+                checked += 1;
+                match (&res, opened) {
+                    // busy devices (another app holds them) are reported, not failed
+                    (Err(e), _) if e.code == AudioErrorCode::DeviceBusy => {}
+                    (Err(e), _) => failures.push(format!("{} @ {label}: {e}", d.name)),
+                    (Ok(()), Some((sr, _))) if Some(sr) == want && data > 0 => {}
+                    (Ok(()), Some((sr, _))) if fell_back && Some(sr) == d.default_rate => failures
+                        .push(format!(
+                            "{} @ {label}: offered but refused (fell back to {sr})",
+                            d.name
+                        )),
+                    (Ok(()), o) => failures.push(format!(
+                        "{} @ {label}: opened {o:?}, expected {want:?}, {data} analysis events",
+                        d.name
+                    )),
+                }
+            }
+        }
+        println!("checked {checked} device/rate combinations");
+        assert!(failures.is_empty(), "failures:\n{}", failures.join("\n"));
+    }
+}
+
+#[cfg(test)]
 mod loopback {
     use super::*;
     use crate::audio::engine::Command;
@@ -435,7 +694,7 @@ mod loopback {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let s2 = seen.clone();
         let input = AudioInput::new(logger, Arc::new(move |e| s2.lock().unwrap().push(e)));
-        input.start(None).unwrap();
+        input.start(None, &BTreeMap::new()).unwrap();
         out.send(None, 256, Command::SetVolume(0.9)).unwrap();
         out.send(
             None,
