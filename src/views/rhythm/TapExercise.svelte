@@ -9,9 +9,11 @@
   import { app } from '../../lib/app.svelte';
   import { track } from '../../lib/log';
   import type { Item, UserAnswer } from '../../lib/exercises/types';
+  import type { MessageKey } from '../../lib/i18n';
   import { rhythmIO } from '../../lib/rhythm/rhythmIO.svelte';
   import { answerSource, answerTimes } from '../../lib/rhythm/taps';
   import { countingTip } from '../../lib/rhythm/counting';
+  import { findOneInfo, helpOf, MAX_HELP, realCountShown, realPulse, scoredFrom, tapVerdict, type TapVerdict } from '../../lib/rhythm/findOne';
   import Button from '../../lib/ui/Button.svelte';
   import Banner from '../../lib/ui/Banner.svelte';
   import RhythmNotation from './RhythmNotation.svelte';
@@ -52,6 +54,15 @@
     void app.updateSettings((s) => (s.counting.showNotes = show));
     track('rhythm.notes_toggle', { itemId: item.id, kind: item.kind, show });
   }
+  // find the one (owner addendum e): listening bars, fading help, live feedback
+  const findOne = $derived(findOneInfo(item));
+  const helpLevel = $derived(helpOf(app.settings.counting.findOneHelp, item.material.meter).level);
+  /** phrase options that carry the help clicks */
+  const hint = $derived(findOne ? { hint: helpLevel } : {});
+  /** where the last tap fell (find the one) */
+  let verdict = $state<TapVerdict | null>(null);
+  const verdicts: TapVerdict[] = [];
+
   const mutedBars = $derived(new Set((item.material.extra?.['mutedBars'] as number[] | undefined) ?? []));
   const barPulses = $derived((item.material.extra?.['barPulses'] as number[] | undefined) ?? []);
 
@@ -60,6 +71,26 @@
   const inCountIn = $derived(rhythmIO.playing !== null && rhythmIO.beat >= 0 && rhythmIO.beat < leadBeats);
   /** the real exercise's count-in: beats left before beat 1 (not shown in the count-along) */
   const countdown = $derived(mode === 'tapping' && inCountIn ? leadBeats - rhythmIO.beat : null);
+  /** the real beat number while the help shows it (find the one), else null */
+  const realBeat = $derived(
+    findOne && rhythmIO.playing && rhythmIO.playing.countBars === 0 && (mode === 'tapping' || mode === 'grooving') && realCountShown(helpLevel, rhythmIO.pos, findOne)
+      ? realPulse(rhythmIO.pos, findOne).pulse + 1
+      : null,
+  );
+  /** find the one: still in the listening bars (taps are practice) */
+  const listening = $derived(findOne !== null && mode === 'tapping' && rhythmIO.pos < scoredFrom(findOne) - 0.5);
+
+  $effect(() => {
+    const taps = rhythmIO.taps;
+    const p = rhythmIO.playing;
+    if (!findOne || mode !== 'tapping' || !p || taps.length === 0) return;
+    const last = taps[taps.length - 1]!;
+    const latency = last.source === 'midi' ? app.settings.midi.latencyMs : app.settings.audio.inputLatencyMs;
+    const v = tapVerdict((last.t - p.start) / p.info.beatMs, findOne, p.info.beatMs, latency / p.info.beatMs);
+    verdict = v;
+    verdicts.push(v);
+  });
+
   const nowMuted = $derived.by(() => {
     if (beat < 0) return false;
     let left = beat;
@@ -77,6 +108,10 @@
         ? app.t('rhythm.grooveListening')
       : mode === 'listening'
       ? app.t('rhythm.listen')
+      : mode === 'tapping' && findOne
+        ? listening
+          ? app.t('findOne.listenPhase')
+          : app.t('findOne.tapNow')
       : mode === 'tapping'
         ? inCountIn || beat < 0
           ? app.t('rhythm.countIn')
@@ -113,7 +148,7 @@
     error = null;
     mode = 'grooving';
     try {
-      const p = await rhythmIO.play({ itemId: item.id });
+      const p = await rhythmIO.play({ itemId: item.id, options: hint });
       leadBeats = Math.round(p.info.leadInMs / p.info.beatMs);
       grooves += 1;
       track('rhythm.groove_listen', { itemId: item.id, kind: item.kind, listens: grooves });
@@ -151,8 +186,10 @@
     // keys are taps from now on: nothing focused may react to them
     (document.activeElement as HTMLElement | null)?.blur();
     rhythmIO.arm();
+    verdict = null;
+    verdicts.length = 0;
     try {
-      const p = await rhythmIO.play({ itemId: item.id });
+      const p = await rhythmIO.play({ itemId: item.id, options: hint });
       leadBeats = Math.round(p.info.leadInMs / p.info.beatMs);
       const completed = await p.ended;
       if (mode !== 'tapping') return;
@@ -171,6 +208,13 @@
         sources,
         completed,
         velocities: taps.filter((t) => t.velocity !== undefined).map((t) => t.velocity),
+        ...(findOne
+          ? {
+              findOneHelp: helpLevel,
+              practiceTaps: verdicts.filter((v) => v.practice).length,
+              beats: verdicts.filter((v) => !v.practice).map((v) => v.beat),
+            }
+          : {}),
       });
       onanswer({ type: 'taps', timesMs: answerTimes(taps, p.beat1), source: answerSource(taps) });
     } catch (e) {
@@ -220,7 +264,31 @@
     </div>
   {/if}
 
+  {#if realBeat !== null}
+    <div class="countdown real" role="timer" aria-live="off">
+      <span class="label">{app.t('findOne.countHere')}</span>
+      {#key realBeat}<span class="n mono" class:one={realBeat === 1}>{realBeat}</span>{/key}
+    </div>
+  {/if}
+
   <TapPad {status} muted={nowMuted} />
+
+  {#if findOne}
+    {#if verdict && mode === 'tapping'}
+      <p class="verdict" class:hit={verdict.beat === 1} aria-live="polite">
+        {verdict.beat === 1
+          ? app.t('findOne.onOne')
+          : verdict.toOne === 1
+            ? app.t('findOne.onBeatNext', { n: verdict.beat })
+            : app.t('findOne.onBeat', { n: verdict.beat, k: verdict.toOne })}
+        {#if verdict.practice}<span class="muted"> · {app.t('findOne.practice')}</span>{/if}
+      </p>
+    {/if}
+    <p class="help-level muted">
+      <span class="dots" aria-hidden="true">{#each Array.from({ length: MAX_HELP }, (_, i) => i) as i (i)}<span class="dot" class:on={i < helpLevel}></span>{/each}</span>
+      {app.t(`findOne.help${helpLevel}` as MessageKey)}
+    </p>
+  {/if}
 
   <div class="actions" bind:this={startButton}>
     {#if countAlong}
@@ -287,6 +355,39 @@
   }
   :global(.reduced-motion) .countdown .n {
     animation: none;
+  }
+  .countdown .n.one {
+    color: var(--c-accent);
+  }
+  .verdict {
+    margin: 0;
+    text-align: center;
+    font-weight: 600;
+    color: var(--c-text);
+  }
+  .verdict.hit {
+    color: var(--c-success);
+  }
+  .help-level {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin: 0;
+    font-size: var(--fs-sm);
+  }
+  .dots {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid var(--c-border);
+  }
+  .dot.on {
+    background: var(--c-accent);
+    border-color: var(--c-accent);
   }
   .actions {
     display: flex;

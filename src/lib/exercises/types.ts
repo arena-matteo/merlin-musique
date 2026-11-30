@@ -200,6 +200,8 @@ export interface PhraseOptions {
   rhythm?: boolean;
   /** count-along: only clicks for this many bars of the item's meter */
   countBars?: number;
+  /** find the one: help clicks in the listening bars, 3 (most) … 0 (none) */
+  hint?: number;
 }
 
 export interface PhraseInfo {

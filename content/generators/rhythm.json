@@ -96,7 +96,7 @@
     },
     {
       "id": "find_the_one",
-      "description": "Loops a groove starting at a random 16th slot (never slot 0); the user taps the downbeat. Groove keeps kick on 1 (C-03) so the one is findable from the kick-bass agreement.",
+      "description": "Loops a groove starting at a random 16th slot (never slot 0); the user taps the downbeat. Groove keeps kick on 1 (C-03) so the one is findable from the kick-bass agreement. `listenBars` bars come first and are not scored (owner addendum e); the player adds fading help clicks (PhraseOptions.hint).",
       "constraints": [
         "C-01",
         "C-03",
@@ -122,6 +122,12 @@
         "withBass": {
           "type": "boolean",
           "default": true
+        },
+        "listenBars": {
+          "type": "integer",
+          "min": 0,
+          "max": 4,
+          "default": 2
         },
         "startOffsets": {
           "type": "string",

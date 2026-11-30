@@ -141,7 +141,8 @@ export const it = {
       listen_and_repeat: 'Mentre ascolti, conta sottovoce e nota su quali sillabe cadono i colpi. Poi ripetili sulle stesse sillabe.',
       groove_dictation: 'Conta insieme al groove e segna su quale sillaba cade ogni colpo.',
       hold_time: 'Quando la musica tace, la tua voce è il metronomo: continua a contare e a battere finché il groove non torna.',
-      find_the_one: 'Il loop parte a metà battuta: il tuo lavoro è sentire dove cade l\'«1» e contare da lì. Quando batti, la riga «Conta» riparte da 1 insieme a te.',
+      find_the_one:
+        "Il loop parte a metà battuta. Le prime battute sono solo di ascolto: trova l'«1» e contaci sopra, poi batti ogni «1». All'inizio ti aiutano i click e il numero del tempo; gli aiuti calano man mano che indovini.",
       identify_feel:
         "Di' «1 trip let» sopra il groove. Se i controtempi cadono su «let» è swing o shuffle, se cadono esattamente a metà («&») è dritto. Nel laid-back il rullante arriva un attimo dopo il tuo conteggio, nel pushed un attimo prima.",
       identify_meter: 'Il metro si sente da quanti colpi passano tra un «1» e il successivo. Usa il pulsante «Qui è l\'1» e leggi quanti colpi conti.',
@@ -151,7 +152,7 @@ export const it = {
         s1: "Durante il conteggio guidato prendi il tempo: di' la riga «Conta» con il click, l'«1» è il click più forte.",
         s2: "Quando parte il groove ascolta cassa e basso: l'«1» è il colpo grave più forte, quello su cui cassa e basso suonano insieme.",
         s3: "Controlla con il rullante: nel 4/4 cade su «2» e «4». Se il rullante cade su «1» o «3» del tuo conteggio, sei spostato di un tempo. Nei tempi dispari il rullante apre l'ultimo gruppo.",
-        s4: "Batti su ogni «1» che senti: la riga si illumina dal tuo colpo, così senti subito se il tuo conteggio torna con la musica.",
+        s4: "Le prime battute sono di ascolto: puoi già battere per prova, ma non contano. Poi batti su ogni «1»: sotto il pad vedi subito su quale tempo è caduto il colpo.",
       },
       identify_meter: {
         s1: "Ascolta qualche secondo e cerca il colpo più forte che torna regolarmente: quello è l'«1».",
@@ -170,6 +171,20 @@ export const it = {
     swing16: 'Swing in sedicesimi: ogni coppia di sedicesimi è lunga-corta. Allunga «1» e «&», accorcia «e» e «a».',
     groups: "Accenta l'inizio di ogni gruppo ({groups}): i numeri sottolineati.",
     changing: 'Ogni battuta riparte da 1, anche quando cambia lunghezza.',
+  },
+  findOne: {
+    listenPhase: "Ascolta e trova l'1 · prova libera",
+    tapNow: 'Ora batti ogni 1',
+    countHere: 'Tempo',
+    onOne: "✓ Sull'1",
+    onBeat: "Sul {n} · l'1 arriva {k} tempi dopo",
+    onBeatNext: "Sul {n} · l'1 è il tempo dopo",
+    practice: 'prova',
+    help3: "Aiuto pieno: click su ogni tempo e numero del tempo nelle battute di ascolto. Cala dopo 2 risposte giuste di fila.",
+    help2: "Aiuto medio: un click su ogni 1 delle battute di ascolto. Cala dopo 2 risposte giuste di fila.",
+    help1: "Aiuto minimo: un solo click sul primo 1. Cala dopo 2 risposte giuste di fila.",
+    help0: "Nessun aiuto: trovi l'1 da solo. Con 2 errori di fila l'aiuto torna.",
+    helpChanged: "Aiuto per questo metro: livello {from} → {to}.",
   },
   calibration: {
     title: 'Calibrazione della latenza',

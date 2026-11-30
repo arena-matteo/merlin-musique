@@ -72,6 +72,10 @@ pub struct PhraseOptions {
     /// count-along (S7): only clicks for this many bars of the item's meter, no
     /// material; the learner says the count before the exercise (0 = off)
     pub count_bars: u32,
+    /// find the one, fading help (owner addendum e) in the listening bars:
+    /// 3 = a click on every beat with an accented "1", 2 = a click on each "1",
+    /// 1 = one click on the first "1", 0 = none
+    pub hint: u8,
 }
 
 impl Default for PhraseOptions {
@@ -84,6 +88,7 @@ impl Default for PhraseOptions {
             loops: 0,
             rhythm: false,
             count_bars: 0,
+            hint: 0,
         }
     }
 }
@@ -296,6 +301,7 @@ pub fn build(
             groove(m, patterns, meters, &shape, base, span, &at, &mut events);
         }
     }
+    hint_clicks(m, opts.hint, beats_per_bar, lead, &at, &mut events);
     events.sort_by_key(|e| e.at);
     Phrase {
         id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
@@ -303,6 +309,50 @@ pub fn build(
         length: at(lead + loops as f64 * span),
         beat_samples: spb,
         lead_in: at(lead),
+    }
+}
+
+/// Find the one: help clicks over the listening bars (`firstOne` beats to the first
+/// "1", `listenOnes` ones before the scored part). Clicks on the beats keep the
+/// groove's own grid: the groove enters off the one but on a beat or a subdivision.
+fn hint_clicks(
+    m: &Material,
+    level: u8,
+    pulses: f64,
+    lead: f64,
+    at: &dyn Fn(f64) -> u64,
+    events: &mut Vec<PhraseEvent>,
+) {
+    let get = |k: &str| m.extra.get(k).and_then(|v| v.as_f64());
+    let (Some(first), Some(listen)) = (get("firstOne"), get("listenOnes")) else {
+        return;
+    };
+    let ones = listen.max(0.0) as u32;
+    if level == 0 || ones == 0 {
+        return;
+    }
+    let click = |t: f64, accent: bool| PhraseEvent {
+        at: at(lead + t),
+        kind: PhraseKind::Hit {
+            sound: Sound::ClickTick,
+            gain: if accent { 0.85 } else { 0.5 },
+            accent,
+        },
+    };
+    let end = first + (ones - 1) as f64 * pulses;
+    match level {
+        1 => events.push(click(first, true)),
+        2 => events.extend((0..ones).map(|k| click(first + k as f64 * pulses, true))),
+        _ => {
+            // every beat up to the last listening "1", counted back from the first one
+            let mut t = first.fract();
+            while t <= end + 1e-9 {
+                let from_one = (t - first) / pulses;
+                let accent = (from_one - from_one.round()).abs() < 1e-9;
+                events.push(click(t, accent));
+                t += 1.0;
+            }
+        }
     }
 }
 
@@ -684,6 +734,54 @@ mod tests {
             .collect();
         assert_eq!(bass, hits(&pb, Sound::Kick));
         assert!(!bass.is_empty());
+    }
+
+    #[test]
+    fn rhythm_phrase_find_the_one_help_fades() {
+        let c = content();
+        // 120 BPM 4/4, first one 1.5 beats in (an 8th offset), 2 listening ones
+        let mut m = rhythm_material(&[
+            ("firstOne", serde_json::json!(1.5)),
+            ("listenOnes", serde_json::json!(2)),
+        ]);
+        m.bars = Some(6);
+        let at = |level: u8| {
+            let p = build(
+                &m,
+                &c.data.patterns,
+                &c.data.meters,
+                &PhraseOptions {
+                    hint: level,
+                    ..Default::default()
+                },
+                48_000,
+            );
+            let all = hits(&p, Sound::ClickTick);
+            let accents: Vec<u64> = p
+                .events
+                .iter()
+                .filter(|e| {
+                    matches!(
+                        e.kind,
+                        PhraseKind::Hit {
+                            sound: Sound::ClickTick,
+                            accent: true,
+                            ..
+                        }
+                    )
+                })
+                .map(|e| e.at)
+                .collect();
+            (all, accents)
+        };
+        let one = |k: u64| 36_000 + k * 4 * 24_000;
+        assert_eq!(at(0), (vec![], vec![]));
+        assert_eq!(at(1), (vec![one(0)], vec![one(0)]));
+        assert_eq!(at(2), (vec![one(0), one(1)], vec![one(0), one(1)]));
+        // every beat from 0.5 to the last listening one (5.5): 6 clicks, the ones accented
+        let (all, accents) = at(3);
+        assert_eq!(all, (0..6).map(|b| 12_000 + b * 24_000).collect::<Vec<_>>());
+        assert_eq!(accents, vec![one(0), one(1)]);
     }
 
     #[test]

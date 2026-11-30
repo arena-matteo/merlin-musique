@@ -313,6 +313,26 @@ pub struct CountingSettings {
     pub count_along: bool,
     /// show the rhythm's notes on the staff in read-and-tap and listen-and-repeat
     pub show_notes: bool,
+    /// find the one, fading help per meter id (owner addendum 2026-11-30e)
+    pub find_one_help: BTreeMap<String, FindOneHelp>,
+}
+
+/// Help level of "find the one" for one meter: 3 = most help … 0 = none. `streak`
+/// counts passed items in a row (> 0) or failed ones (< 0) at this level.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FindOneHelp {
+    pub level: u8,
+    pub streak: i8,
+}
+
+impl Default for FindOneHelp {
+    fn default() -> Self {
+        Self {
+            level: 3,
+            streak: 0,
+        }
+    }
 }
 
 impl Default for CountingSettings {
@@ -321,6 +341,7 @@ impl Default for CountingSettings {
             style: CountingStyle::default(),
             count_along: true,
             show_notes: true,
+            find_one_help: BTreeMap::new(),
         }
     }
 }
@@ -382,6 +403,10 @@ impl Settings {
         self.audio
             .input_rates
             .retain(|_, r| crate::audio::devices::STANDARD_RATES.contains(r));
+        for h in self.counting.find_one_help.values_mut() {
+            h.level = h.level.min(3);
+            h.streak = h.streak.clamp(-2, 2);
+        }
         if !matches!(self.daily_goal_xp, 10 | 20 | 30 | 50) {
             self.daily_goal_xp = 20;
         }
@@ -563,6 +588,13 @@ mod tests {
         let mut s2 = s.clone();
         s2.a4_hz = 442.0;
         s2.note_naming = NoteNaming::Letters;
+        s2.counting.find_one_help.insert(
+            "7-8-223".into(),
+            FindOneHelp {
+                level: 2,
+                streak: -1,
+            },
+        );
         save_settings(&d, &s2).unwrap();
         assert_eq!(load_settings(&d).unwrap().0, s2);
     }
@@ -591,6 +623,16 @@ mod tests {
         .sanitized();
         assert_eq!(s.a4_hz, 450.0);
         assert_eq!(s.daily_goal_xp, 20);
+        let mut s = Settings::default();
+        s.counting.find_one_help.insert(
+            "4-4".into(),
+            FindOneHelp {
+                level: 9,
+                streak: 40,
+            },
+        );
+        let h = s.sanitized().counting.find_one_help["4-4"];
+        assert_eq!((h.level, h.streak), (3, 2));
     }
 
     #[test]

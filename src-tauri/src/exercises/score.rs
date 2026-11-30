@@ -245,9 +245,27 @@ pub fn score(
                 Some("good") => good,
                 _ => ok,
             };
+            // `tapWindowMs` (find the one): the item widens the window to what it tests
+            let tap_window = item
+                .material
+                .extra
+                .get("tapWindowMs")
+                .and_then(|v| v.as_f64());
+            let limit = tap_window.map_or(limit, |w| w.max(limit));
             // calibrated latency of the tap source (SPEC §6.3)
             let latency = ctx.latency_ms(source.as_deref());
-            let taps: Vec<f64> = times_ms.iter().map(|t| t - latency).collect();
+            // `scoreFromMs` (find the one): taps before it are practice, not extra taps
+            let from = item
+                .material
+                .extra
+                .get("scoreFromMs")
+                .and_then(|v| v.as_f64())
+                .unwrap_or(f64::NEG_INFINITY);
+            let taps: Vec<f64> = times_ms
+                .iter()
+                .map(|t| t - latency)
+                .filter(|t| *t >= from)
+                .collect();
             // laid-back / pushed: backbeat targets move by the user's feel offset (D-08)
             let shift = ctx.feel_offset_ms(item.material.feel.as_deref());
             let mut used = vec![false; taps.len()];
@@ -324,6 +342,21 @@ pub fn score(
             }
             // where: the first extra tap, else the first missed note ("2 e", "3 &")
             let pulses = bar_pulses_of(&item.material);
+            if tap_window.is_some() {
+                // find the one: the one comes first; how far the first wrong tap was from its nearest one, else a missed one
+                if let Some(i) = used.iter().position(|u| !*u) {
+                    let d = onsets_ms
+                        .iter()
+                        .map(|o| o - taps[i])
+                        .min_by(|a, b| a.abs().total_cmp(&b.abs()))
+                        .unwrap_or(0.0);
+                    let mut f = Feedback::new("rhythm.one_wrong");
+                    f.params.insert("ms".into(), json!(d.abs().round()));
+                    fb.insert(0, f);
+                } else if hits < onsets_ms.len() {
+                    fb.insert(0, Feedback::new("rhythm.missed_one"));
+                }
+            }
             if fb.is_empty() {
                 if let Some(i) = used.iter().position(|u| !*u) {
                     let mut f = Feedback::new("rhythm.extra_tap");

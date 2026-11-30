@@ -36,7 +36,13 @@ export interface Settings {
   midi: { inputDevice: string | null; noteFilter: number[] | null; latencyMs: number; latencyCalibrated: boolean };
   feel: { laidBackMs: MsRange; pushedMs: MsRange };
   /** how rhythm exercises say the time, and the count-along before tap exercises (S7) */
-  counting: { style: CountingStyle; countAlong: boolean; showNotes: boolean };
+  counting: {
+    style: CountingStyle;
+    countAlong: boolean;
+    showNotes: boolean;
+    /** find the one: fading help per meter id (owner addendum 2026-11-30e) */
+    findOneHelp: Record<string, FindOneHelp>;
+  };
   a4Hz: number;
   dailyGoalXp: number;
   reducedMotion: boolean;
@@ -44,6 +50,12 @@ export interface Settings {
 }
 
 export type CountingStyle = 'numbers' | 'takadimi' | 'konnakol' | 'wordsIt' | 'wordsEn';
+
+/** 3 = most help … 0 = none; streak: passed (> 0) or failed (< 0) items in a row */
+export interface FindOneHelp {
+  level: number;
+  streak: number;
+}
 
 export interface AppInfo {
   version: string;
@@ -66,7 +78,7 @@ export const DEFAULT_SETTINGS: Settings = {
   audio: { outputDevice: null, inputDevice: null, inputRates: {}, bufferFrames: 512, outputLatencyMs: 0, inputLatencyMs: 0, inputLatencyCalibrated: false },
   midi: { inputDevice: null, noteFilter: null, latencyMs: 0, latencyCalibrated: false },
   feel: structuredClone(DEFAULT_FEEL),
-  counting: { style: 'numbers', countAlong: true, showNotes: true },
+  counting: { style: 'numbers', countAlong: true, showNotes: true, findOneHelp: {} },
   a4Hz: 440,
   dailyGoalXp: 20,
   reducedMotion: false,

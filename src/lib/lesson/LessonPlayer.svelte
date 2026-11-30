@@ -3,6 +3,8 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import { app } from '../app.svelte';
   import { localized, type Item, type UserAnswer } from '../exercises/types';
+  import { track } from '../log';
+  import { helpOf, nextHelp } from '../rhythm/findOne';
   import Button from '../ui/Button.svelte';
   import Banner from '../ui/Banner.svelte';
   import { player } from './player.svelte';
@@ -21,9 +23,22 @@
   const lang = $derived(app.settings.language);
   let lastAnswer = $state<UserAnswer | null>(null);
 
-  function answer(a: UserAnswer) {
+  /** find the one: the help level moved by this answer ("2 → 1"), shown with the feedback */
+  let helpNote = $state<string | null>(null);
+
+  async function answer(a: UserAnswer) {
     lastAnswer = a;
-    void player.submit(a);
+    helpNote = null;
+    const item = player.item;
+    const score = await player.submit(a);
+    const meter = item?.material.meter;
+    if (!score || item?.kind !== 'find_the_one' || !meter) return;
+    // fading help (owner addendum e): 2 passes in a row → less help, 2 misses → more
+    const before = helpOf(app.settings.counting.findOneHelp, meter);
+    const after = nextHelp(before, score.correct);
+    await app.updateSettings((s) => (s.counting.findOneHelp = { ...s.counting.findOneHelp, [meter]: after }));
+    track('find_one.help', { itemId: item.id, meter, correct: score.correct, from: before.level, to: after.level, streak: after.streak });
+    if (after.level !== before.level) helpNote = app.t('findOne.helpChanged', { from: before.level, to: after.level });
   }
 </script>
 
@@ -81,6 +96,7 @@
           messages={player.messages}
           oncontinue={() => player.next('button')}
         />
+        {#if helpNote}<p class="help-note muted">{helpNote}</p>{/if}
       {/if}
     </section>
   {:else if player.lesson && player.steps.length === 0}
@@ -89,6 +105,10 @@
 </div>
 
 <style>
+  .help-note {
+    margin: var(--s-3) 0 0;
+    font-size: var(--fs-sm);
+  }
   .player {
     max-width: 880px;
     margin: 0 auto;

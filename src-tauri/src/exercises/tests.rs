@@ -852,3 +852,81 @@ fn scripted_log_runs(
     logger.shutdown();
     problems
 }
+
+#[test]
+fn exercises_find_the_one_listens_first_and_ignores_practice_taps() {
+    for (item, ex) in items_for("rhythm.find_the_one", 6) {
+        let Answer::Taps {
+            onsets_ms, beat_ms, ..
+        } = item.answer.clone()
+        else {
+            panic!()
+        };
+        let x = &item.material.extra;
+        let first = x["firstOne"].as_f64().unwrap();
+        let listen = x["listenOnes"].as_u64().unwrap() as u32;
+        let from = x["scoreFromMs"].as_f64().unwrap();
+        assert_eq!(listen, 2, "{}: default listenBars", item.id);
+        assert_eq!(item.material.bars, Some(listen + 4));
+        // 4 scored ones, after the listening ones
+        assert_eq!(onsets_ms.len(), 4);
+        let pulses = (onsets_ms[1] - onsets_ms[0]) / beat_ms;
+        assert!(((onsets_ms[0] / beat_ms) - (first + listen as f64 * pulses)).abs() < 1e-6);
+        assert!(from < onsets_ms[0] && from > onsets_ms[0] - beat_ms);
+        // taps on the listening ones (practice) are not extra taps
+        let practice: Vec<f64> = (0..listen)
+            .map(|k| (first + k as f64 * pulses) * beat_ms)
+            .chain(onsets_ms.iter().copied())
+            .collect();
+        let s = score(
+            &item,
+            ex,
+            &UserAnswer::Taps {
+                times_ms: practice,
+                source: None,
+            },
+            &CTX,
+        )
+        .unwrap();
+        assert!(s.correct && s.accuracy == 1.0, "{}: {s:?}", item.id);
+    }
+}
+
+#[test]
+fn exercises_find_the_one_judges_the_beat_not_the_precision() {
+    // owner log 2026-11-30: right ones, 71 and 56 ms early, were scored as misses (33 %)
+    let (mut item, ex) = items_for("rhythm.find_the_one", 1)
+        .into_iter()
+        .next()
+        .unwrap();
+    let beat_ms = 674.157_303_370_786_5;
+    let onsets: Vec<f64> = [9.0, 13.0, 17.0, 21.0]
+        .iter()
+        .map(|b| b * beat_ms)
+        .collect();
+    item.answer = Answer::taps(onsets.clone(), beat_ms);
+    item.material
+        .set("scoreFromMs", 9.0 * beat_ms - beat_ms / 2.0);
+    item.material.set("tapWindowMs", beat_ms / 4.0);
+    let taps = |times_ms: Vec<f64>| {
+        score(
+            &item,
+            ex,
+            &UserAnswer::Taps {
+                times_ms,
+                source: None,
+            },
+            &CTX,
+        )
+        .unwrap()
+    };
+    let s = taps(vec![3401.9, 6062.9, 8732.9, 11389.9, 14101.9]);
+    assert!(s.correct && s.accuracy == 1.0, "{s:?}");
+    // a tap on beat 2 instead of the one: "the one was 674 ms away"
+    let s = taps(vec![onsets[0], onsets[1], onsets[2], onsets[3] + beat_ms]);
+    assert!(!s.correct);
+    assert_eq!(s.feedback[0].code, "rhythm.one_wrong");
+    assert_eq!(s.feedback[0].params["ms"], 674.0);
+    let s = taps(vec![onsets[0], onsets[1]]);
+    assert_eq!(s.feedback[0].code, "rhythm.missed_one");
+}

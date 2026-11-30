@@ -144,7 +144,8 @@ export const en: Dict = {
         'While you listen, count under your breath and notice which syllables the hits fall on. Then repeat them on the same syllables.',
       groove_dictation: 'Count along with the groove and mark the syllable each hit falls on.',
       hold_time: 'When the music stops, your voice is the metronome: keep counting and tapping until the groove comes back.',
-      find_the_one: 'The loop starts mid-bar: your job is to hear where the "1" falls and count from there. When you tap, the "Count" line starts again from 1 with you.',
+      find_the_one:
+        'The loop starts mid-bar. The first bars are for listening only: find the "1" and count on it, then tap every "1". At first the clicks and the beat number help you; the help fades as you get it right.',
       identify_feel:
         'Say "1 trip let" over the groove. Offbeats on "let" mean swing or shuffle; offbeats exactly halfway ("&") mean straight. Laid-back puts the snare just after your count, pushed just before it.',
       identify_meter: 'You hear the meter in how many pulses pass from one "1" to the next. Use the "Here is the 1" button and read how many pulses you count.',
@@ -154,7 +155,7 @@ export const en: Dict = {
         s1: 'During the guided count, lock in the tempo: say the "Count" line with the click. The "1" is the loudest click.',
         s2: 'When the groove starts, listen to the kick and the bass: the "1" is the strongest low hit, where kick and bass play together.',
         s3: 'Check with the snare: in 4/4 it lands on "2" and "4". If it lands on "1" or "3" of your count, you are one beat off. In odd meters the snare starts the last group.',
-        s4: 'Tap on every "1" you hear: the line lights up from your tap, so you hear right away if your count fits the music.',
+        s4: 'The first bars are for listening: you can already tap to try, but those taps do not count. Then tap every "1": under the pad you see at once which beat your tap fell on.',
       },
       identify_meter: {
         s1: 'Listen for a few seconds and find the strongest hit that keeps coming back: that is the "1".',
@@ -173,6 +174,20 @@ export const en: Dict = {
     swing16: 'Swung 16ths: each pair of 16ths is long-short. Stretch "1" and "&", shorten "e" and "a".',
     groups: 'Stress the start of each group ({groups}): the underlined numbers.',
     changing: 'Every bar starts again from 1, even when its length changes.',
+  },
+  findOne: {
+    listenPhase: 'Listen and find the 1 · free practice',
+    tapNow: 'Now tap every 1',
+    countHere: 'Beat',
+    onOne: '✓ On the 1',
+    onBeat: 'On {n} · the 1 comes {k} beats later',
+    onBeatNext: 'On {n} · the 1 is the next beat',
+    practice: 'practice',
+    help3: 'Full help: a click on every beat and the beat number in the listening bars. It fades after 2 right answers in a row.',
+    help2: 'Medium help: a click on each 1 of the listening bars. It fades after 2 right answers in a row.',
+    help1: 'Minimal help: one click on the first 1. It fades after 2 right answers in a row.',
+    help0: 'No help: you find the 1 on your own. After 2 misses in a row the help comes back.',
+    helpChanged: 'Help for this meter: level {from} → {to}.',
   },
   calibration: {
     title: 'Latency calibration',

@@ -513,12 +513,18 @@ pub fn find_the_one(ctx: &mut Ctx) -> Result<Generated, GenError> {
         .ok_or_else(|| GenError("no start offsets".into()))?;
     let bpm = ctx.bpm("bpmMin", "bpmMax", (88, 100));
     let beat_ms = 60_000.0 / bpm;
-    let bars = 4u32;
+    // owner addendum e (A): `listenBars` bars to find the one by ear, then 4 scored ones
+    let listen = ctx.params.int_or("listenBars", 2).clamp(0, 4) as u32;
+    let scored = 4u32;
+    let bars = listen + scored;
     // playback starts at `offset`: the first "one" comes after the rest of the bar
     let first = (steps - offset) as f64 / spp as f64;
-    let onsets: Vec<f64> = (0..bars)
-        .map(|k| (first + (k * mdef.pulses()) as f64) * beat_ms)
+    let pulses = mdef.pulses() as f64;
+    let onsets: Vec<f64> = (listen..bars)
+        .map(|k| (first + k as f64 * pulses) * beat_ms)
         .collect();
+    // taps in the listening bars are practice: scoring ignores them (half a beat of margin)
+    let score_from = ((first + listen as f64 * pulses) * beat_ms - beat_ms / 2.0).max(0.0);
     let mut m = Material {
         bpm: Some(bpm),
         meter: Some(p.meter.clone()),
@@ -530,6 +536,12 @@ pub fn find_the_one(ctx: &mut Ctx) -> Result<Generated, GenError> {
     m.set("startStep", offset);
     m.set("withBass", ctx.params.bool_or("withBass", false));
     m.set("tapsFromPlaybackStart", true);
+    // for the fading help and the live feedback (addendum e): where the ones are, in beats
+    m.set("firstOne", first);
+    m.set("listenOnes", listen);
+    m.set("scoreFromMs", score_from);
+    // the skill is *which* beat, not precision: a tap within a 16th of the one counts
+    m.set("tapWindowMs", beat_ms / 4.0);
     Ok(Generated {
         skill: Some(format!("find-the-one:{}", p.meter)),
         question: Some(Question::Taps {

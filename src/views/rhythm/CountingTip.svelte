@@ -7,6 +7,7 @@
   import type { MessageKey } from '../../lib/i18n';
   import { countingTip, followPos, fromOne, shapesFor, tokenAt } from '../../lib/rhythm/counting';
   import { rhythmIO } from '../../lib/rhythm/rhythmIO.svelte';
+  import { findOneInfo, helpOf, realCountShown, realPulse } from '../../lib/rhythm/findOne';
 
   interface Props {
     item: Item;
@@ -29,7 +30,11 @@
   const leadBeats = $derived(rhythmIO.playing ? Math.round(rhythmIO.playing.info.leadInMs / rhythmIO.playing.info.beatMs) : 0);
   const countingAlong = $derived((rhythmIO.playing?.countBars ?? 0) > 0);
   const inCountIn = $derived(rhythmIO.playing !== null && rhythmIO.beat >= 0 && rhythmIO.beat < leadBeats);
-  const live = $derived(countingAlong || inCountIn);
+  // find the one with help (owner addendum e): the line follows the real "1" in the listening bars
+  const findOne = $derived(findOneInfo(item));
+  const helpLevel = $derived(helpOf(app.settings.counting.findOneHelp, item.material.meter).level);
+  const realCount = $derived(findOne !== null && rhythmIO.playing !== null && !countingAlong && realCountShown(helpLevel, rhythmIO.pos, findOne));
+  const live = $derived(countingAlong || inCountIn || realCount);
   /** count-along or groove listening in a tap exercise: the exercise has not started yet */
   const practice = $derived(
     countingAlong || (rhythmIO.playing !== null && !rhythmIO.armed && ['read_and_tap', 'listen_and_repeat', 'hold_time', 'find_the_one'].includes(item.kind)),
@@ -54,6 +59,7 @@
     if (!tip?.bars || !rhythmIO.playing) return null;
     // the count-along has its own accented 1: follow it in every mode
     if (tip.mode === 'playback' || countingAlong) return followPos(rhythmIO.pos, leadBeats, barPulses, tip.bars.length);
+    if (tip.mode === 'taps' && realCount && findOne) return { bar: 0, ...realPulse(rhythmIO.pos, findOne) };
     if (tip.mode === 'taps') {
       const f = fromOne(rhythmIO.pos, tapOne, tip.bars[0]!.length);
       return f ? { bar: 0, pulse: f.pulse, frac: f.frac } : null;
@@ -97,7 +103,7 @@
       <p class="say">{practice ? app.t('counting.sayAlongFirst') : app.t('counting.sayAlong')}</p>
     {/if}
 
-    {#if tip.mode === 'taps' && rhythmIO.playing && !countingAlong && tapOne === null}
+    {#if tip.mode === 'taps' && rhythmIO.playing && !countingAlong && !realCount && tapOne === null}
       <p class="say">{app.t('counting.tapToStart')}</p>
     {/if}
 
