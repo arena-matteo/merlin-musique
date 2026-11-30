@@ -8,11 +8,15 @@
 - S7 delivered: lesson player; all rhythm exercise views; first-run latency calibration; taps from the keyboard, the pointer and every MIDI input. Also counting aloud (addendum d): styles numbers / Takadimi / Konnakol / words IT-EN, "Conta insieme" count-along, "Ascolta il groove", start on the learner's press with a countdown, lit syllable; find the one counts from the learner's taps; identify meter has a "Qui è l'1" counter. Staff: triplets under a "3" bracket, playhead on the notes, notes eye toggle, swing captions. Find the one now plays a bass line on the kicks.
 - Owner devices for live tests: computer keyboard, Keystation Mini 32 MK3 (keys), MPD218 (pads). Run the app with `npm run tauri dev`; the activity log is in `src-tauri/target/debug/merlin-data/logs/`.
 
+## Update 2026-11-30
+- Owner addendum e (`REQUEST.addendum-2026-11-30e.md`), commit `57188dd` (`--step fix`): find the one has 2 listening bars before the 4 scored ones, fading help per meter (levels 3→0, setting `counting.findOneHelp`), live per-tap feedback, and is judged on the beat (±a 16th), not on precision. Owner live test in 4/4: help faded 3→0 and came back after 2 misses. The owner often gets "rushing" (taps ~30–40 ms early): watch the latency calibration.
+
 ## To test (owner, next session)
-1. **Find the one** (rhythm L1 U1 L3, L1 U2 L3, L5 U1 L3 and L5 U2 L3 in 7/8 and 5/4). The bass now doubles the kick: is the "1" easier to hear? Last test: taps were one beat late on two items. The app's answer key was verified correct, so check by ear.
-2. **Shuffle / swing** (L4): triplets on the staff with the "3" bracket, swing caption, eye toggle; the last test scored about 30 %, with two items that had no taps.
-3. **Identify meter** (L5): the "Qui è l'1" counter and the "Tra i tuoi ultimi due 1: n colpi" message.
-4. Counting styles (Settings → Conteggio) on triplets and 7/8; countdown "Si parte tra 4 · 3 · 2 · 1".
+1. **Shuffle / swing** (L4): triplets on the staff with the "3" bracket, swing caption, eye toggle. Last test about 30 % with two items without taps: if it happens again, were taps lost or did the exercise start too early?
+2. **Identify meter** (L5): "Qui è l'1" counter and "Tra i tuoi ultimi due 1: n colpi" (4 = 4/4, 7 = 7/8, 5 = 5/4).
+3. **Counting styles** (Settings → Conteggio): numbers / Takadimi / Konnakol / words IT-EN on triplets (L4) and 7/8 (L5); lit syllables in time, 2+2+3 groups readable; countdown "Si parte tra 4 · 3 · 2 · 1" after "Inizia".
+4. **Find the one in odd meters** (L5 U1 L3, L5 U2 L3: 7/8 and 5/4): help restarts at level 3 per meter. Is a click on every beat enough, or should group starts (2+2+3) be accented too?
+After the tests the agent reads the session log (scores and taps), also where things look fine.
 
 ## Known limits / open items
 - Changing meters (4/4|3/4) are shown on the beat grid, not the staff. Cross-bar ties are not drawn.
@@ -22,7 +26,7 @@
 - The repo has no prettier config: use `npx prettier --single-quote --print-width 150`; .svelte files are not formatted.
 
 ## Next
-1. **S8: ear engine** (`plan.r5.approved.json`, paths `src-tauri`): no UI, so no owner live test. Then S9 (ear UI, owner live test with the mic and MIDI), S10–S13.
+1. Owner tests above (and any fixes), then **S8: ear engine** (`plan.r5.approved.json`, paths `src-tauri`): no UI, so no owner live test. Then S9 (ear UI, owner live test with the mic and MIDI), S10–S13.
 2. After each PASS: `tools/phase-sync.sh --task p3-training-packaging --step Sx --message-file …`; the owner merges PR #7 at the end of the phase.
 
 ## Earlier status (before Phase 3 execution)
