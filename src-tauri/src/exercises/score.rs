@@ -45,6 +45,71 @@ fn bar_pulses_of(m: &super::Material) -> Vec<u32> {
         .unwrap_or_default()
 }
 
+/// Groups of 8ths of an x/8 meter ("5/8" 3+2 → [3, 2]); None for other meters.
+fn eighth_groups(m: &super::Material) -> Option<Vec<u32>> {
+    let sig = m.extra.get("meterSignature").and_then(|v| v.as_str())?;
+    if !sig.ends_with("/8") || sig.contains('|') {
+        return None;
+    }
+    let g: Vec<u32> = m
+        .extra
+        .get("meterGrouping")
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default();
+    Some(g)
+}
+
+/// Names of the 8ths of an x/8 bar when each group is a beat (owner addendum g):
+/// a group of 2 is "N &", a group of 3 "N & N+1", the next group goes on counting.
+/// Returns (number, on "&") per 8th.
+pub fn eighth_names(groups: &[u32], pulses: u32) -> Vec<(u32, bool)> {
+    let groups: Vec<u32> = if groups.iter().sum::<u32>() == pulses && !groups.is_empty() {
+        groups.to_vec()
+    } else {
+        vec![pulses]
+    };
+    let mut out = Vec::new();
+    let mut k = 1;
+    for g in groups {
+        for i in 0..g {
+            out.push((k + i / 2, i % 2 == 1));
+        }
+        k += g.div_ceil(2);
+    }
+    out
+}
+
+/// Counting name of a time in an x/8 meter: 8ths "1", "1 &"; 16ths "1 e", "1 a".
+fn slot_name_eighths(ms: f64, eighth_ms: f64, bar_pulses: &[u32], groups: &[u32]) -> String {
+    let q = ((ms / eighth_ms).max(0.0) * 2.0).round() / 2.0;
+    let (mut e, half) = (q.floor() as u32, q - q.floor() > 0.25);
+    let fallback = groups.iter().sum::<u32>().max(1);
+    let mut n = fallback;
+    for &p in bar_pulses.iter().chain(std::iter::repeat(&fallback)) {
+        n = p.max(1);
+        if e < n {
+            break;
+        }
+        e -= n;
+    }
+    let (num, and) = eighth_names(groups, n)[e as usize];
+    match (and, half) {
+        (false, false) => num.to_string(),
+        (false, true) => format!("{num} e"),
+        (true, false) => format!("{num} &"),
+        (true, true) => format!("{num} a"),
+    }
+}
+
+/// Counting name of a tap time for an item: x/8 meters by groups, others by beats.
+fn slot_name_of(ms: f64, beat_ms: f64, m: &super::Material) -> String {
+    let pulses = bar_pulses_of(m);
+    match eighth_groups(m) {
+        Some(g) => slot_name_eighths(ms, beat_ms, &pulses, &g),
+        None => slot_name(ms, beat_ms, &pulses),
+    }
+}
+
 /// Counting name of a time: beat in its bar plus "e", "&", "a" for 16ths
 /// ("1", "2 e", "3 &", "4 a"); other subdivisions round to the nearest of those.
 pub fn slot_name(ms: f64, beat_ms: f64, bar_pulses: &[u32]) -> String {
@@ -341,7 +406,6 @@ pub fn score(
                 ms("rhythm.unsteady", steady);
             }
             // where: the first extra tap, else the first missed note ("2 e", "3 &")
-            let pulses = bar_pulses_of(&item.material);
             if tap_window.is_some() {
                 // find the one: the one comes first; how far the first wrong tap was from its nearest one, else a missed one
                 if let Some(i) = used.iter().position(|u| !*u) {
@@ -360,14 +424,16 @@ pub fn score(
             if fb.is_empty() {
                 if let Some(i) = used.iter().position(|u| !*u) {
                     let mut f = Feedback::new("rhythm.extra_tap");
-                    f.params
-                        .insert("slot".into(), json!(slot_name(taps[i], *beat_ms, &pulses)));
+                    f.params.insert(
+                        "slot".into(),
+                        json!(slot_name_of(taps[i], *beat_ms, &item.material)),
+                    );
                     fb.push(f);
                 } else if let Some(k) = offsets.iter().position(Option::is_none) {
                     let mut f = Feedback::new("rhythm.missed_note");
                     f.params.insert(
                         "slot".into(),
-                        json!(slot_name(onsets_ms[k], *beat_ms, &pulses)),
+                        json!(slot_name_of(onsets_ms[k], *beat_ms, &item.material)),
                     );
                     fb.push(f);
                 }
@@ -480,6 +546,19 @@ mod tests {
         assert_eq!(slot_name(2000.0, 500.0, &[4, 4]), "1");
         assert_eq!(slot_name(3500.0, 500.0, &[7, 7]), "1");
         assert_eq!(slot_name(3000.0, 500.0, &[7, 7]), "7");
+        // x/8 (owner addendum g): each group is a beat; "&" is always an 8th, "e"/"a" 16ths
+        assert_eq!(
+            eighth_names(&[3, 2], 5),
+            vec![(1, false), (1, true), (2, false), (3, false), (3, true)]
+        );
+        let g = [2, 2, 3];
+        assert_eq!(slot_name_eighths(0.0, 250.0, &[7], &g), "1");
+        assert_eq!(slot_name_eighths(125.0, 250.0, &[7], &g), "1 e");
+        assert_eq!(slot_name_eighths(375.0, 250.0, &[7], &g), "1 a");
+        assert_eq!(slot_name_eighths(500.0, 250.0, &[7], &g), "2");
+        assert_eq!(slot_name_eighths(1500.0, 250.0, &[7], &g), "4");
+        assert_eq!(slot_name_eighths(1625.0, 250.0, &[7], &g), "4 e");
+        assert_eq!(slot_name_eighths(1750.0, 250.0, &[7, 7], &g), "1");
         // a triplet rounds to the nearest 16th
         assert_eq!(slot_name(500.0 / 3.0, 500.0, &[]), "1 e");
     }

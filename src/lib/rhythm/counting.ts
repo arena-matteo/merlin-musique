@@ -152,6 +152,63 @@ export function barOf(style: CountingStyle, pulses: number, groups: number[], su
   });
 }
 
+/**
+ * One x/8 bar where each group of 8ths is a beat (owner addendum g): the syllables of
+ * each 8th, so that "&" is always an 8th and "e"/"a" always 16ths.
+ * Numbers: a group of 2 is "N &", of 3 "N & N+1", the next group goes on counting;
+ * 16ths add "e" after a number and "a" after "&" (3+2 → "1 e & a 2 e | 3 e & a").
+ * Takadimi: a group of 2 or 3 is one beat ("ta di", "ta ki da"; 16ths "ta ka di mi",
+ * "ta va ki di da ma") [S125]. Konnakol: the group word ("ta ki ta"); 16ths "ta ka di mi"
+ * per two 8ths, "ta ka" for one [S127]. Words: "pét-to", "dón-do-la"; 16ths "gió-ca-me-lo"
+ * per two 8ths, "pét-to" for one [S130].
+ */
+export function eighthsBar(style: CountingStyle, pulses: number, groups: number[], sixteenths: boolean): Pulse[] {
+  const gs = groups.length > 0 && groups.reduce((a, b) => a + b, 0) === pulses ? groups : [pulses];
+  const out: Pulse[] = [];
+  let k = 1;
+  for (const g of gs) {
+    groupSyllables(style, g, sixteenths, k).forEach((tokens, i) => out.push({ tokens, groupStart: gs.length > 1 && i === 0 }));
+    k += Math.ceil(g / 2);
+  }
+  return out;
+}
+
+/** a group of n 8ths as beats of 2 and 3 (5 → 2+3, 4 → 2+2) */
+const beatUnits = (n: number): number[] => (n <= 3 ? [n] : n === 5 ? [2, 3] : [2, ...beatUnits(n - 2)]);
+
+/** syllables per 8th of one group of n 8ths, first number k */
+function groupSyllables(style: CountingStyle, n: number, sixteenths: boolean, k: number): string[][] {
+  const each = (f: (i: number) => string[]) => Array.from({ length: n }, (_, i) => f(i));
+  // 16ths in pairs of 8ths: the four syllables of a beat in 16ths, the last odd 8th gets two
+  const pairs = (four: string[], two: string[]) => each((i) => (i === n - 1 && i % 2 === 0 ? two : i % 2 === 0 ? four.slice(0, 2) : four.slice(2)));
+  const units = (by: Record<number, string[]>) => beatUnits(n).flatMap((u) => (by[u] ?? by[1]!).map((t) => [t]));
+  switch (style) {
+    case 'takadimi':
+      return sixteenths
+        ? beatUnits(n).flatMap((u) => (u === 3 ? [['ta', 'va'], ['ki', 'di'], ['da', 'ma']] : u === 2 ? [['ta', 'ka'], ['di', 'mi']] : [['ta', 'ka']]))
+        : units({ 1: ['ta'], 2: ['ta', 'di'], 3: ['ta', 'ki', 'da'] });
+    case 'konnakol':
+      return sixteenths ? pairs(['ta', 'ka', 'di', 'mi'], ['ta', 'ka']) : konnakolGroup(n).map((t) => [t]);
+    case 'wordsIt':
+      return sixteenths ? pairs(WORDS.wordsIt[4], WORDS.wordsIt[2]) : units({ 1: WORDS.wordsIt[1], 2: WORDS.wordsIt[2], 3: WORDS.wordsIt[3] });
+    case 'wordsEn':
+      return sixteenths ? pairs(WORDS.wordsEn[4], WORDS.wordsEn[2]) : units({ 1: WORDS.wordsEn[1], 2: WORDS.wordsEn[2], 3: WORDS.wordsEn[3] });
+    default:
+      return each((i) => {
+        const num = String(k + Math.floor(i / 2));
+        if (i % 2 === 1) return sixteenths ? ['&', 'a'] : ['&'];
+        return sixteenths ? [num, 'e'] : [num];
+      });
+  }
+}
+
+/** x/8 meter from the item ("5/8", "7-8-223") */
+const isEighthsMeter = (item: Item): boolean => {
+  const sig = item.material.extra?.['meterSignature'];
+  if (typeof sig === 'string') return sig.endsWith('/8') && !sig.includes('|');
+  return /^\d+-8(?:-\d+)?$/.test(item.material.meter ?? '');
+};
+
 const nums = (v: unknown): number[] => (Array.isArray(v) ? v.filter((x): x is number => typeof x === 'number') : []);
 
 /** pulses of a bar from a meter id: "7-8-223" → 7, "5-4" → 5, "4-4" → 4 */
@@ -213,7 +270,9 @@ export function countingTip(item: Item, style: CountingStyle = 'numbers'): Count
   const shapes = changing && barPulses.length > 0 ? barPulses.slice(0, cycle) : [first];
   const meterGroups = changing ? null : nums(extra['meterGrouping']);
   const groups = meterGroups && meterGroups.length > 1 ? meterGroups : groupsOfMeter(item.material.meter, shapes[0]!);
-  const bars = shapes.map((p) => barOf(style, p, changing ? [p] : groups, countSub, swungPair));
+  // x/8 (owner addendum g): each group is a beat, so a split 8th reads as 16ths
+  const eighths = !changing && (countSub === 1 || countSub === 2) && isEighthsMeter(item);
+  const bars = shapes.map((p) => (eighths ? eighthsBar(style, p, groups, countSub === 2) : barOf(style, p, changing ? [p] : groups, countSub, swungPair)));
   const uneven = !changing && groups.length > 1;
 
   return {

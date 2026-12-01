@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Item, Material } from '../exercises/types';
-import { barOf, countingTip, countWords, followPos, fromOne, groupsOfMeter, pulsesOfMeter, restyleCounts, shapesFor, subdivisionOf, tokenAt } from './counting';
+import { barOf, countingTip, countWords, eighthsBar, followPos, fromOne, groupsOfMeter, pulsesOfMeter, restyleCounts, shapesFor, subdivisionOf, tokenAt } from './counting';
 
 const item = (kind: string, material: Material, question: Item['question'] = { type: 'taps', target: 'rhythm', expected: 4 }): Item => ({
   id: 'x',
@@ -87,7 +87,8 @@ describe('counting tips', () => {
       }),
     );
     expect(tip?.groups).toEqual([3, 2, 2]);
-    expect(tip?.bars?.[0]?.filter((p) => p.groupStart).map((p) => p.tokens[0])).toEqual(['1', '4', '6']);
+    // owner addendum g: each group is a beat (3+2+2 → "1 & 2 | 3 & | 4 &")
+    expect(tip?.bars?.[0]?.filter((p) => p.groupStart).map((p) => p.tokens[0])).toEqual(['1', '3', '4']);
   });
 
   it('changing meters show one bar per shape, each from 1', () => {
@@ -184,7 +185,7 @@ describe('counting tips', () => {
     // beats only: the bar (or each group) is one konnakol word
     expect(t('konnakol', ['x...'])).toBe('ta ka di mi');
     expect(t('konnakol', ['x.'], '7-8-223', [7], [2, 2, 3])).toBe('ta ka ta ka ta ki ta');
-    expect(t('numbers', ['x.'], '7-8-223', [7], [2, 2, 3])).toBe('1 2 3 4 5 6 7');
+    expect(t('numbers', ['x.'], '7-8-223', [7], [2, 2, 3])).toBe('1 & 2 & 3 & 4');
   });
 
   it('a swung pair keeps the middle syllable silent in every style', () => {
@@ -235,5 +236,29 @@ describe('count words follow the style (owner request 2026-12-01)', () => {
     expect(restyleCounts('Conta "1 trip let".', 'numbers')).toBe('Conta "1 trip let".');
     // a single "e" (Italian "and") is never touched
     expect(restyleCounts('1 e 2', 'konnakol')).toBe('1 e 2');
+  });
+});
+
+describe('x/8: each group is a beat (owner addendum g)', () => {
+  const line = (bar: Array<{ tokens: string[] }>) => bar.map((p) => p.tokens.join(' ')).join(' ');
+  it('says 16ths as 16ths in every style (5/8 = 3+2)', () => {
+    expect(line(eighthsBar('numbers', 5, [3, 2], true))).toBe('1 e & a 2 e 3 e & a');
+    expect(line(eighthsBar('takadimi', 5, [3, 2], true))).toBe('ta va ki di da ma ta ka di mi');
+    expect(line(eighthsBar('konnakol', 5, [3, 2], true))).toBe('ta ka di mi ta ka ta ka di mi');
+    expect(line(eighthsBar('wordsIt', 5, [3, 2], true))).toBe('gió ca me lo pét to gió ca me lo');
+  });
+  it('says 8ths with "&" only on 8ths', () => {
+    expect(line(eighthsBar('numbers', 5, [3, 2], false))).toBe('1 & 2 3 &');
+    expect(line(eighthsBar('numbers', 7, [2, 2, 3], false))).toBe('1 & 2 & 3 & 4');
+    expect(line(eighthsBar('takadimi', 7, [2, 2, 3], false))).toBe('ta di ta di ta ki da');
+    expect(line(eighthsBar('konnakol', 7, [2, 2, 3], false))).toBe('ta ka ta ka ta ki ta');
+    expect(eighthsBar('numbers', 5, [3, 2], false).map((p) => p.groupStart)).toEqual([true, false, false, true, false]);
+  });
+  it('is used by the count line of a 5/8 read-and-tap item with 16ths', () => {
+    const tip = countingTip(
+      item('read_and_tap', { bars: 1, meter: '5-8-32', extra: { meterSignature: '5/8', meterGrouping: [3, 2], barPulses: [5], cellSlots: ['x.', 'xx', 'x.', 'x.', 'x.'] } }),
+      'numbers',
+    );
+    expect(tip?.bars?.[0]?.map((p) => p.tokens.join(' ')).join(' ')).toBe('1 e & a 2 e 3 e & a');
   });
 });
