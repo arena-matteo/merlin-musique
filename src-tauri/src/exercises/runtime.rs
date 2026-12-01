@@ -3,7 +3,9 @@
 
 use super::content::{Content, ContentError};
 use super::score::{Score, score};
-use super::{GenError, Item, LessonView, UserAnswer, generate, item_count, lesson_view};
+use super::{
+    Answer, GenError, Item, LessonView, UserAnswer, gen_err, generate, item_count, lesson_view,
+};
 use std::collections::{BTreeMap, VecDeque};
 use std::path::Path;
 use std::sync::Mutex;
@@ -111,6 +113,28 @@ impl Runtime {
             .ok_or_else(|| GenError(format!("unknown or expired item {item_id}")))
     }
 
+    /// Change the tempo of an item handed out earlier (the learner slows it down or
+    /// speeds it up): material bpm, expected onsets, beat length, muted stretches and the
+    /// ms fields of the material are rescaled, so playback and scoring stay in step.
+    /// Returns the updated item and its previous bpm.
+    pub fn set_tempo(&self, item_id: &str, bpm: f64) -> Result<(Item, f64), GenError> {
+        if !(bpm.is_finite() && (20.0..=320.0).contains(&bpm)) {
+            return gen_err(format!("tempo out of range: {bpm}"));
+        }
+        let mut g = self
+            .items
+            .lock()
+            .map_err(|_| GenError("state poisoned".into()))?;
+        let (item, _) =
+            g.0.get_mut(item_id)
+                .ok_or_else(|| GenError(format!("unknown or expired item {item_id}")))?;
+        let Some(old) = item.material.bpm else {
+            return gen_err(format!("item {item_id} has no tempo"));
+        };
+        retempo(item, old, bpm);
+        Ok((item.clone(), old))
+    }
+
     /// Number of items of an exercise.
     pub fn items_of(&self, lesson_id: &str, exercise_id: &str) -> Result<u32, GenError> {
         let c = self.content()?;
@@ -187,6 +211,31 @@ impl Runtime {
         let s = score(&item, ex, answer, ctx)?;
         let end = self.record(&item, salt, s.correct, s.accuracy);
         Ok((item, s, end))
+    }
+}
+
+/// Rescale an item from `old` to `new` bpm (see `Runtime::set_tempo`).
+pub fn retempo(item: &mut Item, old: f64, new: f64) {
+    let k = old / new;
+    item.material.bpm = Some(new);
+    for key in ["scoreFromMs", "tapWindowMs"] {
+        if let Some(v) = item.material.extra.get(key).and_then(|v| v.as_f64()) {
+            item.material.set(key, v * k);
+        }
+    }
+    if let Answer::Taps {
+        onsets_ms,
+        beat_ms,
+        muted_ms,
+        ..
+    } = &mut item.answer
+    {
+        onsets_ms.iter_mut().for_each(|o| *o *= k);
+        *beat_ms *= k;
+        muted_ms.iter_mut().for_each(|(a, b)| {
+            *a *= k;
+            *b *= k;
+        });
     }
 }
 

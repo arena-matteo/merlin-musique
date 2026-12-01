@@ -502,6 +502,26 @@ pub fn item_next(
         .map_err(exercise_cmd_err)
 }
 
+/// Play an item at another tempo (the toolbar BPM during a lesson): playback and
+/// scoring of that item follow the new tempo. Returns the updated item.
+#[tauri::command]
+pub fn item_tempo(
+    state: State<'_, AppState>,
+    item_id: String,
+    bpm: f64,
+) -> CmdResult<crate::exercises::Item> {
+    let (item, from) = state
+        .exercises
+        .set_tempo(&item_id, bpm)
+        .map_err(exercise_cmd_err)?;
+    state.logger.info(
+        Source::Core,
+        "exercise.tempo",
+        json!({"itemId": item_id, "from": (from * 10.0).round() / 10.0, "to": bpm}),
+    );
+    Ok(item)
+}
+
 /// Score an answer, append it to attempts.jsonl and reschedule the item's skill (FSRS).
 #[tauri::command]
 pub fn item_answer(

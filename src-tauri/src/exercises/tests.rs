@@ -930,3 +930,42 @@ fn exercises_find_the_one_judges_the_beat_not_the_precision() {
     let s = taps(vec![onsets[0], onsets[1]]);
     assert_eq!(s.feedback[0].code, "rhythm.missed_one");
 }
+
+#[test]
+fn exercises_retempo_keeps_playback_and_scoring_in_step() {
+    // owner request 2026-12-01: the toolbar BPM slows the exercise down; taps at the new tempo must score
+    let (mut item, ex) = items_for("rhythm.cells", 1).into_iter().next().unwrap();
+    let old = item.material.bpm.unwrap();
+    let Answer::Taps {
+        onsets_ms: before, ..
+    } = item.answer.clone()
+    else {
+        panic!("taps item expected");
+    };
+    super::runtime::retempo(&mut item, old, old / 2.0);
+    assert_eq!(item.material.bpm, Some(old / 2.0));
+    let Answer::Taps {
+        onsets_ms, beat_ms, ..
+    } = &item.answer
+    else {
+        unreachable!()
+    };
+    assert!((beat_ms - 120_000.0 / old).abs() < 1e-6);
+    for (a, b) in before.iter().zip(onsets_ms) {
+        assert!((a * 2.0 - b).abs() < 1e-6);
+    }
+    let s = score(&item, ex, &perfect_answer(&item), &CTX).unwrap();
+    assert!(s.correct && s.accuracy == 1.0, "{s:?}");
+    // the old-tempo answer no longer fits
+    let s = score(
+        &item,
+        ex,
+        &UserAnswer::Taps {
+            times_ms: before,
+            source: None,
+        },
+        &CTX,
+    )
+    .unwrap();
+    assert!(!s.correct);
+}

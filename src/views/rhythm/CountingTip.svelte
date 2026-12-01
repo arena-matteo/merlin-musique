@@ -5,7 +5,7 @@
   import { track } from '../../lib/log';
   import type { Item } from '../../lib/exercises/types';
   import type { MessageKey } from '../../lib/i18n';
-  import { countingTip, followPos, fromOne, shapesFor, tokenAt } from '../../lib/rhythm/counting';
+  import { countingTip, countWords, followPos, fromOne, shapesFor, tokenAt } from '../../lib/rhythm/counting';
   import { rhythmIO } from '../../lib/rhythm/rhythmIO.svelte';
   import { findOneInfo, helpOf, realCountShown, realPulse } from '../../lib/rhythm/findOne';
 
@@ -16,6 +16,8 @@
   let { item }: Props = $props();
 
   const style = $derived(app.settings.counting.style);
+  /** syllables of the chosen style named in the texts («ta ki ta» instead of «1 trip let») */
+  const words = $derived(countWords(style));
   const tip = $derived(countingTip(item, style));
 
   /** the bars being played: the count-along's own bars, or the item's */
@@ -143,16 +145,16 @@
       <p class="muted small">{app.t('counting.styleNote', { style: app.t(`settings.countingStyles.${style}` as MessageKey) })}</p>
     {/if}
 
-    <p>{app.t(`counting.tips.${tip.kind}` as MessageKey)}</p>
+    <p>{app.t(`counting.tips.${tip.kind}` as MessageKey, words)}</p>
     {#if tip.kind === 'find_the_one' || tip.kind === 'identify_meter'}
       <ol class="steps">
         {#each [1, 2, 3, 4] as n (n)}
-          <li>{app.t(`counting.steps.${tip.kind}.s${n}` as MessageKey)}</li>
+          <li>{app.t(`counting.steps.${tip.kind}.s${n}` as MessageKey, words)}</li>
         {/each}
       </ol>
     {/if}
-    {#if tip.swing === 'eighths'}<p>{app.t('counting.swing')}</p>{/if}
-    {#if tip.swing === 'sixteenths'}<p>{app.t('counting.swing16')}</p>{/if}
+    {#if tip.swing === 'eighths'}<p>{app.t('counting.swing', words)}</p>{/if}
+    {#if tip.swing === 'sixteenths'}<p>{app.t('counting.swing16', words)}</p>{/if}
     {#if tip.groups}<p>{app.t('counting.groups', { groups: tip.groups.join('+') })}</p>{/if}
     {#if tip.changing}<p>{app.t('counting.changing')}</p>{/if}
   </details>

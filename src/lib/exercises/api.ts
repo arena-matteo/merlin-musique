@@ -31,6 +31,11 @@ export async function nextItem(lesson: LessonView, exerciseId: string, index: nu
   return invoke<Item>('item_next', { lessonId: lesson.id, exerciseId, index, salt: lesson.salt });
 }
 
+/** Play and score an item at another tempo (toolbar BPM during a lesson); returns the updated item. */
+export async function itemTempo(itemId: string, bpm: number): Promise<Item> {
+  return invoke<Item>('item_tempo', { itemId, bpm });
+}
+
 export async function answerItem(item: Item, answer: UserAnswer, elapsedMs: number): Promise<Score> {
   const score = await invoke<Score>('item_answer', { itemId: item.id, answer, elapsedMs: Math.round(elapsedMs) });
   track('exercise.answer_shown', {

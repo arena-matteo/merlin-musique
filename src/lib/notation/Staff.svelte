@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
   import { track } from '../log';
-  import { type Measure, type RenderResult, renderStaff, staveAt } from './render';
+  import { type Measure, type RenderResult, playheadBox, renderStaff, staveAt } from './render';
   import { type Clef, type InstrumentWriting, type StaffLayout, keySignature, pitchAtY } from './staff';
   import type { SpelledNote } from '../theory/notes';
 
@@ -82,7 +82,8 @@
         measures,
         writing,
         activeNotes,
-        playhead,
+        // the playhead is an overlay moved every frame, not part of the drawing
+        playhead: null,
         chords,
         splitMidi,
         width,
@@ -93,6 +94,13 @@
       error = String(e);
       track('staff.render_error', { id: logId, error }, 'error');
     }
+  });
+
+  /** playhead overlay: moved without redrawing the staff (smooth at 60 fps) */
+  const head = $derived.by(() => {
+    if (!playhead || !result) return null;
+    const [num, den] = timeSig.split('/').map(Number);
+    return playheadBox(result.staves, playhead, { num: num || 4, den: den || 4, grouping });
   });
 
   function click(e: MouseEvent) {
@@ -113,6 +121,9 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="host" bind:this={host} onclick={click} class:clickable={!!onpitch}></div>
+  {#if head}
+    <div class="playhead" aria-hidden="true" style:transform="translateX({head.x - 1}px)" style:top="{head.top}px" style:height="{head.height}px"></div>
+  {/if}
   {#if error}<p class="err">{error}</p>{/if}
 </figure>
 
@@ -125,6 +136,14 @@
   .host {
     width: 100%;
     overflow: hidden;
+  }
+  .playhead {
+    position: absolute;
+    left: 0;
+    width: 2px;
+    background: var(--c-accent);
+    pointer-events: none;
+    will-change: transform;
   }
   .host.clickable {
     cursor: crosshair;

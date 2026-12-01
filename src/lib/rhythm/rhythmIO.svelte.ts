@@ -136,6 +136,7 @@ class RhythmIO {
   async play(what: { itemId: string; options?: PhraseOptions } | { calibration: { bpm: number; clicks: number } }): Promise<Playing> {
     await this.init();
     await this.stop();
+    this.cancelled = null;
     await this.syncClock();
     const info = 'itemId' in what ? await api.playPhrase(what.itemId, what.options) : await api.calibrationPlay(what.calibration.bpm, what.calibration.clicks);
     const ended = new Promise<boolean>((resolve) => {
@@ -163,6 +164,15 @@ class RhythmIO {
     });
     this.tick();
     return p;
+  }
+
+  /** why the current take was stopped on purpose (it must not be scored), null = not cancelled */
+  cancelled: string | null = null;
+
+  /** Stop what is playing and mark the take as not to be scored (e.g. the tempo changed). */
+  async cancelTake(reason: string): Promise<void> {
+    if (this.playing) this.cancelled = reason;
+    await this.stop();
   }
 
   async stop(): Promise<void> {

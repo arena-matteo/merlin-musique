@@ -369,20 +369,28 @@ function name(n: SpelledNote): string {
   return `${n.letter}${acc}${n.octave}`;
 }
 
-function drawPlayhead(el: HTMLElement, model: StaffModel, staves: StaveGeometry[], meter: Meter): void {
-  const ph = model.playhead!;
+/** Where the playhead goes: x of the position and the vertical span of the bar's staves (SVG px). */
+export function playheadBox(
+  staves: StaveGeometry[],
+  ph: { bar: number; at: number },
+  meter: Meter,
+): { x: number; top: number; height: number } | null {
   const s = staves.filter((g) => g.bar === ph.bar);
-  if (s.length === 0) return;
-  const x = xAt(s[0]!, ph.at, meter);
-  const svg = el.querySelector('svg');
-  if (!svg) return;
-  const line = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  if (s.length === 0) return null;
   const top = s[0]!.top - 10;
   const bottom = s[s.length - 1]!.top + 4 * s[s.length - 1]!.spacing + 10;
-  line.setAttribute('x', String(x - 1));
-  line.setAttribute('y', String(top));
+  return { x: xAt(s[0]!, ph.at, meter), top, height: bottom - top };
+}
+
+function drawPlayhead(el: HTMLElement, model: StaffModel, staves: StaveGeometry[], meter: Meter): void {
+  const box = playheadBox(staves, model.playhead!, meter);
+  const svg = el.querySelector('svg');
+  if (!box || !svg) return;
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  line.setAttribute('x', String(box.x - 1));
+  line.setAttribute('y', String(box.top));
   line.setAttribute('width', '2');
-  line.setAttribute('height', String(bottom - top));
+  line.setAttribute('height', String(box.height));
   line.setAttribute('fill', model.colors.accent);
   line.setAttribute('class', 'playhead');
   svg.appendChild(line);

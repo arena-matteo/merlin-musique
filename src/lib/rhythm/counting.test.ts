@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Item, Material } from '../exercises/types';
-import { barOf, countingTip, followPos, fromOne, groupsOfMeter, pulsesOfMeter, shapesFor, subdivisionOf, tokenAt } from './counting';
+import { barOf, countingTip, countWords, followPos, fromOne, groupsOfMeter, pulsesOfMeter, restyleCounts, shapesFor, subdivisionOf, tokenAt } from './counting';
 
 const item = (kind: string, material: Material, question: Item['question'] = { type: 'taps', target: 'rhythm', expected: 4 }): Item => ({
   id: 'x',
@@ -216,5 +216,24 @@ describe('counting tips', () => {
       }),
     )!;
     expect(shapesFor(simple, 2)).toEqual([4, 4]);
+  });
+});
+
+describe('count words follow the style (owner request 2026-12-01)', () => {
+  it('names the triplet and the swing in the chosen style', () => {
+    expect(countWords('numbers').trip3).toBe('1 trip let');
+    expect(countWords('konnakol').trip3).toBe('ta ki ta');
+    expect(countWords('takadimi').swing3).toBe('ta (ki) da');
+    expect(countWords('numbers').and2).toBe('&');
+    expect(countWords('takadimi').s16).toBe('ta ka di mi');
+    expect(countWords('konnakol').g3).toBe('ta-ki-ta');
+    expect(countWords('numbers').g2).toBe('1-2');
+  });
+  it('rewrites the number count lines of the content', () => {
+    expect(restyleCounts('Conta "1 trip let".', 'konnakol')).toBe('Conta "ta ki ta".');
+    expect(restyleCounts('come «1 (trip) let» e "1 e & a"', 'wordsIt')).toBe('come «dón (do) la» e "gió ca me lo"');
+    expect(restyleCounts('Conta "1 trip let".', 'numbers')).toBe('Conta "1 trip let".');
+    // a single "e" (Italian "and") is never touched
+    expect(restyleCounts('1 e 2', 'konnakol')).toBe('1 e 2');
   });
 });

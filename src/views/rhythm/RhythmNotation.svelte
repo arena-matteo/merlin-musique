@@ -2,17 +2,20 @@
   import { app } from '../../lib/app.svelte';
   import type { Material } from '../../lib/exercises/types';
   import Staff from '../../lib/notation/Staff.svelte';
-  import { pulseSixteenths, rhythmGrid, rhythmStaff } from '../../lib/rhythm/notation';
+  import { countWords } from '../../lib/rhythm/counting';
+  import { pulseSixteenths, rhythmGrid, rhythmStaff, writtenBeats } from '../../lib/rhythm/notation';
 
   interface Props {
     material: Material;
     /** beat of the material being played (count-in excluded), -1 = none */
     beat?: number;
+    /** fractional position in material beats (count-in excluded) for a smooth staff playhead; -1 = none */
+    pos?: number;
     /** show the rhythm (false = only the empty beat grid, e.g. listen and repeat) */
     showRhythm?: boolean;
   }
 
-  let { material, beat = -1, showRhythm = true }: Props = $props();
+  let { material, beat = -1, pos = -1, showRhythm = true }: Props = $props();
 
   const staff = $derived(showRhythm ? rhythmStaff(material) : null);
   const grid = $derived(rhythmGrid(material));
@@ -21,18 +24,19 @@
     !showRhythm
       ? null
       : material.feel === 'swing8' || material.feel === 'swing'
-        ? app.t('rhythm.swingNote')
+        ? app.t('rhythm.swingNote', countWords(app.settings.counting.style))
         : material.feel === 'swing16'
           ? app.t('rhythm.swing16Note')
           : null,
   );
   const muted = $derived(new Set((material.extra?.['mutedBars'] as number[] | undefined) ?? []));
 
-  /** beat → bar and 16th inside the bar, for the staff playhead */
+  /** position → bar and 16th inside the bar, for the staff playhead (moves with the notes, swing included) */
   const playhead = $derived.by(() => {
-    if (!staff || beat < 0) return null;
+    const at = pos >= 0 ? pos : beat;
+    if (!staff || at < 0) return null;
     const p16 = pulseSixteenths(staff.timeSig);
-    let left = beat;
+    let left = writtenBeats(at, material.feel, material.swing);
     for (let bar = 0; bar < grid.length; bar++) {
       const n = grid[bar]!.length;
       if (left < n) return { bar, at: left * p16 };

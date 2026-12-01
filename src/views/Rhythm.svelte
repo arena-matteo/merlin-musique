@@ -10,6 +10,7 @@
   import ChoiceExercise from '../lib/lesson/ChoiceExercise.svelte';
   import ConceptCard from '../lib/lesson/ConceptCard.svelte';
   import { rhythmIO } from '../lib/rhythm/rhythmIO.svelte';
+  import { transport } from '../lib/audio/transport.svelte';
   import Button from '../lib/ui/Button.svelte';
   import Banner from '../lib/ui/Banner.svelte';
   import Select from '../lib/ui/Select.svelte';
@@ -59,6 +60,25 @@
     player.close('back');
     void loadOutline();
   }
+
+  // the toolbar BPM is the exercise's tempo while an item with a tempo is on screen;
+  // a change stops what is playing (a take in progress is not scored) and replays at the new tempo
+  $effect(() => {
+    const bpm = player.item?.material.bpm;
+    if (player.phase !== 'item' || bpm === undefined) {
+      transport.override = null;
+      return;
+    }
+    transport.override = {
+      bpm: Math.round(bpm),
+      set: (v, via) => {
+        void rhythmIO.cancelTake('tempo').then(() => player.setTempo(v, via));
+      },
+    };
+    return () => {
+      transport.override = null;
+    };
+  });
 
   // lessons and calibration use keys as taps: Space never toggles the metronome here
   $effect(() => {

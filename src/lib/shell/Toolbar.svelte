@@ -37,16 +37,17 @@
     >
       {#if transport.playing}<Square size={16} aria-hidden="true" />{:else}<Play size={16} aria-hidden="true" />{/if}
     </button>
-    <label class="field">
-      <span class="lbl">{app.t('toolbar.bpm')}</span>
+    <label class="field" class:lesson={transport.override !== null} title={transport.override ? app.t('toolbar.lessonBpm') : undefined}>
+      <span class="lbl">{transport.override ? app.t('toolbar.lessonBpmShort') : app.t('toolbar.bpm')}</span>
       <NumberField
-        logId="toolbar.bpm"
-        label={app.t('toolbar.bpm')}
-        value={transport.bpm}
+        logId={transport.override ? 'toolbar.lesson_bpm' : 'toolbar.bpm'}
+        label={transport.override ? app.t('toolbar.lessonBpm') : app.t('toolbar.bpm')}
+        value={transport.override?.bpm ?? transport.bpm}
         min={BPM_MIN}
         max={BPM_MAX}
         width="64px"
-        onchange={(v) => transport.setBpm(v, 'toolbar')}
+        onchange={(v) =>
+          transport.override ? transport.override.set(Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(v))), 'toolbar') : transport.setBpm(v, 'toolbar')}
       />
     </label>
     <span class="field"
@@ -153,6 +154,10 @@
     color: var(--c-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
+  }
+  .lesson .lbl {
+    color: var(--c-accent-text);
+    font-weight: 600;
   }
   .meter {
     min-width: 3ch;

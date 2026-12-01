@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Material } from '../exercises/types';
-import { pulseSixteenths, rhythmGrid, rhythmStaff, RHYTHM_PITCH } from './notation';
+import { pulseSixteenths, rhythmGrid, rhythmStaff, RHYTHM_PITCH, writtenBeats } from './notation';
 
 const mat = (extra: Record<string, unknown>): Material => ({ bars: 1, extra });
 const notes = (m: Material) => rhythmStaff(m)!.measures.map((b) => b.notes.map((n) => [n.start, n.dur]));
@@ -53,5 +53,20 @@ describe('rhythmGrid', () => {
   it('places onsets in bars and beats', () => {
     const m = mat({ onsetsBeats: [0, 1.5, 2.333, 4, 6.75], barPulses: [4, 3] });
     expect(rhythmGrid(m)).toEqual([[[0], [0.5], [0.333], []], [[0], [], [0.75]]]);
+  });
+});
+
+describe('writtenBeats (swing playhead)', () => {
+  it('leaves straight time alone', () => {
+    expect(writtenBeats(1.37, 'straight', undefined)).toBeCloseTo(1.37);
+    expect(writtenBeats(1.37, 'swing8', undefined)).toBeCloseTo(1.37);
+  });
+  it('puts the swung offbeat (2/3 of the beat) on the written "&"', () => {
+    expect(writtenBeats(2 + 2 / 3, 'swing8', 200 / 3)).toBeCloseTo(2.5);
+    expect(writtenBeats(2, 'swing8', 66.7)).toBeCloseTo(2);
+    expect(writtenBeats(2 + 1 / 3, 'shuffle', 200 / 3)).toBeCloseTo(2.25);
+  });
+  it('swings 16ths inside each half beat', () => {
+    expect(writtenBeats(0.5 + 1 / 3, 'swing16', 200 / 3)).toBeCloseTo(0.75);
   });
 });

@@ -107,3 +107,19 @@ export function rhythmGrid(m: Material): number[][][] {
   }
   return bars;
 }
+
+/**
+ * Played position (beats) → written position (beats) for the staff playhead.
+ * Swung 8ths/16ths are written straight but played long-short: the second note of a
+ * pair is written halfway but sounds at the swing ratio (2/3 for a triplet swing), so
+ * the playhead reaches it when it sounds.
+ */
+export function writtenBeats(pos: number, feel: string | undefined, swingPct: number | undefined): number {
+  const unit = feel === 'swing8' || feel === 'swing' || feel === 'shuffle' ? 1 : feel === 'swing16' ? 0.5 : 0;
+  if (unit === 0 || pos < 0 || swingPct === undefined || swingPct <= 50) return pos;
+  const r = Math.min(0.8, swingPct / 100);
+  const k = Math.floor(pos / unit);
+  const f = pos / unit - k;
+  const w = f < r ? (0.5 * f) / r : 0.5 + (0.5 * (f - r)) / (1 - r);
+  return (k + w) * unit;
+}

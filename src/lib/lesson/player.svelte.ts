@@ -26,6 +26,8 @@ class LessonPlayer {
   messages = $state<Record<string, Localized>>({});
   /** the learner skipped the first-run calibration in this session */
   calibrationSkipped = $state(false);
+  /** tempo chosen by the learner for this lesson attempt (toolbar BPM); null = each item's own */
+  tempo = $state<number | null>(null);
   private shownAt = 0;
 
   progress = $derived(progress(this.steps.length, this.index + (this.phase === 'feedback' || this.phase === 'summary' ? 1 : 0)));
@@ -39,6 +41,7 @@ class LessonPlayer {
     this.saved = null;
     this.score = null;
     this.item = null;
+    this.tempo = null;
     try {
       if (Object.keys(this.messages).length === 0) this.messages = await api.feedbackMessages();
       const lesson = await api.loadLesson(lessonId, via);
@@ -65,7 +68,12 @@ class LessonPlayer {
     this.busy = true;
     try {
       const ex = lesson.exercises[step.exercise]!;
-      this.item = await api.nextItem(lesson, ex.id, step.item);
+      let item = await api.nextItem(lesson, ex.id, step.item);
+      // the learner's tempo carries over to the next items of the lesson
+      if (this.tempo !== null && item.material.bpm !== undefined && Math.round(item.material.bpm) !== this.tempo) {
+        item = await api.itemTempo(item.id, this.tempo);
+      }
+      this.item = item;
       this.score = null;
       this.phase = 'item';
       this.shownAt = performance.now();
@@ -82,6 +90,21 @@ class LessonPlayer {
       this.fail('item_next', e);
     } finally {
       this.busy = false;
+    }
+  }
+
+  /** Play the current item (and the next ones) at `bpm`. */
+  async setTempo(bpm: number, via: string): Promise<void> {
+    const item = this.item;
+    if (!item || item.material.bpm === undefined || this.phase !== 'item') return;
+    const from = item.material.bpm;
+    this.tempo = bpm;
+    track('lesson.tempo', { itemId: item.id, from: Math.round(from), to: bpm, via });
+    try {
+      const updated = await api.itemTempo(item.id, bpm);
+      if (this.item?.id === updated.id) this.item = updated;
+    } catch (e) {
+      track('lesson.tempo_error', { itemId: item.id, error: JSON.stringify(e) }, 'warn');
     }
   }
 

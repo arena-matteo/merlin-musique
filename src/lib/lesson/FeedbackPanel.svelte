@@ -6,6 +6,7 @@
   import { app } from '../app.svelte';
   import { fillMessage, localized, optionLabel, type ExerciseView, type Item, type Localized, type Score, type UserAnswer } from '../exercises/types';
   import { direction, formatOffset, grade, type Grade } from '../rhythm/taps';
+  import { restyleCounts } from '../rhythm/counting';
   import Button from '../ui/Button.svelte';
 
   interface Props {
@@ -59,7 +60,7 @@
     score.feedback
       .map((f) => {
         const m = messages[f.code];
-        return m ? fillMessage(localized(m, lang), f.params) : null;
+        return m ? restyleCounts(fillMessage(localized(m, lang), f.params), app.settings.counting.style) : null;
       })
       // a message whose placeholders could not be filled says nothing useful
       .filter((t): t is string => t !== null && !/\{\w+\}/.test(t)),

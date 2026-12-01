@@ -6,6 +6,7 @@
   import { track } from '../log';
   import { localized, type ExerciseView, type Item, type UserAnswer } from '../exercises/types';
   import { rhythmIO } from '../rhythm/rhythmIO.svelte';
+  import { restyleCounts } from '../rhythm/counting';
   import Button from '../ui/Button.svelte';
 
   interface Props {
@@ -15,7 +16,8 @@
   }
 
   let { item, exercise, onanswer }: Props = $props();
-  const body = $derived(localized(exercise?.body, app.settings.language));
+  // count lines in the text follow the counting style («1 trip let» → «ta ki ta» in Konnakol)
+  const body = $derived(restyleCounts(localized(exercise?.body, app.settings.language), app.settings.counting.style));
   const audible = $derived(Boolean(item.material.groove || item.material.notes?.length || item.material.chords?.length));
   let playing = $state(false);
 

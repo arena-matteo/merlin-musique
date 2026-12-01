@@ -267,3 +267,55 @@ export function fromOne(pos: number, one: number | null, pulses: number): { puls
 
 /** the syllable to say now: index into a pulse's tokens */
 export const tokenAt = (frac: number, tokens: number) => Math.min(tokens - 1, Math.max(0, Math.floor(frac * tokens)));
+
+/**
+ * The syllables of the counting style for texts that name them (owner request
+ * 2026-12-01): a triplet "1 trip let" is "ta ki da" in Takadimi, "ta ki ta" in
+ * Konnakol… Keys are the i18n placeholders of the counting texts.
+ */
+export function countWords(style: CountingStyle): Record<string, string> {
+  const beat = (sub: Sub) => barOf(style, 1, [1], sub)[0]!.tokens;
+  const t2 = beat(2);
+  const t3 = beat(3);
+  const t4 = beat(4);
+  // groups of 2 and 3 pulses said as one word (odd meters)
+  const group = (n: 2 | 3) => (style === 'numbers' ? Array.from({ length: n }, (_, i) => i + 1) : style === 'konnakol' ? konnakolGroup(n) : beat(n)).join('-');
+  return {
+    trip3: t3.join(' '),
+    swing3: `${t3[0]} (${t3[1]}) ${t3[2]}`,
+    t3a: t3[0]!,
+    t3b: t3[1]!,
+    t3c: t3[2]!,
+    and2: t2[1]!,
+    s16: t4.join(' '),
+    s16a: t4[0]!,
+    s16b: t4[1]!,
+    s16c: t4[2]!,
+    s16d: t4[3]!,
+    g2: group(2),
+    g3: group(3),
+  };
+}
+
+/** count lines written in numbers in the content ("1 trip let", «1 e & a») → the chosen style */
+const NUMBER_LINES: Array<[string, string]> = [
+  ['1 (trip) let', 'swing3'],
+  ['1 trip let', 'trip3'],
+  ['1 e & a', 's16'],
+];
+
+export function restyleCounts(text: string, style: CountingStyle): string {
+  if (style === 'numbers') return text;
+  const w = countWords(style);
+  let out = text;
+  for (const [line, key] of NUMBER_LINES) {
+    for (const [open, close] of [
+      ['"', '"'],
+      ['«', '»'],
+      ['“', '”'],
+    ]) {
+      out = out.split(`${open}${line}${close}`).join(`${open}${w[key]}${close}`);
+    }
+  }
+  return out;
+}

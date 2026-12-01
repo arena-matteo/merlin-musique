@@ -68,6 +68,8 @@
 
   /** beat of the material now (count-in excluded) */
   const beat = $derived(rhythmIO.playing && rhythmIO.beat >= 0 ? rhythmIO.beat - leadBeats : -1);
+  /** fractional beat of the material now (count-in excluded), for the staff playhead */
+  const pos = $derived(rhythmIO.playing && rhythmIO.pos >= leadBeats ? rhythmIO.pos - leadBeats : -1);
   const inCountIn = $derived(rhythmIO.playing !== null && rhythmIO.beat >= 0 && rhythmIO.beat < leadBeats);
   /** the real exercise's count-in: beats left before beat 1 (not shown in the count-along) */
   const countdown = $derived(mode === 'tapping' && inCountIn ? leadBeats - rhythmIO.beat : null);
@@ -193,6 +195,13 @@
       leadBeats = Math.round(p.info.leadInMs / p.info.beatMs);
       const completed = await p.ended;
       if (mode !== 'tapping') return;
+      // stopped on purpose (the tempo changed in the toolbar): not scored, the learner starts again
+      if (rhythmIO.cancelled) {
+        rhythmIO.disarm();
+        mode = 'ready';
+        track('rhythm.take_cancelled', { itemId: item.id, reason: rhythmIO.cancelled });
+        return;
+      }
       // a moment for the last tap after the final beat
       await new Promise((r) => setTimeout(r, 200));
       const { taps, merged, raw } = rhythmIO.disarm();
@@ -253,7 +262,7 @@
           </Button>
         </div>
       {/if}
-      <RhythmNotation material={item.material} {beat} showRhythm={showNotation} />
+      <RhythmNotation material={item.material} {beat} {pos} showRhythm={showNotation} />
     </div>
   {/if}
 

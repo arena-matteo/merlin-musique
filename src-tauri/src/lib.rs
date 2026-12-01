@@ -161,6 +161,7 @@ pub fn run() {
             commands::feedback_messages,
             commands::lesson_load,
             commands::item_next,
+            commands::item_tempo,
             commands::item_answer,
             commands::lesson_complete,
             commands::review_queue,
