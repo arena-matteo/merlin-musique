@@ -37,18 +37,21 @@
     >
       {#if transport.playing}<Square size={16} aria-hidden="true" />{:else}<Play size={16} aria-hidden="true" />{/if}
     </button>
-    <label class="field" class:lesson={transport.override !== null} title={transport.override ? app.t(transport.override.eighth ? 'toolbar.lessonBpmEighth' : 'toolbar.lessonBpm') : undefined}>
-      <span class="lbl">{transport.override ? app.t('toolbar.lessonBpmShort') : app.t('toolbar.bpm')}{transport.override?.eighth ? ' ♪' : ''}</span>
+    <label class="field" class:lesson={transport.override !== null} title={transport.override ? app.t(transport.override.eighthBpm ? 'toolbar.lessonBpmEighth' : 'toolbar.lessonBpm') : undefined}>
+      <span class="lbl">{transport.override ? app.t('toolbar.lessonBpmShort') : app.t('toolbar.bpm')}{transport.override?.eighthBpm ? ' ♩' : ''}</span>
       <NumberField
         logId={transport.override ? 'toolbar.lesson_bpm' : 'toolbar.bpm'}
         label={transport.override ? app.t('toolbar.lessonBpm') : app.t('toolbar.bpm')}
         value={transport.override?.bpm ?? transport.bpm}
         min={BPM_MIN}
-        max={BPM_MAX}
+        max={transport.override?.max ?? BPM_MAX}
         width="64px"
         onchange={(v) =>
-          transport.override ? transport.override.set(Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(v))), 'toolbar') : transport.setBpm(v, 'toolbar')}
+          transport.override
+            ? transport.override.set(Math.min(transport.override.max ?? BPM_MAX, Math.max(BPM_MIN, Math.round(v))), 'toolbar')
+            : transport.setBpm(v, 'toolbar')}
       />
+      {#if transport.override?.eighthBpm}<span class="lbl mono">{app.t('toolbar.eighthIs', { bpm: transport.override.eighthBpm })}</span>{/if}
     </label>
     <span class="field"
       ><span class="lbl">{app.t('toolbar.meter')}</span><span class="mono meter">{transport.meter}</span></span

@@ -24,3 +24,7 @@ Singing 6/6; interval comparison 10/12; P4/P5 harmonic+asc 6/6; P8/P5 harmonic 5
 Log: practice P5/P8 melodic went 3 → 2 → 1 → 0, two misses at 0 (back to 1), counted 4/6; the microphone (source "Voce") tracked 767 notes while the owner searched on the instrument. Owner choices: add "Cerca sullo strumento" with notes and intervals; keep 2 right for the last step.
 
 Applied: `SearchPanel.svelte` in guided choice items — what the learner plays (microphone, MIDI, on-screen keyboard) shown live: at help 3–2 the note and the interval from the exercise's first note (degree in the key for degree items), at help 1 the notes only, at 0 nothing. It is not the answer (`guided.ts`: intervalFrom, degreeOf, firstNote, searchShows; tested).
+
+## Owner test (evening of 2026-12-02)
+- Bass-line dictation did not open: the fretboard got the tuner's tuning id ("guitar-standard") and threw `unknown tuning` (ui.error), so the item view was not drawn. Fixed: `tuning(id, notes)` finds the content tuning by its open strings and never throws (test in `instruments.test.ts`).
+- Window dragging from the tab strip was refused (`core:window:allow-start-dragging` added to the capability).

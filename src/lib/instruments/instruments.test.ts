@@ -73,4 +73,11 @@ describe('fretboard positions (C-52)', () => {
     expect(soundingMidi(52)).toBe(40);
     expect([3, 5, 7, 9, 12, 4].map(markerDots)).toEqual([1, 1, 1, 1, 2, 0]);
   });
+
+  it('a tuner tuning id finds the fretboard tuning by its strings, an unknown id falls back', () => {
+    expect(tuning('guitar-standard', ['E2', 'A2', 'D3', 'G3', 'B3', 'E4']).id).toBe('gtr-standard');
+    expect(tuning('guitar-whatever').instrument).toBe('guitar');
+    expect(tuning('bass4-standard').id).toBe('bass4-standard');
+    expect(tuning('bass-unknown').instrument).toBe('bass');
+  });
 });

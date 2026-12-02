@@ -13,7 +13,7 @@
   import { player } from '../lib/lesson/player.svelte';
   import LessonPlayer from '../lib/lesson/LessonPlayer.svelte';
   import ConceptCard from '../lib/lesson/ConceptCard.svelte';
-  import { eighthPulse } from '../lib/lesson/tempo';
+  import { eighthPulse, pulseBpm, quarterBpm } from '../lib/lesson/tempo';
   import { rhythmIO } from '../lib/rhythm/rhythmIO.svelte';
   import { transport } from '../lib/audio/transport.svelte';
   import { earInput } from '../lib/ear/earInput.svelte';
@@ -112,11 +112,16 @@
       transport.override = null;
       return;
     }
+    // the toolbar shows and takes quarter notes; x/8 items play their 8th pulse (owner, 2026-12-02)
+    const material = player.item!.material;
+    const eighth = eighthPulse(material);
     transport.override = {
-      bpm: Math.round(bpm),
-      eighth: eighthPulse(player.item!.material),
+      bpm: Math.round(quarterBpm(material, bpm)),
+      eighthBpm: eighth ? Math.round(bpm) : undefined,
+      // the core plays at most 320 pulses a minute
+      max: eighth ? 160 : undefined,
       set: (v, via) => {
-        void rhythmIO.stop().then(() => player.setTempo(v, via));
+        void rhythmIO.stop().then(() => player.setTempo(pulseBpm(material, v), via));
       },
     };
     return () => {

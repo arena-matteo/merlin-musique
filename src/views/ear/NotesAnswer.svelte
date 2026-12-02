@@ -29,6 +29,7 @@
   import Keyboard from '../../lib/instruments/Keyboard.svelte';
   import Fretboard from '../../lib/instruments/Fretboard.svelte';
   import EarControls from './EarControls.svelte';
+  import { findTuning } from '../../lib/audio/tuner';
 
   interface Props {
     item: Item;
@@ -135,7 +136,10 @@
   {#if instrument === 'keys'}
     <Keyboard low={36} octaves={3} logId="ear.keyboard" onnote={(m, on) => on && earInput.screen(m)} />
   {:else}
-    <Fretboard tuningId={app.settings.instrument.tuningId} logId="ear.fretboard" onposition={(_p, m, on) => on && earInput.screen(m)} />
+    <Fretboard
+      tuningId={app.settings.instrument.tuningId}
+      tuningNotes={findTuning(app.settings.instrument.tuningId)?.notes}
+      logId="ear.fretboard" onposition={(_p, m, on) => on && earInput.screen(m)} />
   {/if}
 
   <div class="row">

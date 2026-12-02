@@ -22,7 +22,7 @@
   import MicCalibration from './rhythm/MicCalibration.svelte';
   import MicMeter from './rhythm/MicMeter.svelte';
   import Switch from '../lib/ui/Switch.svelte';
-  import { eighthPulse } from '../lib/lesson/tempo';
+  import { eighthPulse, pulseBpm, quarterBpm } from '../lib/lesson/tempo';
 
   let outline = $state<ModuleOutline | null>(null);
   let error = $state<string | null>(null);
@@ -95,11 +95,16 @@
       transport.override = null;
       return;
     }
+    // the toolbar shows and takes quarter notes; x/8 items play their 8th pulse (owner, 2026-12-02)
+    const material = player.item!.material;
+    const eighth = eighthPulse(material);
     transport.override = {
-      bpm: Math.round(bpm),
-      eighth: eighthPulse(player.item!.material),
+      bpm: Math.round(quarterBpm(material, bpm)),
+      eighthBpm: eighth ? Math.round(bpm) : undefined,
+      // the core plays at most 320 pulses a minute
+      max: eighth ? 160 : undefined,
       set: (v, via) => {
-        void rhythmIO.cancelTake('tempo').then(() => player.setTempo(v, via));
+        void rhythmIO.cancelTake('tempo').then(() => player.setTempo(pulseBpm(material, v), via));
       },
     };
     return () => {

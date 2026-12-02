@@ -21,10 +21,21 @@ export const TUNINGS: Tuning[] = Object.entries(
   tunerData.data.tunings as Record<string, Omit<Tuning, 'id'>>,
 ).map(([id, t]) => ({ id, ...t }));
 
-export function tuning(id: string): Tuning {
+/**
+ * A tuning by id. The tuner's settings use their own ids ("guitar-standard",
+ * `src/lib/audio/tuner.ts`) while the fretboard uses the content's ("gtr-standard"):
+ * an id that is not a content tuning is matched by its open strings (`notes`) or by its
+ * instrument, and never throws (owner test 2026-12-02: an unknown id blanked the view).
+ */
+export function tuning(id: string, notes?: string[]): Tuning {
   const t = TUNINGS.find((x) => x.id === id);
-  if (!t) throw new Error(`unknown tuning ${id}`);
-  return t;
+  if (t) return t;
+  if (notes) {
+    const same = TUNINGS.find((x) => x.strings.length === notes.length && x.strings.every((n, i) => n === notes[i]));
+    if (same) return same;
+  }
+  const bass = /bass/.test(id);
+  return TUNINGS.find((x) => x.instrument === (bass ? 'bass' : 'guitar'))!;
 }
 
 /** Open-string MIDI notes, low → high. */

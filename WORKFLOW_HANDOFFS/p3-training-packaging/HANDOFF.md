@@ -26,6 +26,10 @@
 
 - Addendum j (`cc2fbae`): ear level ear-l7 "Tempi dispari". Addendum k: lesson tempo carried in quarter notes across meters, toolbar "♪" in x/8. **S9 must wire the toolbar BPM override in the Ear view** (as in `Rhythm.svelte`, with `eighth: eighthPulse(...)`).
 
+## Update evening 2026-12-02 (commit `--step S9-wip` 2)
+- Owner tested tests 1, 2 and 5 of the list below: OK. Fixed from the log: bass-line dictation did not open (fretboard tuning ids, `tuning(id, notes)`), window dragging permission, and the toolbar lesson BPM is now **always in quarter notes** with "♪ = …" in x/8 (owner choice, addendum k follow-up).
+- **Resume 2026-12-03:** owner retests **3** (L3 "Dorica, misolidia e linee di basso", last lesson: dictation boxes, degree palette, keyboard/fretboard) and **4** (L7 lesson 1: BPM ≈ 84 with "♪ = 168"; typing 70 → ♪ 140). Then report.S9.r1 + phase-sync --step S9, then **S10**.
+
 ## Session end 2026-12-02 — S9 implemented, owner live test pending (commit `--step S9-wip`)
 - **plan.r8 approved** (S9 also covers `content`: singing types). S9 built: Ear view (`src/views/Ear.svelte`, `src/views/ear/*`), controls R/S/A/F/D, answers from screen/MIDI/voice/instrument, dictation boxes, singing (D-06, ±35 cents held 300 ms, any octave, skippable), interval register bands (addendum l), guided practice with fading help (levels 3–2 practice that does not count, 1, 0; candidates "▶", contrast after a mistake, "Cerca sullo strumento"). No `report.S9.r1` yet.
 - **To test on return** (`npm run tauri dev`, headphones):

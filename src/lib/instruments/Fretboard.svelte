@@ -14,6 +14,8 @@
 
   interface Props {
     tuningId?: string;
+    /** open strings (low → high) when `tuningId` is a tuner id, to find the same tuning */
+    tuningNotes?: string[];
     frets?: number;
     activeNotes?: number[];
     activePositions?: Position[];
@@ -25,6 +27,7 @@
 
   let {
     tuningId = 'gtr-standard',
+    tuningNotes,
     frets = MAX_FRET,
     activeNotes = [],
     activePositions = [],
@@ -34,7 +37,7 @@
     onposition,
   }: Props = $props();
 
-  const tun = $derived(tuning(tuningId));
+  const tun = $derived(tuning(tuningId, tuningNotes));
   const strings = $derived(Array.from({ length: tun.strings.length }, (_, i) => i + 1));
   const fretList = $derived(Array.from({ length: Math.min(frets, MAX_FRET) + 1 }, (_, i) => i));
   const lang = $derived(app.settings.language);

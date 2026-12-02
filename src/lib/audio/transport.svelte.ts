@@ -13,9 +13,12 @@ export interface TransportBackend {
 
 /** A view that owns the toolbar BPM for a while (a lesson item plays at its own tempo). */
 export interface TempoOverride {
+  /** the exercise tempo, always in quarter notes (♩) — owner, 2026-12-02 */
   bpm: number;
-  /** the BPM counts 8ths (x/8 meters) */
-  eighth?: boolean;
+  /** x/8 meters: the 8th pulse the exercise plays at (shown as "♪ = …") */
+  eighthBpm?: number;
+  /** highest quarter-note tempo the exercise accepts */
+  max?: number;
   set(bpm: number, via: string): void;
 }
 
