@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import { app } from '../app.svelte';
-  import { localized, type Item, type UserAnswer } from '../exercises/types';
+  import { localized, type Item, type Score, type UserAnswer } from '../exercises/types';
   import { track } from '../log';
   import { helpOf, nextHelp } from '../rhythm/findOne';
   import Button from '../ui/Button.svelte';
@@ -16,10 +16,12 @@
     itemView: Snippet<[Item, (a: UserAnswer) => void]>;
     /** shown instead of the item when set (e.g. first-run calibration) */
     gate?: Snippet<[Item]> | null;
+    /** shown under the feedback (e.g. the ear contrast after a mistake) */
+    feedbackExtra?: Snippet<[Item, Score, UserAnswer | null]> | null;
     onclose: () => void;
   }
 
-  let { itemView, gate = null, onclose }: Props = $props();
+  let { itemView, gate = null, feedbackExtra = null, onclose }: Props = $props();
   const lang = $derived(app.settings.language);
   let lastAnswer = $state<UserAnswer | null>(null);
 
@@ -97,6 +99,8 @@
           oncontinue={() => player.next('button')}
         />
         {#if helpNote}<p class="help-note muted">{helpNote}</p>{/if}
+        {#if player.score.practice}<p class="help-note muted">{app.t('lesson.practiceNote')}</p>{/if}
+        {#if feedbackExtra}{@render feedbackExtra(player.item, player.score, lastAnswer)}{/if}
       {/if}
     </section>
   {:else if player.lesson && player.steps.length === 0}

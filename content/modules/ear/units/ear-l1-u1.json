@@ -108,7 +108,7 @@
         "it": "Riconoscere quinta e ottava melodiche dentro un groove.",
         "en": "Recognise melodic fifths and octaves inside a groove."
       },
-      "minutes": 3,
+      "minutes": 4,
       "sources": [
         "S30",
         "S17"
@@ -148,6 +148,41 @@
             "ear.direction",
             "general.try_slow"
           ]
+        },
+        {
+          "id": "sing-note",
+          "type": "sing_note",
+          "prompt": {
+            "it": "Ascolta la nota e cantala",
+            "en": "Listen to the note and sing it"
+          },
+          "generator": {
+            "ref": "pitch.sing_note",
+            "params": {
+              "keys": [
+                "E",
+                "A",
+                "D",
+                "G",
+                "C"
+              ]
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.67,
+            "maxCents": 35,
+            "holdSeconds": 0.3
+          },
+          "feedback": [
+            "sing.too_sharp",
+            "sing.too_flat",
+            "sing.not_held"
+          ],
+          "explanation": {
+            "it": "Canta nel tuo registro: vale qualsiasi ottava. Se ora non puoi cantare, salta l'esercizio.",
+            "en": "Sing in your own range: any octave counts. If you can't sing right now, skip the exercise."
+          }
         }
       ]
     },

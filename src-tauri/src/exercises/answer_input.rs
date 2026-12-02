@@ -156,6 +156,17 @@ pub fn interpret(
     data: &Data,
     slots: &[Vec<PlayedNote>],
 ) -> Result<UserAnswer, GenError> {
+    interpret_with(item, data, slots, &[])
+}
+
+/// As `interpret`, with typed tokens for some slots of a notes item (the learner
+/// mixed the palette or a chord name with playing).
+pub fn interpret_with(
+    item: &Item,
+    data: &Data,
+    slots: &[Vec<PlayedNote>],
+    tokens: &[Option<String>],
+) -> Result<UserAnswer, GenError> {
     match &item.answer {
         Answer::Choice { id: expected } => choice(item, data, slots, expected),
         Answer::Notes {
@@ -167,7 +178,14 @@ pub fn interpret(
                 _ => "names".into(),
             };
             let mut out = Vec::new();
-            for (i, slot) in slots.iter().enumerate() {
+            let n = slots.len().max(tokens.len());
+            let empty = Vec::new();
+            for i in 0..n {
+                if let Some(Some(t)) = tokens.get(i) {
+                    out.push(t.clone());
+                    continue;
+                }
+                let slot = slots.get(i).unwrap_or(&empty);
                 let exp = notes.get(i).map(String::as_str);
                 out.push(match input.as_str() {
                     "numerals" | "symbols" => chord_token(item, data, slot, i, exp)?,
@@ -398,13 +416,18 @@ pub fn score_any(
     data: &Data,
     ctx: &ScoreContext,
 ) -> Result<Score, GenError> {
-    let UserAnswer::Played { source, slots } = answer else {
+    let UserAnswer::Played {
+        source,
+        slots,
+        tokens,
+    } = answer
+    else {
         return score(item, ex, answer, ctx);
     };
     if !SOURCES.contains(&source.as_str()) {
         return gen_err(format!("unknown answer source {source}"));
     }
-    let read = interpret(item, data, slots)?;
+    let read = interpret_with(item, data, slots, tokens)?;
     let mut s = score(item, ex, &read, ctx)?;
     // a played note has no spelling of its own: never a spelling remark
     s.feedback.retain(|f| f.code != "ear.spelling");
@@ -510,6 +533,7 @@ mod tests {
         for (item, ex) in items(kind, 4) {
             for source in ["screen", "midi", "voice", "instrument"] {
                 let answer = UserAnswer::Played {
+                    tokens: vec![],
                     source: source.into(),
                     slots: play_back(&item),
                 };
@@ -553,6 +577,7 @@ mod tests {
             let mut slots = play_back(&item);
             slots[1][0].midi += 2;
             let played = UserAnswer::Played {
+                tokens: vec![],
                 source: "instrument".into(),
                 slots: slots.clone(),
             };
@@ -567,6 +592,30 @@ mod tests {
             );
             assert!(!a.correct);
         }
+    }
+
+    #[test]
+    fn exercises_answer_input_mixes_typed_and_played_slots() {
+        let data = &content().data;
+        let (item, ex) = items("bassline_dictation", 1).into_iter().next().unwrap();
+        let Answer::Notes { notes, .. } = &item.answer else {
+            panic!()
+        };
+        let mut slots = play_back(&item);
+        // the first note typed on the degree palette, the rest played
+        let mut tokens = vec![None; slots.len()];
+        tokens[0] = Some(notes[0].clone());
+        slots[0].clear();
+        let a = UserAnswer::Played {
+            source: "midi".into(),
+            slots,
+            tokens,
+        };
+        assert!(
+            score_any(&item, ex, &a, data, &ScoreContext::default())
+                .unwrap()
+                .correct
+        );
     }
 
     #[test]
@@ -603,6 +652,7 @@ mod tests {
                 &item,
                 ex,
                 &UserAnswer::Played {
+                    tokens: vec![],
                     source: "midi".into(),
                     slots
                 },
@@ -618,6 +668,7 @@ mod tests {
                 &item,
                 ex,
                 &UserAnswer::Played {
+                    tokens: vec![],
                     source: "telepathy".into(),
                     slots: vec![]
                 },
@@ -632,6 +683,7 @@ mod tests {
                 &vi,
                 vex,
                 &UserAnswer::Played {
+                    tokens: vec![],
                     source: "midi".into(),
                     slots: vec![vec![note(60, 0.0)]]
                 },

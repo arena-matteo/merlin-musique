@@ -162,6 +162,8 @@ pub fn run() {
             commands::lesson_load,
             commands::item_next,
             commands::item_tempo,
+            commands::item_skip,
+            commands::item_listen,
             commands::item_answer,
             commands::lesson_complete,
             commands::review_queue,

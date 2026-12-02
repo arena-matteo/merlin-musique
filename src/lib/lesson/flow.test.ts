@@ -66,4 +66,23 @@ describe('lesson flow', () => {
     const partial = summarize(lesson, [r('feel', 'identify_feel', true, 1)]);
     expect(partial.passed).toBe(false);
   });
+
+  it('a skipped singing exercise neither passes nor blocks the lesson', () => {
+    const lesson = {
+      id: 'l',
+      exercises: [
+        { id: 'sing', kind: 'sing_note', items: 2, pass: { minAccuracy: 0.67 }, prompt: {}, feedback: [] },
+        { id: 'ivl', kind: 'interval_identify', items: 1, pass: { minAccuracy: 0.8 }, prompt: {}, feedback: [] },
+      ],
+    } as unknown as Parameters<typeof summarize>[0];
+    const s = summarize(lesson, [
+      { exerciseId: 'sing', kind: 'sing_note', correct: false, accuracy: 0, skipped: true },
+      { exerciseId: 'sing', kind: 'sing_note', correct: false, accuracy: 0, skipped: true },
+      { exerciseId: 'ivl', kind: 'interval_identify', correct: true, accuracy: 1 },
+    ]);
+    expect(s.exercises[0]!.passed).toBeNull();
+    expect(s.exercises[0]!.skipped).toBe(2);
+    expect(s.accuracy).toBe(1);
+    expect(s.passed).toBe(true);
+  });
 });

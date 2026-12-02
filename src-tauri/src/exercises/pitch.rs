@@ -17,7 +17,8 @@ pub fn loc(it: &str, en: &str) -> Localized {
     .collect()
 }
 
-/// Lower-note register per instrument (MIDI, inclusive): bass E1–E3, ep C3–C5, guitar E2–E4.
+/// Lowest-note register per instrument for riffs (MIDI, inclusive): bass E1–E3,
+/// ep C3–C5, guitar E2–E4. Intervals use register bands instead (`register_band`).
 pub fn register(instrument: &str) -> (i32, i32) {
     match instrument {
         "bass" => (28, 52),
@@ -49,10 +50,39 @@ pub fn interval_def(ctx: &Ctx, id: &str) -> Result<Interval, GenError> {
     Ok(Interval::new(d.number, d.semitones))
 }
 
-/// Lower note: the key tonic placed so that the interval fits in the register.
-fn lower_note(ctx: &mut Ctx, tonic: PitchClass, semis: i32, inst: &str) -> Note {
-    let (low, high) = register(inst);
-    let top = (high - semis).max(low);
+/// Register bands for the lower note of an interval (owner, 2026-12-02: recognise
+/// intervals in every register, practising in fixed ranges): low E1–E2, mid F2–G3,
+/// high G#3–G4 (each at least an octave wide, so every tonic fits). Harmonic intervals
+/// (both notes together) use E2–Eb3 as their low band: lower, the two
+/// notes blur into one.
+pub const REGISTERS: [&str; 3] = ["low", "mid", "high"];
+
+pub fn register_band(band: &str, harmonic: bool) -> (i32, i32) {
+    match band {
+        "low" if harmonic => (40, 51),
+        "low" => (28, 40),
+        "high" => (56, 67),
+        _ => (41, 55),
+    }
+}
+
+/// Lower note: the key tonic in a register band picked per item from the `registers`
+/// param (all three by default), so the same interval is heard low, in the middle and
+/// high. The top note stays at or below G5.
+fn lower_note(ctx: &mut Ctx, tonic: PitchClass, semis: i32, harmonic: bool) -> (Note, String) {
+    let mut bands = ctx.params.strs("registers");
+    bands.retain(|b| REGISTERS.contains(&b.as_str()));
+    if bands.is_empty() {
+        bands = REGISTERS.iter().map(|b| b.to_string()).collect();
+    }
+    let band = ctx
+        .rng
+        .pick(&bands)
+        .cloned()
+        .unwrap_or_else(|| "mid".into());
+    let (low, high) = register_band(&band, harmonic);
+    let high = high.min(79 - semis).max(low);
+    let top = high;
     let mut candidates = Vec::new();
     let mut n = Note::at_or_above(tonic, low);
     while n.midi() <= top {
@@ -60,9 +90,14 @@ fn lower_note(ctx: &mut Ctx, tonic: PitchClass, semis: i32, inst: &str) -> Note 
         n.octave += 1;
     }
     if candidates.is_empty() {
-        candidates.push(Note::at_or_above(tonic, low));
+        // no tonic inside a narrow band: the nearest one below its top
+        let mut n = Note::at_or_above(tonic, low);
+        while n.midi() > top && n.midi() - 12 >= 28 {
+            n.octave -= 1;
+        }
+        candidates.push(n);
     }
-    *ctx.rng.pick(&candidates).unwrap_or(&candidates[0])
+    (*ctx.rng.pick(&candidates).unwrap_or(&candidates[0]), band)
 }
 
 fn context_material(ctx: &mut Ctx, m: &mut Material, root: Note, inst: &str) {
@@ -110,7 +145,7 @@ pub fn interval(ctx: &mut Ctx) -> Result<Generated, GenError> {
         .unwrap_or_else(|| "asc".into());
     let inst = instrument(ctx, "instrument", "bass");
     let (tonic, _, key) = ctx.key("keys")?;
-    let lower = lower_note(ctx, tonic, iv.semitones, &inst);
+    let (lower, band) = lower_note(ctx, tonic, iv.semitones, mode == "harmonic");
     let upper = lower.transpose(iv, true);
     let mut m = Material {
         key: Some(key),
@@ -120,6 +155,7 @@ pub fn interval(ctx: &mut Ctx) -> Result<Generated, GenError> {
     m.notes = dyad(ctx, lower, upper, &mode, &inst, 0.0);
     m.set("mode", mode.as_str());
     m.set("interval", id.as_str());
+    m.set("register", band.as_str());
     if ctx.params.str_or("answer", "names") == "names-and-notes" {
         m.set("noteNames", vec![lower.name(), upper.name()]);
     }
@@ -167,7 +203,7 @@ pub fn interval_compare(ctx: &mut Ctx) -> Result<Generated, GenError> {
     let inst = "bass".to_string();
     let (tonic, _, key) = ctx.key("keys")?;
     let widest = a.1.semitones.max(b.1.semitones);
-    let root = lower_note(ctx, tonic, widest, &inst);
+    let (root, band) = lower_note(ctx, tonic, widest, mode == "harmonic");
     let mut m = Material {
         key: Some(key),
         ..Default::default()
@@ -184,6 +220,7 @@ pub fn interval_compare(ctx: &mut Ctx) -> Result<Generated, GenError> {
     ));
     m.notes = notes;
     m.set("intervals", vec![a.0.clone(), b.0.clone()]);
+    m.set("register", band.as_str());
     m.set("mode", mode.as_str());
     Ok(Generated {
         skill: Some(format!("interval-compare:{}-{}", a.0, b.0)),

@@ -14,6 +14,8 @@ export interface ItemResult {
   kind: string;
   correct: boolean;
   accuracy: number;
+  /** skipped singing item (D-06): neither right nor wrong */
+  skipped?: boolean;
 }
 
 export interface ExerciseSummary {
@@ -25,6 +27,7 @@ export interface ExerciseSummary {
   /** null for concept cards (nothing to pass) */
   passed: boolean | null;
   minAccuracy: number;
+  skipped: number;
 }
 
 export interface LessonSummary {
@@ -52,21 +55,26 @@ export const DEFAULT_MIN_ACCURACY = 0.8;
 
 export function summarize(lesson: LessonView, results: readonly ItemResult[]): LessonSummary {
   const exercises = lesson.exercises.map((ex): ExerciseSummary => {
-    const mine = results.filter((r) => r.exerciseId === ex.id);
+    const all = results.filter((r) => r.exerciseId === ex.id);
+    const mine = all.filter((r) => !r.skipped);
+    const skipped = all.length - mine.length;
     const scored = ex.kind !== 'concept_card';
     const accuracy = mine.length ? mine.reduce((a, r) => a + r.accuracy, 0) / mine.length : 0;
     const minAccuracy = ex.pass?.minAccuracy ?? DEFAULT_MIN_ACCURACY;
+    // a skipped singing exercise does not block the lesson
+    const passed = !scored ? null : all.length < itemsOf(ex) ? false : mine.length === 0 ? null : accuracy >= minAccuracy;
     return {
       id: ex.id,
       kind: ex.kind,
       items: mine.length,
       correct: mine.filter((r) => r.correct).length,
       accuracy,
-      passed: scored ? mine.length === itemsOf(ex) && accuracy >= minAccuracy : null,
+      passed,
       minAccuracy,
+      skipped,
     };
   });
-  const scored = results.filter((r) => r.kind !== 'concept_card');
+  const scored = results.filter((r) => r.kind !== 'concept_card' && !r.skipped);
   const accuracy = scored.length ? scored.reduce((a, r) => a + r.accuracy, 0) / scored.length : 1;
   return {
     exercises,

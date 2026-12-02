@@ -367,6 +367,30 @@ impl MicSettings {
     }
 }
 
+/// Ear exercises (S9): where melody/harmony answers come from and which instrument
+/// plays into the microphone (its range preset for note tracking).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct EarSettings {
+    /// screen | midi | voice | instrument
+    pub answer_source: String,
+    /// guitar | bass | keys (instrument through the microphone)
+    pub instrument: String,
+    /// guided practice (addendum l): help level per exercise group
+    /// ("interval_identify:P5,P8"), the same fading rule as "find the one"
+    pub help: BTreeMap<String, FindOneHelp>,
+}
+
+impl Default for EarSettings {
+    fn default() -> Self {
+        Self {
+            answer_source: "screen".into(),
+            instrument: "guitar".into(),
+            help: BTreeMap::new(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct MsRange {
     pub min: f32,
@@ -477,6 +501,7 @@ pub struct Settings {
     pub feel: FeelSettings,
     pub counting: CountingSettings,
     pub mic: MicSettings,
+    pub ear: EarSettings,
     pub a4_hz: f32,
     pub daily_goal_xp: u32,
     pub reduced_motion: bool,
@@ -496,6 +521,7 @@ impl Default for Settings {
             feel: FeelSettings::default(),
             counting: CountingSettings::default(),
             mic: MicSettings::default(),
+            ear: EarSettings::default(),
             a4_hz: 440.0,
             daily_goal_xp: 20,
             reduced_motion: false,
@@ -510,9 +536,19 @@ impl Settings {
         self.schema = SETTINGS_SCHEMA;
         self.a4_hz = self.a4_hz.clamp(430.0, 450.0).round();
         self.audio.buffer_frames = self.audio.buffer_frames.clamp(128, 1024);
+        if !crate::exercises::answer_input::SOURCES.contains(&self.ear.answer_source.as_str()) {
+            self.ear.answer_source = "screen".into();
+        }
+        if !["guitar", "bass", "keys"].contains(&self.ear.instrument.as_str()) {
+            self.ear.instrument = "guitar".into();
+        }
         self.audio
             .input_rates
             .retain(|_, r| crate::audio::devices::STANDARD_RATES.contains(r));
+        for h in self.ear.help.values_mut() {
+            h.level = h.level.min(3);
+            h.streak = h.streak.clamp(-2, 2);
+        }
         for h in self.counting.find_one_help.values_mut() {
             h.level = h.level.min(3);
             h.streak = h.streak.clamp(-2, 2);

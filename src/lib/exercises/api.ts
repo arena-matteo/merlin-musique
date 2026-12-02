@@ -31,17 +31,26 @@ export async function loadLesson(
   return invoke<LessonView>("lesson_load", { lessonId });
 }
 
+/** `variant` > 0: another item for the same step (guided practice); `help` 0–3 (addendum l). */
 export async function nextItem(
   lesson: LessonView,
   exerciseId: string,
   index: number,
+  opts: { variant?: number; help?: number } = {},
 ): Promise<Item> {
   return invoke<Item>("item_next", {
     lessonId: lesson.id,
     exerciseId,
     index,
     salt: lesson.salt,
+    variant: opts.variant ?? 0,
+    help: opts.help ?? 0,
   });
+}
+
+/** Play options of an item from its own root: candidates, or the contrast after a mistake. */
+export async function itemListen(itemId: string, options: string[], why: 'candidates' | 'contrast'): Promise<PhraseInfo> {
+  return invoke<PhraseInfo>("item_listen", { itemId, options, why });
 }
 
 /** Play and score an item at another tempo (toolbar BPM during a lesson); returns the updated item. */
@@ -53,11 +62,13 @@ export async function answerItem(
   item: Item,
   answer: UserAnswer,
   elapsedMs: number,
+  help = 0,
 ): Promise<Score> {
   const score = await invoke<Score>("item_answer", {
     itemId: item.id,
     answer,
     elapsedMs: Math.round(elapsedMs),
+    help,
   });
   track("exercise.answer_shown", {
     itemId: item.id,
@@ -167,4 +178,25 @@ export async function micSuggest(
   hitsDb: number[][],
 ): Promise<MicSuggestion> {
   return invoke<MicSuggestion>("mic_suggest", { noiseDb, hitsDb });
+}
+
+// ---- ear (S9) -------------------------------------------------------------------------------
+
+export interface RangePreset {
+  lowMidi: number;
+  highMidi: number;
+}
+
+/** Track the notes sung or played into the microphone (`range`: voice | guitar | bass | keys). */
+export async function answerInputOpen(range: string): Promise<RangePreset> {
+  return invoke<RangePreset>('answer_input_open', { range });
+}
+
+export async function answerInputClose(): Promise<void> {
+  await invoke('answer_input_close');
+}
+
+/** Skip a singing item (D-06): neither right nor wrong. */
+export async function skipItem(itemId: string, reason: string): Promise<void> {
+  await invoke('item_skip', { itemId, reason });
 }

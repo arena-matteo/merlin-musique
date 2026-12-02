@@ -7,6 +7,7 @@
   import { fillMessage, localized, optionLabel, type ExerciseView, type Item, type Localized, type Score, type UserAnswer } from '../exercises/types';
   import { direction, formatOffset, grade, type Grade } from '../rhythm/taps';
   import { restyleCounts } from '../rhythm/counting';
+  import { showToken } from '../ear/answers';
   import Button from '../ui/Button.svelte';
 
   interface Props {
@@ -44,6 +45,20 @@
     const o = item.question.options.find((x) => x.id === score.expected['id']);
     return o ? optionLabel(o, lang) : null;
   });
+
+  // ear (S9): dictation tokens expected vs given (typed, or read from what was played)
+  const read = $derived((score.details['read'] as UserAnswer | undefined) ?? null);
+  const expectedNotes = $derived(score.expected.type === 'notes' ? ((score.expected['notes'] as string[]) ?? []) : null);
+  const givenNotes = $derived(answer?.type === 'notes' ? answer.notes : read?.type === 'notes' ? read.notes : null);
+  const naming = $derived(app.settings.noteNaming);
+  // a played answer to a choice item: what the core heard it as
+  const playedAs = $derived.by(() => {
+    if (answer?.type !== 'played' || read?.type !== 'choice' || item.question.type !== 'choice') return null;
+    const o = item.question.options.find((x) => x.id === read.id);
+    return o ? optionLabel(o, lang) : read.id;
+  });
+  // singing: how far off the voice was
+  const sungCents = $derived(answer?.type === 'pitch' && item.material.extra?.['singing'] ? ((score.details['cents'] as number[] | undefined)?.[0] ?? null) : null);
 
   // slots: hit / missed / extra per step
   const slotCells = $derived.by(() => {
@@ -117,8 +132,25 @@
     </div>
   {/if}
 
+  {#if playedAs}
+    <p class="muted">{app.t('lesson.playedAs', { answer: playedAs })}</p>
+  {/if}
   {#if expectedLabel && !score.correct}
     <p>{app.t('lesson.expected', { answer: expectedLabel })}</p>
+  {/if}
+  {#if expectedNotes}
+    <ol class="tokens" aria-label={app.t('lesson.expectedNotes')}>
+      {#each expectedNotes as e, i (i)}
+        {@const g = givenNotes?.[i] ?? '—'}
+        <li class:bad={g !== e}>
+          <span class="mono">{showToken(e, naming)}</span>
+          {#if g !== e}<span class="mono given">{showToken(g, naming)}</span>{/if}
+        </li>
+      {/each}
+    </ol>
+  {/if}
+  {#if sungCents !== null}
+    <p class="muted mono">{app.t('lesson.sungCents', { cents: (sungCents > 0 ? '+' : '') + Math.round(sungCents) })}</p>
   {/if}
 
   {#each texts as t (t)}
@@ -147,6 +179,30 @@
     border: 1px solid var(--c-border);
     border-left-width: 4px;
     background: var(--c-surface2);
+  }
+  .tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .tokens li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--s-1) var(--s-2);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-sm);
+  }
+  .tokens li.bad {
+    border-color: var(--c-danger);
+  }
+  .tokens .given {
+    color: var(--c-danger);
+    text-decoration: line-through;
+    font-size: var(--fs-xs);
   }
   .fb.ok {
     border-left-color: var(--c-success);

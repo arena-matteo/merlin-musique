@@ -13,6 +13,7 @@ pub mod composition;
 pub mod content;
 pub mod ear;
 pub mod harmony;
+pub mod help;
 pub mod metronome;
 pub mod pitch;
 pub mod rhythm;
@@ -20,6 +21,7 @@ pub mod rng;
 pub mod runtime;
 pub mod score;
 pub mod session;
+pub mod singing;
 pub mod tuner;
 
 use crate::theory::{Note, PitchClass, TheoryError};
@@ -501,6 +503,9 @@ pub fn registry(reference: &str) -> Option<GenFn> {
         "pitch.interval_compare" => pitch::interval_compare,
         "pitch.scale_degree" => pitch::scale_degree,
         "pitch.riff" => pitch::riff,
+        "pitch.sing_note" => singing::sing_note,
+        "pitch.sing_interval" => singing::sing_interval,
+        "pitch.sing_scale_degree" => singing::sing_scale_degree,
         "bass.line" => bass::line,
         "bass.dictation" => bass::dictation,
         "harmony.chord" => harmony::chord,
@@ -634,6 +639,59 @@ pub struct ExerciseView {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pass: Option<Pass>,
     pub feedback: Vec<String>,
+    /// guided practice (addendum l): exercises with the same kind, options and modes
+    /// share one help level ("interval_identify:P5,P8@asc,desc"); None = no guided help
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub help_group: Option<String>,
+}
+
+/// Exercise kinds with guided, fading help (addendum l).
+pub const GUIDED: [&str; 6] = [
+    "interval_identify",
+    "interval_compare",
+    "scale_degree_identify",
+    "chord_quality_identify",
+    "chord_extension_identify",
+    "chord_inversion_identify",
+];
+
+/// The help group of an exercise: its kind, the sorted option values and modes.
+pub fn help_group(e: &Exercise) -> Option<String> {
+    if !GUIDED.contains(&e.kind.as_str()) {
+        return None;
+    }
+    let params = &e.generator.as_ref()?.params;
+    let list = |k: &str| -> Vec<String> {
+        let mut v: Vec<String> = match params.get(k) {
+            Some(Value::Array(a)) => a
+                .iter()
+                .map(|x| {
+                    x.as_str()
+                        .map(str::to_string)
+                        .unwrap_or_else(|| x.to_string())
+                })
+                .collect(),
+            Some(Value::String(s)) => vec![s.clone()],
+            _ => Vec::new(),
+        };
+        v.sort();
+        v
+    };
+    let options = ["set", "degrees", "qualities", "inversions"]
+        .iter()
+        .map(|k| list(k))
+        .find(|v| !v.is_empty())
+        .unwrap_or_default();
+    let mut key = format!("{}:{}", e.kind, options.join(","));
+    let scale = list("scale");
+    if !scale.is_empty() {
+        key.push_str(&format!("/{}", scale.join(",")));
+    }
+    let modes = list("modes");
+    if !modes.is_empty() {
+        key.push_str(&format!("@{}", modes.join(",")));
+    }
+    Some(key)
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -674,6 +732,7 @@ pub fn lesson_view(unit: &Unit, lesson: &Lesson, salt: u64) -> LessonView {
                 items: item_count(e),
                 pass: e.pass.clone(),
                 feedback: e.feedback.clone(),
+                help_group: help_group(e),
             })
             .collect(),
         salt: format!("{salt:016x}"),
@@ -724,6 +783,9 @@ pub enum UserAnswer {
     Played {
         source: String,
         slots: Vec<Vec<answer_input::PlayedNote>>,
+        /// a slot answered with a typed token (degree palette, chord name) instead
+        #[serde(default)]
+        tokens: Vec<Option<String>>,
     },
 }
 

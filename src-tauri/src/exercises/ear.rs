@@ -712,6 +712,29 @@ mod tests {
     }
 
     #[test]
+    fn ear_intervals_vary_over_register_bands() {
+        // owner test 2026-12-02: practise intervals in every register band
+        let mut bands: std::collections::BTreeMap<String, usize> = Default::default();
+        for it in ear_items(8) {
+            if !matches!(it.kind.as_str(), "interval_identify" | "interval_compare") {
+                continue;
+            }
+            let low = it.material.notes.iter().map(|n| n.midi).min().unwrap();
+            let high = it.material.notes.iter().map(|n| n.midi).max().unwrap();
+            assert!(low >= 28 && high <= 79, "{}: {low}–{high}", it.id);
+            if it.material.extra.get("mode").and_then(Value::as_str) == Some("harmonic") {
+                assert!(low >= 40, "{}: harmonic interval from {low}", it.id);
+            }
+            let band = it.material.extra["register"].as_str().unwrap().to_string();
+            *bands.entry(band).or_insert(0) += 1;
+        }
+        // the same exercise is heard low, in the middle and high, about as often
+        assert_eq!(bands.len(), 3, "{bands:?}");
+        let n: usize = bands.values().sum();
+        assert!(bands.values().all(|c| *c * 5 >= n), "{bands:?}");
+    }
+
+    #[test]
     fn style_constraints_voicing_table_c24() {
         assert_eq!(check_voicing_table(&content().data), vec![]);
     }

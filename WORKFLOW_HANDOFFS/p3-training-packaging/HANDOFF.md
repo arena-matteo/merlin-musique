@@ -26,6 +26,16 @@
 
 - Addendum j (`cc2fbae`): ear level ear-l7 "Tempi dispari". Addendum k: lesson tempo carried in quarter notes across meters, toolbar "♪" in x/8. **S9 must wire the toolbar BPM override in the Ear view** (as in `Rhythm.svelte`, with `eighth: eighthPulse(...)`).
 
+## Session end 2026-12-02 — S9 implemented, owner live test pending (commit `--step S9-wip`)
+- **plan.r8 approved** (S9 also covers `content`: singing types). S9 built: Ear view (`src/views/Ear.svelte`, `src/views/ear/*`), controls R/S/A/F/D, answers from screen/MIDI/voice/instrument, dictation boxes, singing (D-06, ±35 cents held 300 ms, any octave, skippable), interval register bands (addendum l), guided practice with fading help (levels 3–2 practice that does not count, 1, 0; candidates "▶", contrast after a mistake, "Cerca sullo strumento"). No `report.S9.r1` yet.
+- **To test on return** (`npm run tauri dev`, headphones):
+  1. Orecchio → L1 "Ottava e quinta" lessons 1–3: register bands, help dots going down, "▶" candidates, contrast after a wrong answer, "Cerca sullo strumento" with the guitar (inspector → Rispondi con → Strumento al microfono).
+  2. Answers by playing: Keystation (MIDI), voice, instrument; singing items and "Non posso cantare ora".
+  3. Bass-line dictation (L3) with the degree palette and by playing; a progression (L6/L7) typed or on MIDI.
+  4. L7 "Tempi dispari": toolbar BPM "♪" in 7/8 and 5/8, tempo kept across 5/4 → 5/8.
+  5. Deferred S7b microphone test (D-28), only in a quiet room.
+- After the owner's OK: read the log, fix, write `report.S9.r1` (predecessor `plan.r8.approved` + sha256, ACs AC1 AC7 AC8 AC11 AC14 and AC13 if the mic test is done), `tools/phase-sync.sh --step S9`; then S10.
+
 ## Known limits / open items
 - Changing meters (4/4|3/4) are shown on the beat grid, not the staff. Cross-bar ties are not drawn.
 - One MIDI latency is shared by all MIDI devices (per-device latency is possible later).

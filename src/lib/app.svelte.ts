@@ -45,6 +45,13 @@ export interface Settings {
   };
   /** the microphone as an exercise input (S7b: rhythm hits) */
   mic: { rhythmEnabled: boolean; rhythm: Record<string, MicRhythmProfile> };
+  /** ear answers (S9): where they come from, which instrument plays into the microphone */
+  ear: {
+    answerSource: 'screen' | 'midi' | 'voice' | 'instrument';
+    instrument: 'guitar' | 'bass' | 'keys';
+    /** guided practice: help level per exercise group (addendum l) */
+    help: Record<string, FindOneHelp>;
+  };
   a4Hz: number;
   dailyGoalXp: number;
   reducedMotion: boolean;
@@ -116,6 +123,7 @@ export const DEFAULT_SETTINGS: Settings = {
   feel: structuredClone(DEFAULT_FEEL),
   counting: { style: 'numbers', countAlong: true, showNotes: true, findOneHelp: {} },
   mic: { rhythmEnabled: false, rhythm: {} },
+  ear: { answerSource: 'screen', instrument: 'guitar', help: {} },
   a4Hz: 440,
   dailyGoalXp: 20,
   reducedMotion: false,

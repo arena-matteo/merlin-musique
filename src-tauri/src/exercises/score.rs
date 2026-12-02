@@ -20,6 +20,9 @@ pub struct Score {
     /// Timing grade of tap items: "perfect" | "good" | "ok" (all hits within that window).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timing: Option<String>,
+    /// a practice answer with help 2–3 (addendum l): feedback only, it does not count
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub practice: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -489,26 +492,51 @@ pub fn score(
                 .get("a4")
                 .and_then(Value::as_f64)
                 .unwrap_or(440.0);
-            let need = pass.and_then(|p| p.hold_seconds).unwrap_or(1.0);
+            let need = pass
+                .and_then(|p| p.hold_seconds)
+                .or_else(|| {
+                    item.material
+                        .extra
+                        .get("holdSeconds")
+                        .and_then(Value::as_f64)
+                })
+                .unwrap_or(1.0);
+            // singing (D-06): every voice sings in its own octave
+            let any_octave = item
+                .material
+                .extra
+                .get("anyOctave")
+                .and_then(Value::as_bool)
+                == Some(true);
             let cents: Vec<f64> = midi
                 .iter()
                 .zip(freqs)
                 .map(|(m, f)| {
                     let target = a4 * 2f64.powf((*m as f64 - 69.0) / 12.0);
-                    (1200.0 * (f / target).log2() * 10.0).round() / 10.0
+                    let mut c = 1200.0 * (f / target).log2();
+                    if any_octave {
+                        c = (c + 600.0).rem_euclid(1200.0) - 600.0;
+                    }
+                    (c * 10.0).round() / 10.0
                 })
                 .collect();
             let in_tune = cents.iter().filter(|c| c.abs() <= *max_cents).count();
             let ok = freqs.len() == midi.len() && in_tune == midi.len() && *held_seconds >= need;
             details = json!({"cents": cents, "heldSeconds": held_seconds});
             let mut fb = Vec::new();
+            let singing = item.material.extra.get("singing").and_then(Value::as_bool) == Some(true);
             if let Some(c) = cents.iter().find(|c| c.abs() > *max_cents) {
-                let mut f = Feedback::new(if *c > 0.0 {
-                    "tuner.too_sharp"
-                } else {
-                    "tuner.too_flat"
+                let mut f = Feedback::new(match (singing, *c > 0.0) {
+                    (true, true) => "sing.too_sharp",
+                    (true, false) => "sing.too_flat",
+                    (false, true) => "tuner.too_sharp",
+                    (false, false) => "tuner.too_flat",
                 });
                 f.params.insert("cents".into(), json!(c.abs().round()));
+                fb.push(f);
+            } else if singing && *held_seconds < need {
+                let mut f = Feedback::new("sing.not_held");
+                f.params.insert("seconds".into(), json!(need));
                 fb.push(f);
             }
             (ok, in_tune as f64 / midi.len().max(1) as f64, fb)
@@ -548,6 +576,7 @@ pub fn score(
         feedback,
         details,
         timing,
+        practice: false,
     })
 }
 

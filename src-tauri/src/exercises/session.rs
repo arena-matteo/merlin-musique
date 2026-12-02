@@ -159,11 +159,24 @@ impl Lessons<'_> {
         index: u32,
         salt: u64,
     ) -> Result<Item, GenError> {
+        self.next_with(lesson_id, exercise_id, index, salt, 0, 0)
+    }
+
+    /// As `next`, with guided-practice variants and the help level (addendum l).
+    pub fn next_with(
+        &self,
+        lesson_id: &str,
+        exercise_id: &str,
+        index: u32,
+        salt: u64,
+        variant: u32,
+        help: u8,
+    ) -> Result<Item, GenError> {
         let item = self
             .rt
-            .next(lesson_id, exercise_id, index, salt)
+            .next_with(lesson_id, exercise_id, index, salt, variant, help)
             .map_err(|e| self.err("item_next", e))?;
-        if index == 0 {
+        if index == 0 && variant == 0 {
             let items = self.rt.items_of(lesson_id, exercise_id).unwrap_or(1);
             self.rt.begin_exercise(lesson_id, exercise_id, salt, items);
             self.logger.info(
@@ -176,7 +189,8 @@ impl Lessons<'_> {
         self.logger.info(
             Source::Core,
             "exercise.item",
-            json!({"itemId": item.id, "kind": item.kind, "skill": item.skill, "index": index}),
+            json!({"itemId": item.id, "kind": item.kind, "skill": item.skill, "index": index,
+                   "variant": variant, "help": help}),
         );
         Ok(item)
     }
@@ -191,10 +205,36 @@ impl Lessons<'_> {
         elapsed_ms: Option<f64>,
         ctx: &ScoreContext,
     ) -> Result<Score, GenError> {
+        self.answer_with(item_id, answer, elapsed_ms, ctx, 0)
+    }
+
+    /// As `answer`, with the help level the item was shown at (addendum l): with help
+    /// 2–3 the answer is practice — feedback only, not counted, not reviewed.
+    pub fn answer_with(
+        &self,
+        item_id: &str,
+        answer: &UserAnswer,
+        elapsed_ms: Option<f64>,
+        ctx: &ScoreContext,
+        help: u8,
+    ) -> Result<Score, GenError> {
+        let practice = help >= 2;
         let (item, score, end) = self
             .rt
-            .answer(item_id, answer, ctx)
+            .answer_with(item_id, answer, ctx, practice)
             .map_err(|e| self.err("item_answer", e))?;
+        if practice {
+            self.logger.info(
+                Source::Core,
+                "exercise.practice",
+                json!({"lessonId": item.lesson_id, "exerciseId": item.exercise_id, "index": item.index,
+                       "itemId": item.id, "kind": item.kind, "help": help, "correct": score.correct,
+                       "accuracy": score.accuracy, "elapsedMs": elapsed_ms, "answer": answer,
+                       "expected": score.expected,
+                       "feedback": score.feedback.iter().map(|f| &f.code).collect::<Vec<_>>()}),
+            );
+            return Ok(score);
+        }
         let now = time::OffsetDateTime::now_utc();
         let reviewed = item.kind != "concept_card";
         let rating = reviewed.then(|| {
@@ -248,7 +288,7 @@ impl Lessons<'_> {
             json!({"lessonId": item.lesson_id, "exerciseId": item.exercise_id, "index": item.index,
                    "itemId": item.id, "kind": item.kind, "skill": item.skill,
                    "correct": score.correct, "accuracy": score.accuracy, "timing": score.timing,
-                   "elapsedMs": elapsed_ms, "rating": rating,
+                   "elapsedMs": elapsed_ms, "rating": rating, "help": help,
                    "due": card.as_ref().map(|c| c.due.clone()),
                    "answer": answer, "expected": score.expected,
                    "feedback": score.feedback.iter().map(|f| &f.code).collect::<Vec<_>>()}),
@@ -264,10 +304,35 @@ impl Lessons<'_> {
                 "exercise.end",
                 json!({"lessonId": item.lesson_id, "exerciseId": item.exercise_id, "kind": item.kind,
                        "items": end.items, "correct": end.correct, "accuracy": end.accuracy,
-                       "passed": pass.is_none_or(|min| end.accuracy >= min)}),
+                       "skipped": end.skipped,
+                       "passed": end.skipped == end.items || pass.is_none_or(|min| end.accuracy >= min)}),
             );
         }
         Ok(score)
+    }
+
+    /// Skip a singing item (D-06): logged, not scored, not reviewed.
+    pub fn skip(&self, item_id: &str, reason: &str) -> Result<(), GenError> {
+        let (item, end) = self
+            .rt
+            .skip(item_id)
+            .map_err(|e| self.err("item_skip", e))?;
+        self.logger.info(
+            Source::Core,
+            "exercise.skip",
+            json!({"lessonId": item.lesson_id, "exerciseId": item.exercise_id, "index": item.index,
+                   "itemId": item.id, "kind": item.kind, "reason": reason}),
+        );
+        if let Some(end) = end {
+            self.logger.info(
+                Source::Core,
+                "exercise.end",
+                json!({"lessonId": item.lesson_id, "exerciseId": item.exercise_id, "kind": item.kind,
+                       "items": end.items, "correct": end.correct, "accuracy": end.accuracy,
+                       "skipped": end.skipped, "passed": true}),
+            );
+        }
+        Ok(())
     }
 
     /// Record the end of a lesson attempt in progress.json (best result kept).

@@ -420,6 +420,13 @@ pub fn answer_input_open(
     state: State<'_, AppState>,
     range: String,
 ) -> AudioResult<crate::audio::note_track::RangePreset> {
+    let mic_min_db = state
+        .settings
+        .lock()
+        .map(|s| s.mic.profile(s.audio.input_device.as_deref()))
+        .ok()
+        .filter(|p| p.level_calibrated)
+        .map(|p| p.min_db);
     let preset = crate::audio::note_track::range_preset(&range).ok_or_else(|| {
         AudioCmdError::from(crate::audio::devices::AudioError::new(
             crate::audio::devices::AudioErrorCode::Backend,
@@ -441,13 +448,16 @@ pub fn answer_input_open(
             AudioCmdError::from(e)
         })?;
     }
-    state
-        .input
-        .set_note_track(Some(crate::audio::note_track::TrackConfig::new(preset)));
+    let mut cfg = crate::audio::note_track::TrackConfig::new(preset);
+    // an instrument reuses the minimum level calibrated for this microphone (S7b)
+    if range != "voice" {
+        cfg.min_db = mic_min_db;
+    }
+    state.input.set_note_track(Some(cfg));
     state.logger.info(
         Source::Audio,
         "answer_input.open",
-        json!({"device": device, "range": range, "lowMidi": preset.low_midi, "highMidi": preset.high_midi}),
+        json!({"device": device, "range": range, "lowMidi": preset.low_midi, "highMidi": preset.high_midi, "minDb": cfg.min_db}),
     );
     Ok(preset)
 }
@@ -662,12 +672,47 @@ pub fn item_next(
     exercise_id: String,
     index: u32,
     salt: String,
+    variant: Option<u32>,
+    help: Option<u8>,
 ) -> CmdResult<crate::exercises::Item> {
     let salt = u64::from_str_radix(&salt, 16).map_err(|e| CmdError::new("bad_salt", e))?;
     state
         .lessons()
-        .next(&lesson_id, &exercise_id, index, salt)
+        .next_with(
+            &lesson_id,
+            &exercise_id,
+            index,
+            salt,
+            variant.unwrap_or(0),
+            help.unwrap_or(0).min(3),
+        )
         .map_err(exercise_cmd_err)
+}
+
+/// Guided practice (addendum l): play options of an item from its own root — the
+/// candidates before answering, or the given and the right one after a mistake.
+#[tauri::command]
+pub fn item_listen(
+    state: State<'_, AppState>,
+    item_id: String,
+    options: Vec<String>,
+    why: String,
+) -> AudioResult<PhraseInfo> {
+    let backend = |detail: String| AudioCmdError {
+        code: devices::AudioErrorCode::Backend,
+        detail,
+    };
+    let item = state.exercises.item(&item_id).map_err(|e| backend(e.0))?;
+    let content = state.exercises.content().map_err(|e| backend(e.0))?;
+    let m = crate::exercises::help::listen_material(&item, &content.data, &options)
+        .map_err(|e| backend(e.0))?;
+    play_material(
+        &state,
+        &m,
+        &Default::default(),
+        "ear.listen",
+        json!({"itemId": item.id, "options": options, "why": why}),
+    )
 }
 
 /// Play an item at another tempo (the toolbar BPM during a lesson): playback and
@@ -690,6 +735,15 @@ pub fn item_tempo(
     Ok(item)
 }
 
+/// Skip a singing item ("Non posso cantare ora", D-06): neither right nor wrong.
+#[tauri::command]
+pub fn item_skip(state: State<'_, AppState>, item_id: String, reason: String) -> CmdResult<()> {
+    state
+        .lessons()
+        .skip(&item_id, &reason)
+        .map_err(exercise_cmd_err)
+}
+
 /// Score an answer, append it to attempts.jsonl and reschedule the item's skill (FSRS).
 #[tauri::command]
 pub fn item_answer(
@@ -697,6 +751,7 @@ pub fn item_answer(
     item_id: String,
     answer: crate::exercises::UserAnswer,
     elapsed_ms: Option<f64>,
+    help: Option<u8>,
 ) -> CmdResult<crate::exercises::score::Score> {
     let ctx = state
         .settings
@@ -705,7 +760,13 @@ pub fn item_answer(
         .unwrap_or_default();
     state
         .lessons()
-        .answer(&item_id, &answer, elapsed_ms, &ctx)
+        .answer_with(
+            &item_id,
+            &answer,
+            elapsed_ms,
+            &ctx,
+            help.unwrap_or(0).min(3),
+        )
         .map_err(exercise_cmd_err)
 }
 

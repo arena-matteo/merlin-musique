@@ -51,6 +51,9 @@ pub struct TrackConfig {
     /// level jump (dB) over the dip since the attack that starts the same pitch again
     pub reattack_db: f32,
     pub a4: f32,
+    /// frames quieter than this (dBFS) are not notes: an instrument through the
+    /// microphone reuses its rhythm profile's minimum level (S7b); None = any level
+    pub min_db: Option<f32>,
 }
 
 impl TrackConfig {
@@ -63,6 +66,7 @@ impl TrackConfig {
             release_ms: 40.0,
             reattack_db: 9.0,
             a4: 440.0,
+            min_db: None,
         }
     }
 }
@@ -208,6 +212,7 @@ impl NoteTracker {
         let pitch = f
             .freq
             .filter(|_| f.clarity >= self.cfg.min_clarity)
+            .filter(|_| self.cfg.min_db.is_none_or(|m| f.level_db >= m))
             .map(|hz| self.midi_of(hz))
             .filter(|m| {
                 let k = m.round() as i32;
@@ -373,6 +378,14 @@ mod tests {
             .map(|k| (10.0, Some(50.0 + k as f32 * 0.12), -20.0))
             .collect();
         assert!(track(guitar(), &frames(&glide)).is_empty());
+        // below the instrument's minimum level: not a note
+        let mut quiet = guitar();
+        quiet.min_db = Some(-30.0);
+        assert!(track(quiet, &frames(&[(300.0, Some(52.0), -40.0)])).is_empty());
+        assert_eq!(
+            track(quiet, &frames(&[(300.0, Some(52.0), -20.0)])).len(),
+            1
+        );
         // unclear frames (breath, noise) are not notes
         let mut fr = frames(&[(300.0, Some(55.0), -30.0)]);
         fr.iter_mut().for_each(|f| f.clarity = 0.5);

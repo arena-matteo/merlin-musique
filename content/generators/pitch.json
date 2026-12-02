@@ -17,7 +17,7 @@
   "generators": [
     {
       "id": "interval",
-      "description": "Plays one interval. context=drone: lower note is the root of a held bass note under a quiet hat loop; context=groove: the interval is a 2-note riff fragment over a one-chord vamp whose root is the lower note; context=dry: piano-like tone alone. Melodic intervals use a rhythm from cells 'ee', 'de-s' or 'e-off'. Lower note range by instrument: bass E1-E3, ep C3-C5, guitar E2-E4.",
+      "description": "Plays one interval. context=drone: lower note is the root of a held bass note under a quiet hat loop; context=groove: the interval is a 2-note riff fragment over a one-chord vamp whose root is the lower note; context=dry: piano-like tone alone. Melodic intervals use a rhythm from cells 'ee', 'de-s' or 'e-off'. Lower note range by instrument: bass E1-E3, ep C3-C5, guitar E2-E4. Register (owner 2026-12-02): the lower note is drawn per item from the bands in 'registers' (default all): low E1–E2 (harmonic E2–Eb3), mid F2–G3, high G#3–G4; the top note stays ≤ G5.",
       "constraints": [
         "C-23",
         "C-30",
@@ -71,6 +71,14 @@
             "names-and-notes"
           ],
           "default": "names"
+        },
+        "registers": {
+          "type": "string[]",
+          "enum": [
+            "low",
+            "mid",
+            "high"
+          ]
         }
       }
     },
@@ -101,6 +109,14 @@
             "dry"
           ],
           "default": "drone"
+        },
+        "registers": {
+          "type": "string[]",
+          "enum": [
+            "low",
+            "mid",
+            "high"
+          ]
         }
       }
     },
@@ -204,6 +220,70 @@
           "type": "string",
           "dataRef": "groove:patterns",
           "default": "funk-sparse"
+        }
+      }
+    },
+    {
+      "id": "sing_note",
+      "description": "Singing (D-06): plays one note (C3–G4, electric piano); the learner sings it back. Right within ±maxCents (default 35) in any octave, held holdSeconds (default 0.3 s).",
+      "constraints": [
+        "C-23"
+      ],
+      "params": {
+        "keys": {
+          "type": "string[]",
+          "dataRef": "pitch:keys"
+        }
+      }
+    },
+    {
+      "id": "sing_interval",
+      "description": "Singing (D-06): plays the lower note of an interval; the learner sings the upper one (spelled from the root, C-23). Any octave, ±maxCents, held holdSeconds.",
+      "constraints": [
+        "C-23"
+      ],
+      "params": {
+        "set": {
+          "type": "string[]",
+          "dataRef": "pitch:intervals"
+        },
+        "keys": {
+          "type": "string[]",
+          "dataRef": "pitch:keys"
+        }
+      }
+    },
+    {
+      "id": "sing_scale_degree",
+      "description": "Singing (D-06): a two-bar tonic vamp sets the key; the learner sings the asked degree. Any octave, ±maxCents, held holdSeconds.",
+      "constraints": [
+        "C-23",
+        "C-30"
+      ],
+      "params": {
+        "scale": {
+          "type": "string",
+          "dataRef": "pitch:scales"
+        },
+        "degrees": {
+          "type": "string[]"
+        },
+        "keys": {
+          "type": "string[]",
+          "dataRef": "pitch:keys"
+        },
+        "groove": {
+          "type": "string",
+          "dataRef": "groove:patterns",
+          "default": "funk-sparse"
+        },
+        "context": {
+          "type": "string",
+          "enum": [
+            "groove",
+            "dry"
+          ],
+          "default": "groove"
         }
       }
     }

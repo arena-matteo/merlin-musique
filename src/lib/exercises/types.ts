@@ -22,6 +22,8 @@ export interface ExerciseView {
   items: number;
   pass?: Pass;
   feedback: string[];
+  /** guided practice group (addendum l): same kind, options and modes share one help level */
+  helpGroup?: string;
 }
 
 export interface LessonView {
@@ -82,6 +84,8 @@ export interface ChordEvent {
   tones: string[];
   voicing: string[];
   voicingMidi: number[];
+  /** slash bass ("G" in F/G) */
+  bass?: string;
 }
 
 export interface Material {
@@ -121,7 +125,18 @@ export type UserAnswer =
   | { type: 'number'; value: number }
   | { type: 'pitch'; freqs: number[]; heldSeconds: number }
   | { type: 'position'; midi: number | null; string: number | null; fret: number | null }
-  | { type: 'done' };
+  | { type: 'done' }
+  /** notes played on screen, on MIDI, sung or played into the microphone (S8/S9): one
+   *  slot per answer token (a note or a chord); `tokens[i]` = typed instead */
+  | { type: 'played'; source: AnswerSource; slots: PlayedNote[][]; tokens?: (string | null)[] };
+
+export type AnswerSource = 'screen' | 'midi' | 'voice' | 'instrument';
+
+export interface PlayedNote {
+  midi: number;
+  startMs: number;
+  durMs: number;
+}
 
 export interface Feedback {
   code: string;
@@ -135,6 +150,8 @@ export interface Score {
   expected: { type: string } & Record<string, unknown>;
   feedback: Feedback[];
   details: Record<string, unknown>;
+  /** practice answer (help 2–3): feedback only, it does not count */
+  practice?: boolean;
 }
 
 /** Text in the user's language, falling back to Italian, then any language. */

@@ -32,7 +32,7 @@
         "it": "Riconoscere 1, ♭3, 4, 5, ♭7 sopra un vamp.",
         "en": "Recognise 1, ♭3, 4, 5, ♭7 over a vamp."
       },
-      "minutes": 4,
+      "minutes": 5,
       "sources": [
         "S32"
       ],
@@ -95,6 +95,45 @@
           "feedback": [
             "ear.degree_confused"
           ]
+        },
+        {
+          "id": "sing-degrees",
+          "type": "sing_scale_degree",
+          "prompt": {
+            "it": "Canta il grado sopra il vamp",
+            "en": "Sing the degree over the vamp"
+          },
+          "generator": {
+            "ref": "pitch.sing_scale_degree",
+            "params": {
+              "scale": "minor-penta",
+              "degrees": [
+                "1",
+                "b3",
+                "5"
+              ],
+              "keys": [
+                "E",
+                "A",
+                "D"
+              ]
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.67,
+            "maxCents": 35,
+            "holdSeconds": 0.3
+          },
+          "feedback": [
+            "sing.too_sharp",
+            "sing.too_flat",
+            "sing.not_held"
+          ],
+          "explanation": {
+            "it": "Canta nel tuo registro: vale qualsiasi ottava. Se ora non puoi cantare, salta l'esercizio.",
+            "en": "Sing in your own range: any octave counts. If you can't sing right now, skip the exercise."
+          }
         }
       ]
     },
