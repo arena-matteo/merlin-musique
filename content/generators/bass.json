@@ -110,6 +110,11 @@
         "strictOctave": {
           "type": "boolean",
           "default": false
+        },
+        "groove": {
+          "type": "string",
+          "dataRef": "groove:patterns",
+          "default": "funk-sparse"
         }
       }
     }

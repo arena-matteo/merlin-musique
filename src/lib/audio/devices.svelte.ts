@@ -6,6 +6,12 @@ export interface DeviceInfo {
   isDefault: boolean;
   channels: number;
   sampleRates: number[];
+  /** Offered rates with bit depth (CR-01); first entries of the drop-down after Automatica. */
+  rateOptions: Array<{ rate: number; bits: number; float: boolean }>;
+  /** "Automatica (massima)" rate; null if the device reports nothing usable. */
+  defaultRate: number | null;
+  /** false = the OS only reports a resampling range */
+  nativeRates: boolean;
 }
 
 export interface DeviceList {

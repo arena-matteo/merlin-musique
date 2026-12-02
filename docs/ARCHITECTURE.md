@@ -9,7 +9,7 @@ Status: **approved 2026-11-28** (Phase 1, `WORKFLOW_HANDOFFS/p1-knowledge-base/p
 | Shell | Tauri 2 | 2.12 [S70] |
 | Core | Rust stable | ≥ 1.88 (let-chains; dev 1.100) |
 | Audio I/O | cpal | 0.18 [S74] |
-| MIDI input | midir (D-14) | version and licence to verify in Phase 3 |
+| MIDI input | midir (D-14) | **0.11.1 (exact pin), MIT**, verified 2026-11-29. 0.11.2 was published 2026-11-25, too recent to adopt; to be reviewed later |
 | Review scheduler | FSRS, Rust implementation (D-05) [S63] | version and licence to verify in Phase 3 |
 | UI | Svelte 5 + TypeScript + Vite | Svelte 5.57 [S79] |
 | Notation | VexFlow + SMuFL font Bravura (SIL OFL 1.1) | 5.0 (MIT) [S80, S98, S99] |
@@ -104,3 +104,11 @@ The UI never schedules audio. It sends intents (`play_pattern`, `stop`, `set_bpm
 | Notation editor complexity (input, layout, beaming) | Phase 4 overrun | Score model first with unit tests; VexFlow does layout; feature set capped by SPEC §3.4b; piano roll and MusicXML/MIDI export behind D-21 |
 | Input rates above 48 kHz | CPU, pitch-window mismatch | Rate-scaled windows or decimation; offline accuracy test at 16–192 kHz |
 | Copyright | Legal | Original-only content; banned-terms check; samples only CC0 with licence recorded per file (D-09) |
+
+## Phase 3 S6 — rhythm timing (implemented)
+- **One clock.** `clock::mono_ms()` is the core clock. MIDI events are stamped with it in the midir callback. `phrase_started` carries `startMonoMs`, the moment beat 0 sounds, already corrected for output latency. The webview maps `performance.now()` to the core clock with `clock_now` pings. Taps are sent to `item_answer` in ms from beat 0, with their `source` ("key", "mouse", "touch", "midi").
+- **Scoring.** Rust subtracts the calibrated latency of the source: `audio.inputLatencyMs` for webview taps, `midi.latencyMs` for MIDI. With a laid-back or pushed feel, backbeat targets move by the midpoint of the user's ranges in Settings (D-08, C-41). Windows follow SPEC §6.3. Hold-time and muted-bar items judge drift (mean offset) and steadiness (SD) only inside the muted bars, against `maxMeanOffsetMs` and `maxSdMs` (feedback `rhythm.drift` / `rhythm.unsteady`).
+- **Calibration.** The user taps along 16 clicks. `latency_calibrate` matches each tap to a click within ±150 ms and saves the median offset for that source. A run is refused when fewer than 12 taps match or the median absolute deviation exceeds 20 ms.
+- **MIDI.** `midi` publishes note-on/off with note, velocity and channel, CC64 sustain and other CCs, plus the notes sounding now (held keys plus sustained ones). The UI can feed them directly to `activeNotes` of Staff, Keyboard and Fretboard (CR-02, D-26). Rhythm taps are the note-ons. The last opened port is saved in `settings.midi.inputDevice` and reopened at start. Hot-plug comes in S11.
+- **Groove constraints.** `exercises::rhythm::groove_violations` checks C-01…C-06 and C-42. Varied grooves that break a rule fall back to the original pattern. Every bundled pattern, 40 seeds × 2 variation levels per pattern and all dictation grooves are checked in `style_constraints` tests.
+

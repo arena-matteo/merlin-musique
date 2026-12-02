@@ -1,4 +1,14 @@
-# PLAN — Phase 3 (p3-training-packaging), plan r3 — **approval pending**
+# PLAN — Phase 3 (p3-training-packaging), plan r5 — **approved 2026-11-29** (`plan.r5.approved.json`)
+
+
+**Revision 8 (approved 2026-12-02, `plan.r8.approved.json`):** S9 also covers `content`: the singing types (D-06) in the schema enum, their generator definitions and skippable singing exercises in ear lessons L1–L3.
+
+**Revision 7 (approved 2026-12-02, `plan.r7.approved.json`, owner addendum i `REQUEST.addendum-2026-12-02i.md`, D-28):** the S7b microphone live test is **DEFERRED** (building work near the owner's room). S7b closes on its automated checks; the live test (quiet room: mic calibration + two read-and-tap exercises each with muted guitar, bass ghost notes, snare) runs in the **S9 owner session**, deadline before S13, else the Phase 4 release gate with D-27. Mic improvements (reject knocks unlike the calibrated instrument, live hit count in calibration, opt-in local diagnostic recording, flams/rolls, recalibration reminder) are weighed on that test's data.
+
+**Revision 6 (approved 2026-12-02, `plan.r6.approved.json`, owner addendum h `REQUEST.addendum-2026-12-02h.md`):** new step **S7b** before S8 — rhythm exercises with the microphone (onset detection in Rust; per-device calibration of noise floor, latency, trigger band by instrument preset and minimum level in dB; source "mic" in every tap exercise; owner live test with guitar/bass and snare; AC13). **S8** adds the source-independent answer-input model (on screen, MIDI, voice, instrument through the microphone as a monophonic pitch track → notes; AC14) and **S9** the answer-source choice in the views. Polyphonic chords from the microphone stay D-27 (Phase 4). S1–S7 stay valid.
+> **r5 (2026-11-29).** S7's own check (`npm run test:content-playable -- --module rhythm --check-log`) needs the `--module` and `--check-log` options in `tools/content-playable.mjs` and the core `exercise.start`/`exercise.end` events in `src-tauri`, which were outside S7's paths. At the owner's choice ("Revisione r5"), r5 adds `src-tauri` and `tools` to S7 and `tools` to S9 and S10 (same check). Steps, ACs and order are otherwise unchanged; S1–S6 (PASS under r4) stay valid. Canonical: `plan.r5.json`.
+
+> **r4 (2026-11-29).** plan.r3 was approved by the owner ("approvo plan.r3, opzione a") and recorded in `plan.r3.approved.json`. While S1 was being executed, it needed three paths outside its approved scope: `src/lib/audio` (device types, rate helpers, tuner store), `src/lib/app.svelte.ts` (`Settings.audio.inputRates`) and `src/views/Tuner.svelte` (fallback notice). r4 adds those paths to S1. At the owner's request, the S1 live check now covers every input device (`live_input_every`) instead of the Yeti only. Steps, ACs and order are otherwise unchanged. Canonical: `plan.r4.json`.
 
 Canonical: `plan.r3.json` (handoff `p3-training-packaging.plan.r3`; supersedes r2 and r1, never approved). Decision record: `THINK.md`. Branch: `phase/p3-training-packaging`. After every PASS step: `tools/phase-sync.sh` (D-20).
 

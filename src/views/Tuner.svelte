@@ -12,6 +12,7 @@
   import NumberField from '../lib/ui/NumberField.svelte';
   import Banner from '../lib/ui/Banner.svelte';
   import AudioErrorBanner from '../lib/audio/AudioErrorBanner.svelte';
+  import { formatRate } from '../lib/audio/inputRate';
 
   onMount(() => {
     void tuner.start('view_open');
@@ -84,6 +85,22 @@
     <Banner tone="warn" title={app.t('tuner.noSignal')}>
       {#snippet actions()}
         <Button logId="tuner.no_signal_settings" size="sm" onclick={() => app.navigate('impostazioni', 'link')}>
+          {app.t('audioErrors.openSettings')}
+        </Button>
+      {/snippet}
+    </Banner>
+  {/if}
+  {#if tuner.rateFallback}
+    <Banner
+      tone="warn"
+      title={app.t('tuner.rateFallback', {
+        device: tuner.rateFallback.device,
+        requested: formatRate(tuner.rateFallback.requested, app.settings.language),
+        rate: formatRate(tuner.rateFallback.sampleRate, app.settings.language),
+      })}
+    >
+      {#snippet actions()}
+        <Button logId="tuner.rate_fallback_settings" size="sm" onclick={() => app.navigate('impostazioni', 'link')}>
           {app.t('audioErrors.openSettings')}
         </Button>
       {/snippet}

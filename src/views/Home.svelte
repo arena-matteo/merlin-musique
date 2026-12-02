@@ -8,10 +8,13 @@
   <h2>{app.t('home.title')}</h2>
   <p class="muted">{app.t('home.intro')}</p>
   <div class="cards">
+    <Button logId="home.open_rhythm" size="lg" variant="primary" onclick={() => app.navigate('ritmo', 'link')}>
+      <ViewIcon view="ritmo" />{app.t('home.openRhythm')}
+    </Button>
     <Button logId="home.open_tuner" size="lg" onclick={() => app.navigate('accordatore', 'link')}>
       <ViewIcon view="accordatore" />{app.t('home.openTuner')}
     </Button>
-    <Button logId="home.open_metronome" size="lg" variant="primary" onclick={() => app.navigate('metronomo', 'link')}>
+    <Button logId="home.open_metronome" size="lg" onclick={() => app.navigate('metronomo', 'link')}>
       <ViewIcon view="metronomo" />{app.t('home.openMetronome')}
     </Button>
   </div>

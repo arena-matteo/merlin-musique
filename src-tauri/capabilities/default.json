@@ -1,12 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: core, app commands, OS microphone settings, save dialog for log export (folders are opened by the open_data_folder command)",
+  "description": "Main window: core, window dragging from the tab strip, app commands, OS microphone settings, save dialog for log export (folders are opened by the open_data_folder command)",
   "windows": [
     "main"
   ],
   "permissions": [
     "core:default",
+    "core:window:allow-start-dragging",
     "dialog:allow-save",
     {
       "identifier": "opener:allow-open-url",

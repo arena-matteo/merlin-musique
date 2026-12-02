@@ -25,16 +25,79 @@ export interface Settings {
   audio: {
     outputDevice: string | null;
     inputDevice: string | null;
+    /** Chosen input rate per device name (CR-01); absent = Automatica (massima). */
+    inputRates: Record<string, number>;
     bufferFrames: number;
     outputLatencyMs: number;
     inputLatencyMs: number;
+    /** Tap latency measured by the calibration (Phase 3 S7). */
+    inputLatencyCalibrated: boolean;
   };
-  midi: { inputDevice: string | null; noteFilter: number[] | null; latencyMs: number };
+  midi: { inputDevice: string | null; noteFilter: number[] | null; latencyMs: number; latencyCalibrated: boolean };
   feel: { laidBackMs: MsRange; pushedMs: MsRange };
+  /** how rhythm exercises say the time, and the count-along before tap exercises (S7) */
+  counting: {
+    style: CountingStyle;
+    countAlong: boolean;
+    showNotes: boolean;
+    /** find the one: fading help per meter id (owner addendum 2026-11-30e) */
+    findOneHelp: Record<string, FindOneHelp>;
+  };
+  /** the microphone as an exercise input (S7b: rhythm hits) */
+  mic: { rhythmEnabled: boolean; rhythm: Record<string, MicRhythmProfile> };
+  /** ear answers (S9): where they come from, which instrument plays into the microphone */
+  ear: {
+    answerSource: 'screen' | 'midi' | 'voice' | 'instrument';
+    instrument: 'guitar' | 'bass' | 'keys';
+    /** guided practice: help level per exercise group (addendum l) */
+    help: Record<string, FindOneHelp>;
+  };
   a4Hz: number;
   dailyGoalXp: number;
   reducedMotion: boolean;
   logLevel: 'error' | 'warn' | 'info' | 'debug';
+}
+
+export type CountingStyle = 'numbers' | 'takadimi' | 'konnakol' | 'wordsIt' | 'wordsEn';
+
+export type MicPreset = 'snare' | 'drums' | 'mutedGuitar' | 'bassGhost' | 'claps' | 'custom';
+
+/** Hit settings of one input device (key "" = the system default input). */
+export interface MicRhythmProfile {
+  preset: MicPreset;
+  lowHz: number;
+  highHz: number;
+  /** a sound counts as a hit from this level up (dBFS, in the band) */
+  minDb: number;
+  noiseDb: number | null;
+  levelCalibrated: boolean;
+  latencyMs: number;
+  latencyCalibrated: boolean;
+}
+
+/** Trigger band and minimum level per preset; mirrors `MicPreset::defaults` in storage.rs. */
+export const MIC_PRESETS: Record<MicPreset, { lowHz: number; highHz: number; minDb: number }> = {
+  snare: { lowHz: 150, highHz: 8000, minDb: -40 },
+  drums: { lowHz: 40, highHz: 8000, minDb: -40 },
+  mutedGuitar: { lowHz: 800, highHz: 6000, minDb: -42 },
+  bassGhost: { lowHz: 50, highHz: 1200, minDb: -42 },
+  claps: { lowHz: 700, highHz: 8000, minDb: -40 },
+  custom: { lowHz: 100, highHz: 8000, minDb: -42 },
+};
+
+export function micProfileOf(preset: MicPreset): MicRhythmProfile {
+  return { preset, ...MIC_PRESETS[preset], noiseDb: null, levelCalibrated: false, latencyMs: 0, latencyCalibrated: false };
+}
+
+/** The hit profile of the selected input device (preset defaults if never set up). */
+export function micProfile(s: Settings): MicRhythmProfile {
+  return s.mic.rhythm[s.audio.inputDevice ?? ''] ?? micProfileOf('snare');
+}
+
+/** 3 = most help … 0 = none; streak: passed (> 0) or failed (< 0) items in a row */
+export interface FindOneHelp {
+  level: number;
+  streak: number;
 }
 
 export interface AppInfo {
@@ -55,9 +118,12 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   noteNaming: 'solfege',
   instrument: { type: 'guitar', strings: 6, tuningId: 'guitar-standard' },
-  audio: { outputDevice: null, inputDevice: null, bufferFrames: 512, outputLatencyMs: 0, inputLatencyMs: 0 },
-  midi: { inputDevice: null, noteFilter: null, latencyMs: 0 },
+  audio: { outputDevice: null, inputDevice: null, inputRates: {}, bufferFrames: 512, outputLatencyMs: 0, inputLatencyMs: 0, inputLatencyCalibrated: false },
+  midi: { inputDevice: null, noteFilter: null, latencyMs: 0, latencyCalibrated: false },
   feel: structuredClone(DEFAULT_FEEL),
+  counting: { style: 'numbers', countAlong: true, showNotes: true, findOneHelp: {} },
+  mic: { rhythmEnabled: false, rhythm: {} },
+  ear: { answerSource: 'screen', instrument: 'guitar', help: {} },
   a4Hz: 440,
   dailyGoalXp: 20,
   reducedMotion: false,

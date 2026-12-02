@@ -7,9 +7,14 @@
 //! 2. The OS user-data directory supplied by Tauri (`app_data_dir()`).
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+
+pub mod learner;
+#[cfg(test)]
+mod roundtrip;
 
 pub const DATA_DIR_NAME: &str = "merlin-data";
 pub const SETTINGS_FILE: &str = "settings.json";
@@ -221,9 +226,13 @@ impl Default for Instrument {
 pub struct AudioSettings {
     pub output_device: Option<String>,
     pub input_device: Option<String>,
+    /// Chosen input sample rate per device name (CR-01); absent = "Automatica (massima)".
+    pub input_rates: BTreeMap<String, u32>,
     pub buffer_frames: u32,
     pub output_latency_ms: f32,
     pub input_latency_ms: f32,
+    /// the tap latency was measured (first-run calibration, Phase 3 S7)
+    pub input_latency_calibrated: bool,
 }
 
 impl Default for AudioSettings {
@@ -231,9 +240,11 @@ impl Default for AudioSettings {
         Self {
             output_device: None,
             input_device: None,
+            input_rates: BTreeMap::new(),
             buffer_frames: 512,
             output_latency_ms: 0.0,
             input_latency_ms: 0.0,
+            input_latency_calibrated: false,
         }
     }
 }
@@ -244,6 +255,140 @@ pub struct MidiSettings {
     pub input_device: Option<String>,
     pub note_filter: Option<Vec<u8>>,
     pub latency_ms: f32,
+    /// the MIDI latency was measured (Phase 3 S7)
+    pub latency_calibrated: bool,
+}
+
+/// What is played into the microphone in rhythm exercises (owner addendum h, S7b):
+/// each preset is a trigger band; calibration refines it per device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum MicPreset {
+    #[default]
+    Snare,
+    /// kick, toms, snare, cymbals: the whole kit
+    Drums,
+    /// muted strums and ghost notes on the guitar ("chuck")
+    MutedGuitar,
+    /// ghost notes and muted slaps on the bass
+    BassGhost,
+    /// hand claps, tapping on a table
+    Claps,
+    /// band and level set by hand or by calibration
+    Custom,
+}
+
+impl MicPreset {
+    /// Trigger band (Hz) and minimum level (dBFS) before calibration. Design choices
+    /// (docs/research/11-mic-onsets.md): the band keeps the attack of the instrument and
+    /// leaves out hum, rumble and the sustained low notes.
+    pub fn defaults(self) -> (f32, f32, f32) {
+        match self {
+            MicPreset::Snare => (150.0, 8000.0, -40.0),
+            MicPreset::Drums => (40.0, 8000.0, -40.0),
+            MicPreset::MutedGuitar => (800.0, 6000.0, -42.0),
+            MicPreset::BassGhost => (50.0, 1200.0, -42.0),
+            MicPreset::Claps => (700.0, 8000.0, -40.0),
+            MicPreset::Custom => (100.0, 8000.0, -42.0),
+        }
+    }
+}
+
+/// Microphone hit settings of one input device (`mic.rhythm[device]`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MicRhythmProfile {
+    pub preset: MicPreset,
+    pub low_hz: f32,
+    pub high_hz: f32,
+    /// a sound counts as a hit from this level up (dBFS, in the band)
+    pub min_db: f32,
+    /// room noise measured in the band at calibration (dBFS)
+    pub noise_db: Option<f32>,
+    /// band and level were measured (calibration step 1–2)
+    pub level_calibrated: bool,
+    pub latency_ms: f32,
+    /// the latency was measured (calibration step 3)
+    pub latency_calibrated: bool,
+}
+
+impl MicRhythmProfile {
+    pub fn of(preset: MicPreset) -> Self {
+        let (low_hz, high_hz, min_db) = preset.defaults();
+        Self {
+            preset,
+            low_hz,
+            high_hz,
+            min_db,
+            noise_db: None,
+            level_calibrated: false,
+            latency_ms: 0.0,
+            latency_calibrated: false,
+        }
+    }
+
+    pub fn onset_config(&self) -> crate::audio::onset::OnsetConfig {
+        crate::audio::onset::OnsetConfig {
+            low_hz: self.low_hz,
+            high_hz: self.high_hz,
+            min_db: self.min_db,
+            ..Default::default()
+        }
+    }
+}
+
+impl Default for MicRhythmProfile {
+    fn default() -> Self {
+        Self::of(MicPreset::default())
+    }
+}
+
+/// Microphone as an input for exercises (S7b: rhythm hits; S8/S9: notes).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MicSettings {
+    /// rhythm exercises listen to the microphone too
+    pub rhythm_enabled: bool,
+    /// per input device name ("" = the system default input)
+    pub rhythm: BTreeMap<String, MicRhythmProfile>,
+}
+
+impl MicSettings {
+    pub fn key(device: Option<&str>) -> String {
+        device.unwrap_or("").to_string()
+    }
+
+    /// Profile of a device (preset defaults when it was never set up).
+    pub fn profile(&self, device: Option<&str>) -> MicRhythmProfile {
+        self.rhythm
+            .get(&Self::key(device))
+            .cloned()
+            .unwrap_or_default()
+    }
+}
+
+/// Ear exercises (S9): where melody/harmony answers come from and which instrument
+/// plays into the microphone (its range preset for note tracking).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct EarSettings {
+    /// screen | midi | voice | instrument
+    pub answer_source: String,
+    /// guitar | bass | keys (instrument through the microphone)
+    pub instrument: String,
+    /// guided practice (addendum l): help level per exercise group
+    /// ("interval_identify:P5,P8"), the same fading rule as "find the one"
+    pub help: BTreeMap<String, FindOneHelp>,
+}
+
+impl Default for EarSettings {
+    fn default() -> Self {
+        Self {
+            answer_source: "screen".into(),
+            instrument: "guitar".into(),
+            help: BTreeMap::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -275,6 +420,64 @@ impl Default for FeelSettings {
     }
 }
 
+/// How the rhythm exercises say the time (S7, docs/research/10-counting-aloud.md).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum CountingStyle {
+    /// "1 e & a"
+    #[default]
+    Numbers,
+    /// "ta ka di mi"
+    Takadimi,
+    /// "ta ka", "ta ki ta" groups
+    Konnakol,
+    /// Italian words ("dón-do-la")
+    WordsIt,
+    /// English words ("pine-ap-ple")
+    WordsEn,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CountingSettings {
+    pub style: CountingStyle,
+    /// say the count along with clicks before each tap exercise
+    pub count_along: bool,
+    /// show the rhythm's notes on the staff in read-and-tap and listen-and-repeat
+    pub show_notes: bool,
+    /// find the one, fading help per meter id (owner addendum 2026-11-30e)
+    pub find_one_help: BTreeMap<String, FindOneHelp>,
+}
+
+/// Help level of "find the one" for one meter: 3 = most help … 0 = none. `streak`
+/// counts passed items in a row (> 0) or failed ones (< 0) at this level.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FindOneHelp {
+    pub level: u8,
+    pub streak: i8,
+}
+
+impl Default for FindOneHelp {
+    fn default() -> Self {
+        Self {
+            level: 3,
+            streak: 0,
+        }
+    }
+}
+
+impl Default for CountingSettings {
+    fn default() -> Self {
+        Self {
+            style: CountingStyle::default(),
+            count_along: true,
+            show_notes: true,
+            find_one_help: BTreeMap::new(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum LogLevel {
@@ -296,6 +499,9 @@ pub struct Settings {
     pub audio: AudioSettings,
     pub midi: MidiSettings,
     pub feel: FeelSettings,
+    pub counting: CountingSettings,
+    pub mic: MicSettings,
+    pub ear: EarSettings,
     pub a4_hz: f32,
     pub daily_goal_xp: u32,
     pub reduced_motion: bool,
@@ -313,6 +519,9 @@ impl Default for Settings {
             audio: AudioSettings::default(),
             midi: MidiSettings::default(),
             feel: FeelSettings::default(),
+            counting: CountingSettings::default(),
+            mic: MicSettings::default(),
+            ear: EarSettings::default(),
             a4_hz: 440.0,
             daily_goal_xp: 20,
             reduced_motion: false,
@@ -327,6 +536,29 @@ impl Settings {
         self.schema = SETTINGS_SCHEMA;
         self.a4_hz = self.a4_hz.clamp(430.0, 450.0).round();
         self.audio.buffer_frames = self.audio.buffer_frames.clamp(128, 1024);
+        if !crate::exercises::answer_input::SOURCES.contains(&self.ear.answer_source.as_str()) {
+            self.ear.answer_source = "screen".into();
+        }
+        if !["guitar", "bass", "keys"].contains(&self.ear.instrument.as_str()) {
+            self.ear.instrument = "guitar".into();
+        }
+        self.audio
+            .input_rates
+            .retain(|_, r| crate::audio::devices::STANDARD_RATES.contains(r));
+        for h in self.ear.help.values_mut() {
+            h.level = h.level.min(3);
+            h.streak = h.streak.clamp(-2, 2);
+        }
+        for h in self.counting.find_one_help.values_mut() {
+            h.level = h.level.min(3);
+            h.streak = h.streak.clamp(-2, 2);
+        }
+        for p in self.mic.rhythm.values_mut() {
+            p.low_hz = p.low_hz.clamp(20.0, 16000.0);
+            p.high_hz = p.high_hz.clamp(p.low_hz * 1.5, 20000.0);
+            p.min_db = p.min_db.clamp(-80.0, -3.0);
+            p.latency_ms = p.latency_ms.clamp(-50.0, 250.0);
+        }
         if !matches!(self.daily_goal_xp, 10 | 20 | 30 | 50) {
             self.daily_goal_xp = 20;
         }
@@ -508,6 +740,13 @@ mod tests {
         let mut s2 = s.clone();
         s2.a4_hz = 442.0;
         s2.note_naming = NoteNaming::Letters;
+        s2.counting.find_one_help.insert(
+            "7-8-223".into(),
+            FindOneHelp {
+                level: 2,
+                streak: -1,
+            },
+        );
         save_settings(&d, &s2).unwrap();
         assert_eq!(load_settings(&d).unwrap().0, s2);
     }
@@ -536,6 +775,16 @@ mod tests {
         .sanitized();
         assert_eq!(s.a4_hz, 450.0);
         assert_eq!(s.daily_goal_xp, 20);
+        let mut s = Settings::default();
+        s.counting.find_one_help.insert(
+            "4-4".into(),
+            FindOneHelp {
+                level: 9,
+                streak: 40,
+            },
+        );
+        let h = s.sanitized().counting.find_one_help["4-4"];
+        assert_eq!((h.level, h.streak), (3, 2));
     }
 
     #[test]
@@ -544,6 +793,29 @@ mod tests {
         let m = migrate_settings(raw);
         assert_eq!(m["a4Hz"], 432.0);
         assert_eq!(m["schema"], 1);
+    }
+
+    #[test]
+    fn input_rate_settings_are_per_device_and_sanitized() {
+        // settings written before CR-01 have no inputRates: defaults to Automatica everywhere
+        let old =
+            serde_json::json!({"schema": 1, "audio": {"inputDevice": "Yeti", "bufferFrames": 512}});
+        let s: Settings = serde_json::from_value(migrate_settings(old)).unwrap();
+        assert!(s.audio.input_rates.is_empty());
+        let mut s = s;
+        s.audio.input_rates.insert("Yeti".into(), 44_100);
+        s.audio.input_rates.insert("Broken".into(), 12_345); // not a standard rate
+        let s = s.sanitized();
+        assert_eq!(s.audio.input_rates.len(), 1);
+        assert_eq!(s.audio.input_rates["Yeti"], 44_100);
+        let json = serde_json::to_value(&s).unwrap();
+        assert_eq!(json["audio"]["inputRates"]["Yeti"], 44_100);
+        // the change is logged as settings.change with the device in the path
+        let d = settings_diff(&Settings::default(), &s);
+        assert!(
+            d.iter()
+                .any(|(p, _, to)| p == "audio.inputRates.Yeti" && to == 44_100)
+        );
     }
 
     #[test]

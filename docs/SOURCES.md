@@ -89,7 +89,7 @@ Every theory claim in `docs/` and every lesson in `content/` cites one or more I
 | --- | --- | --- | --- | --- | --- |
 | S61 | Wikipedia — Spaced repetition | https://en.wikipedia.org/wiki/Spaced_repetition | CC BY-SA 4.0 | Expanding intervals, error-driven review | web 2026-11-28 |
 | S62 | Wikipedia — Leitner system | https://en.wikipedia.org/wiki/Leitner_system | CC BY-SA 4.0 | Box-based scheduling (v1 algorithm) | web 2026-11-28 |
-| S63 | Open Spaced Repetition — FSRS | https://github.com/open-spaced-repetition | MIT (implementations; fsrs-rs reported BSD-3 — check) | Candidate v2 scheduler (D-05) | web 2026-11-28 |
+| S63 | Open Spaced Repetition — FSRS | https://github.com/open-spaced-repetition | MIT (implementations; fsrs-rs reported BSD-3 — check) | Scheduler (D-05). Phase 3 S3: own FSRS-5 implementation (`src-tauri/src/review.rs`, default weights, retention 0.9) from the published model; no FSRS crate is bundled, so its licence does not apply | web 2026-11-28 |
 
 ## F. Technology stack
 
@@ -105,7 +105,7 @@ Every theory claim in `docs/` and every lesson in `content/` cites one or more I
 | S77 | MDN — AudioContext.baseLatency / outputLatency | https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/baseLatency | CC BY-SA 2.5 | Web Audio latency model (reason to avoid webview audio) | web 2026-11-28 |
 | S78 | WebKit Bugzilla 214258 — latencyHint / underruns | https://bugs.webkit.org/show_bug.cgi?id=214258 | WebKit terms | WebKit Web Audio limitations | web 2026-11-28 |
 | S79 | Svelte releases (5.57.3, Oct 2026) | https://endoflife.date/svelte | CC BY-SA 4.0 (endoflife.date) | Current Svelte 5 line | web 2026-11-28 |
-| S80 | VexFlow on npm (5.0.0, MIT) | https://www.npmjs.com/package/vexflow | MIT | Notation rendering library (Phase 3) | web 2026-11-28 |
+| S80 | VexFlow on npm (5.0.0, MIT) | https://www.npmjs.com/package/vexflow | MIT | Notation rendering library (Phase 3). S4: pinned exactly to 5.0.0 (March 2025). 5.1.0–5.11.0 were all published 16–24 Nov 2026 by the original author; they are too recent to adopt now, so an upgrade will be reviewed later. Bundled fonts: see THIRD_PARTY.md | web 2026-11-28, npm 2026-11-29 |
 | S81 | AppImage documentation | https://docs.appimage.org/ | MIT (docs) | Executable bit, FUSE requirement | web 2026-11-28 |
 | S82 | Apple — Open a Mac app from an unknown developer | https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac | Apple docs terms | Gatekeeper caveat for unsigned builds | web 2026-11-28 |
 | S83 | Wails Windows guide (WebView2 embed bootstrapper ≈150 kB) | https://wails.io/docs/guides/windows | MIT | Comparison data point for stack choice | web 2026-11-28 |
@@ -163,3 +163,32 @@ Sources for `docs/research/09-score-import-live-input.md`. OMR engines and model
 | S121 | pykeio/ort — Rust wrapper for ONNX Runtime | https://github.com/pykeio/ort | Apache-2.0 OR MIT | Alternative runtime (native ONNX Runtime library) | web 2026-11-29 |
 | S122 | midir — cross-platform MIDI I/O for Rust | https://github.com/Boddlnagg/midir | MIT | MIDI note events for CR-02 (already chosen for D-14) | web 2026-11-29 |
 | S123 | Fujishima, "Realtime Chord Recognition of Musical Sound" (ICMC 1999), summary by J. O. Smith (CCRMA) | https://ccrma.stanford.edu/~jos/mus423h/Real_Time_Chord_Recognition_Musical.html | Cited only | Pitch-class profile (chroma) + template matching for live chord recognition (CR-03 level 1) | web 2026-11-29 |
+
+## I. Counting aloud (added 2026-11-29: owner request, rhythm guidance)
+
+Sources for `docs/research/10-counting-aloud.md`. Words and syllables are common teaching practice; the app's word lists are original choices informed by them.
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S124 | Wikipedia — Counting (music) | https://en.wikipedia.org/wiki/Counting_(music) | CC BY-SA 4.0 | "1 e & a" counting, words assigned to rhythms | web 2026-11-29 |
+| S125 | Wikipedia — Takadimi | https://en.wikipedia.org/wiki/Takadimi | CC BY-SA 4.0 | Beat-function syllables ta / ta di / ta ka di mi / ta ki da | web 2026-11-29 |
+| S126 | Hoffman, Pelto, White, "Takadimi: A Beat-Oriented System of Rhythm Pedagogy", Journal of Music Theory Pedagogy 10 (1996) | https://musescore.org/sites/musescore.org/files/2024-10/Takadimi%20Article.pdf | Cited only | Syllables mark positions in the beat; ties and rests do not change them | web 2026-11-29 |
+| S127 | Wikipedia — Konnakol | https://en.wikipedia.org/wiki/Konnakol | CC BY-SA 4.0 | Group syllables ta ka (2), ta ki ta (3), ta ka di mi (4), ta di ki na tom (5) | web 2026-11-29 |
+| S128 | LibreTexts — Do You Want to Major in Music?, 5.03 Counting Systems | https://human.libretexts.org/Bookshelves/Music/Music_Education_and_Training/Do_You_Want_to_Major_in_Music_(Wilson_and_Royston)/05%3A_Aural_Skills/5.03%3A_Counting_Systems | Open textbook (cited only) | Kodály (ta, ti-ti, tri-o-la) and Gordon (du de, du da di) syllables | web 2026-11-29 |
+| S129 | Instructables — How to Count Rhythms Much Easier by Using Words | https://www.instructables.com/How-to-Count-Rhythms-Much-Easier-by-Using-Words | Cited only | Word mnemonics (pineapple, watermelon) | web 2026-11-29 |
+| S130 | M. Pierluca, "Homo loquens" (Università di Macerata, course slides) | https://docenti.unimc.it/maria.pierluca/teaching/2024/31320/files/homo-loquens.pdf | Cited only | Italian words by stress: sdrucciole = terzina, quartina di semicrome; piane = duina di crome | web 2026-11-29 |
+| S131 | Soundbrenner — How to count 7/8 | https://www.soundbrenner.com/blogs/articles/7-8 | Cited only | 2+2+3 / 3+2+2 / 2+3+2 groupings, counting group starts | web 2026-11-29 |
+| S132 | Modern Drummer — Progressive Drumming Essentials, Part 4: How to Feel Odd Subdivisions | https://www.moderndrummer.com/2015/08/video-lesson-progressive-drumming-essentials-part-4-how-to-feel-odd-subdivisions/ | Cited only | Count every subdivision out loud first, then only quarter notes | web 2026-11-29 |
+| S133 | Cursa — Subdivision Awareness and Click-Layer Practice | https://cursa.app/en/page/subdivision-awareness-and-click-layer-practice | Cited only | "1 trip let" counting, swing on "1" and "let", counting aloud with the click | web 2026-11-29 |
+| S134 | Edizioni Eufonia — Esercizi ritmici (PDF) | https://edizionieufonia.it/wp-content/uploads/pdf/esercizi_ritmici.pdf | Cited only | Beat with the hand, say the rhythm with a syllable, rests silent, metronome from the start | web 2026-11-29 |
+
+## J. Rhythm hits from the microphone (added 2026-12-02: owner addendum h, S7b)
+
+Sources for `docs/research/11-mic-onsets.md`. The presets' bands and levels are design choices refined by the learner's calibration.
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S135 | Bello, Daudet, Abdallah, Duxbury, Davies, Sandler, "A Tutorial on Onset Detection in Music Signals", IEEE Trans. Speech and Audio Processing 13(5):1035–1047 (2005), doi:10.1109/TSA.2005.851998 | https://doi.org/10.1109/TSA.2005.851998 | Cited only | Detection function + peak picking, adaptive threshold, energy methods for percussive onsets | web 2026-12-02 |
+| S136 | R. Bristow-Johnson, "Audio EQ Cookbook", W3C Working Group Note (2021) | https://www.w3.org/TR/audio-eq-cookbook/ | W3C document licence (cited only) | Biquad low-pass / high-pass / band-pass coefficients | web 2026-12-02 |
+| S137 | S. Dixon, "Onset Detection Revisited", Proc. DAFx-06, Montreal (2006) | https://dafx.de/paper-archive/details/_kscRgr98aSFW4l-j1YJuA | Cited only | Spectral and phase onset functions for soft, tonal onsets (not needed for percussive hits) | web 2026-12-02 |
+

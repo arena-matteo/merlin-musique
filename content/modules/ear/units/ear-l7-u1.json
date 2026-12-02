@@ -1,0 +1,366 @@
+{
+  "$schema": "../../../schema/unit.schema.json",
+  "schemaVersion": "1.0.0",
+  "id": "ear-l7-u1",
+  "module": "ear",
+  "level": "ear-l7",
+  "title": {
+    "it": "Ascoltare in tempi dispari",
+    "en": "Listening in odd meters"
+  },
+  "description": {
+    "it": "Basso, riff e giri armonici sopra groove in 7/8, 5/4 e 5/8.",
+    "en": "Bass, riffs and progressions over 7/8, 5/4 and 5/8 grooves."
+  },
+  "prerequisites": [
+    "ear-l6-u2"
+  ],
+  "skills": [
+    "odd:bass",
+    "odd:riff",
+    "odd:progression"
+  ],
+  "lessons": [
+    {
+      "id": "ear-l7-u1-l1",
+      "order": 1,
+      "title": {
+        "it": "Il basso in 7/8",
+        "en": "Bass in 7/8"
+      },
+      "goal": {
+        "it": "Seguire la fondamentale quando la battuta è 2+2+3.",
+        "en": "Follow the root when the bar is 2+2+3."
+      },
+      "minutes": 5,
+      "sources": [
+        "S24",
+        "S14"
+      ],
+      "prerequisites": [],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Sette ottavi, tre gruppi",
+            "en": "Seven eighths, three groups"
+          },
+          "body": {
+            "it": "In 7/8 la battuta è fatta di gruppi da 2 e da 3 (qui 2+2+3). Il basso torna sulla fondamentale a ogni battuta: contala sul primo gruppo e il resto del giro si ritrova.",
+            "en": "In 7/8 the bar is built from groups of 2 and 3 (here 2+2+3). The bass comes back to the root every bar: count it on the first group and the rest of the line falls into place."
+          },
+          "generator": {
+            "ref": "bass.line",
+            "params": {
+              "templates": [
+                "root-5-oct"
+              ],
+              "keys": [
+                "E",
+                "A",
+                "D"
+              ],
+              "progression": "vamp-i7",
+              "groove": "odd-7-8-223",
+              "scale": "dorian"
+            }
+          }
+        },
+        {
+          "id": "degrees",
+          "type": "scale_degree_identify",
+          "prompt": {
+            "it": "Che grado è, sopra il 7/8?",
+            "en": "Which degree, over the 7/8?"
+          },
+          "generator": {
+            "ref": "pitch.scale_degree",
+            "params": {
+              "scale": "minor-penta",
+              "degrees": [
+                "1",
+                "b3",
+                "4",
+                "5",
+                "b7"
+              ],
+              "keys": [
+                "E",
+                "A",
+                "D"
+              ],
+              "groove": "odd-7-8-223"
+            }
+          },
+          "items": 6,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.degree_confused",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "dict",
+          "type": "bassline_dictation",
+          "prompt": {
+            "it": "Scrivi i gradi della linea di basso.",
+            "en": "Write the degrees of the bass line."
+          },
+          "generator": {
+            "ref": "bass.dictation",
+            "params": {
+              "templates": [
+                "root-5-oct",
+                "root-octave"
+              ],
+              "keys": [
+                "E",
+                "A"
+              ],
+              "progression": "vamp-i7",
+              "groove": "odd-7-8-322",
+              "answer": "degrees"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.75
+          },
+          "feedback": [
+            "ear.bass_note_wrong",
+            "general.try_slow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l7-u1-l2",
+      "order": 2,
+      "title": {
+        "it": "Riff in 5/4 e 5/8",
+        "en": "Riffs in 5/4 and 5/8"
+      },
+      "goal": {
+        "it": "Dettare riff pentatonici in battute da cinque.",
+        "en": "Take down pentatonic riffs in bars of five."
+      },
+      "minutes": 5,
+      "sources": [
+        "S24",
+        "S32"
+      ],
+      "prerequisites": [
+        "ear-l7-u1-l1"
+      ],
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Cinque è tre più due",
+            "en": "Five is three plus two"
+          },
+          "body": {
+            "it": "Un 5/8 si sente come un gruppo lungo e uno corto (3+2); un 5/4 come quattro battiti più uno in più. Il riff parte sempre sull'1: aggancialo lì.",
+            "en": "A 5/8 feels like one long group and one short (3+2); a 5/4 like four beats plus one extra. The riff always starts on 1: lock onto it there."
+          },
+          "generator": {
+            "ref": "pitch.riff",
+            "params": {
+              "scale": "minor-penta",
+              "lengthMin": 3,
+              "lengthMax": 4,
+              "keys": [
+                "E",
+                "A"
+              ],
+              "instrument": "bass",
+              "groove": "odd-5-8-32"
+            }
+          }
+        },
+        {
+          "id": "riff54",
+          "type": "melodic_dictation",
+          "prompt": {
+            "it": "Scrivi i gradi del riff in 5/4.",
+            "en": "Write the degrees of the riff in 5/4."
+          },
+          "generator": {
+            "ref": "pitch.riff",
+            "params": {
+              "scale": "minor-penta",
+              "lengthMin": 3,
+              "lengthMax": 4,
+              "keys": [
+                "E",
+                "A",
+                "D"
+              ],
+              "instrument": "bass",
+              "answer": "degrees",
+              "groove": "odd-5-4"
+            }
+          },
+          "items": 4,
+          "pass": {
+            "minAccuracy": 0.75
+          },
+          "feedback": [
+            "ear.bass_note_wrong",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "riff58",
+          "type": "melodic_dictation",
+          "prompt": {
+            "it": "Scrivi i gradi del riff in 5/8.",
+            "en": "Write the degrees of the riff in 5/8."
+          },
+          "generator": {
+            "ref": "pitch.riff",
+            "params": {
+              "scale": "minor-penta",
+              "lengthMin": 3,
+              "lengthMax": 4,
+              "keys": [
+                "E",
+                "A",
+                "D"
+              ],
+              "instrument": "bass",
+              "answer": "degrees",
+              "groove": "odd-5-8-32"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.75
+          },
+          "feedback": [
+            "ear.bass_note_wrong",
+            "general.try_slow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ear-l7-u1-l3",
+      "order": 3,
+      "title": {
+        "it": "Checkpoint: giri in tempi dispari",
+        "en": "Checkpoint: progressions in odd meters"
+      },
+      "goal": {
+        "it": "Riconoscere e scrivere giri armonici in 7/8 e 5/4.",
+        "en": "Recognise and write progressions in 7/8 and 5/4."
+      },
+      "minutes": 5,
+      "sources": [
+        "S24",
+        "S43"
+      ],
+      "prerequisites": [
+        "ear-l7-u1-l2"
+      ],
+      "checkpoint": true,
+      "exercises": [
+        {
+          "id": "intro",
+          "type": "concept_card",
+          "prompt": {
+            "it": "Un accordo per battuta",
+            "en": "One chord per bar"
+          },
+          "body": {
+            "it": "Anche in 7/8 l'accordo cambia sull'1, dove il basso suona la fondamentale. Segui il basso battuta per battuta, come in 4/4.",
+            "en": "In 7/8 too the chord changes on 1, where the bass plays the root. Follow the bass bar by bar, as in 4/4."
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "soul-I-IV"
+              ],
+              "keys": [
+                "E",
+                "A"
+              ],
+              "groove": "odd-7-8-223"
+            }
+          }
+        },
+        {
+          "id": "prog",
+          "type": "progression_identify",
+          "prompt": {
+            "it": "Che giro è, in 7/8?",
+            "en": "Which progression, in 7/8?"
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "vamp-i7-IV7",
+                "soul-I-IV",
+                "blues-I-IV-V"
+              ],
+              "answer": "choice",
+              "keys": [
+                "E",
+                "A",
+                "D"
+              ],
+              "groove": "odd-7-8-223"
+            }
+          },
+          "items": 5,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "general.try_slow"
+          ]
+        },
+        {
+          "id": "dict",
+          "type": "progression_dictation",
+          "prompt": {
+            "it": "Scrivi i numeri romani del giro in 5/4 (es. I IV).",
+            "en": "Write the Roman numerals of the 5/4 progression (e.g. I IV)."
+          },
+          "generator": {
+            "ref": "harmony.progression",
+            "params": {
+              "progressions": [
+                "soul-I-IV",
+                "vamp-i7-IV7",
+                "vamp-I7-IV7"
+              ],
+              "answer": "numerals",
+              "keys": [
+                "E",
+                "A",
+                "D"
+              ],
+              "groove": "odd-5-4"
+            }
+          },
+          "items": 3,
+          "pass": {
+            "minAccuracy": 0.8
+          },
+          "feedback": [
+            "ear.progression_confused",
+            "general.try_slow"
+          ]
+        }
+      ]
+    }
+  ]
+}

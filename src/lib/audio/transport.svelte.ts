@@ -11,6 +11,17 @@ export interface TransportBackend {
   setVolume(v: number): Promise<void>;
 }
 
+/** A view that owns the toolbar BPM for a while (a lesson item plays at its own tempo). */
+export interface TempoOverride {
+  /** the exercise tempo, always in quarter notes (♩) — owner, 2026-12-02 */
+  bpm: number;
+  /** x/8 meters: the 8th pulse the exercise plays at (shown as "♪ = …") */
+  eighthBpm?: number;
+  /** highest quarter-note tempo the exercise accepts */
+  max?: number;
+  set(bpm: number, via: string): void;
+}
+
 export const BPM_MIN = 30;
 export const BPM_MAX = 300;
 
@@ -22,6 +33,8 @@ class Transport {
   /** 0…1 peak of the selected input (tuner), updated by the input store. */
   inputLevel = $state(0);
   backend: TransportBackend | null = null;
+  /** while set, the toolbar BPM shows and changes this tempo instead of the metronome's */
+  override = $state<TempoOverride | null>(null);
 
   async toggle(via: string): Promise<void> {
     if (this.playing) await this.stop(via);

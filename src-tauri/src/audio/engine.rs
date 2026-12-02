@@ -6,14 +6,18 @@
 //! sample-accurately, and publishes events (beats, tempo, stop) through another
 //! ring. Nothing in `process` allocates or locks.
 
+use super::phrase::{Phrase, PhraseKind};
 use super::samples::{SampleKit, SampleVoices};
 use super::synth::{Sound, Voice, VoicePool};
+use super::synth_palette::PitchedPool;
 use crate::logging::{RtLog, RtLogProducer, Source};
 use crate::sequencer::{SeqEvent, SeqParams, Sequencer};
 use crate::storage::LogLevel;
 use std::sync::Arc;
 
 pub const MAX_VOICES: usize = 48;
+/// Pitched voices (bass, EP, guitar) for exercise phrases.
+pub const MAX_PITCHED: usize = 24;
 const MAX_HITS_PER_BLOCK: usize = 256;
 pub const COMMAND_CAPACITY: usize = 256;
 pub const EVENT_CAPACITY: usize = 1024;
@@ -40,6 +44,18 @@ pub enum Command {
     StopTone,
     /// Use samples for these sounds (D-09); `None` = synthesized only.
     SetKit(Option<Arc<SampleKit>>),
+    /// Play an exercise phrase `delay` samples after the next block start (replaces any phrase).
+    PlayPhrase {
+        phrase: Arc<Phrase>,
+        delay: u32,
+    },
+    StopPhrase,
+}
+
+/// Shared data the callback is done with, dropped on the event thread.
+pub enum Garbage {
+    Kit(Arc<SampleKit>),
+    Phrase(Arc<Phrase>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -68,6 +84,16 @@ pub enum EngineEvent {
     Clock {
         rendered: u64,
     },
+    PhraseStarted {
+        at: u64,
+        id: u64,
+    },
+    /// `completed` = false when stopped or replaced.
+    PhraseEnded {
+        at: u64,
+        id: u64,
+        completed: bool,
+    },
 }
 
 pub struct EngineCore {
@@ -75,7 +101,7 @@ pub struct EngineCore {
     commands: rtrb::Consumer<Command>,
     events: rtrb::Producer<EngineEvent>,
     /// Old sample kits go back to a normal thread to be dropped (no free in the callback).
-    trash: rtrb::Producer<Arc<SampleKit>>,
+    trash: rtrb::Producer<Garbage>,
     seq: Sequencer,
     voices: VoicePool<MAX_VOICES>,
     samples: SampleVoices,
@@ -88,12 +114,18 @@ pub struct EngineCore {
     rt_log: Option<RtLogProducer>,
     clock_every: u32,
     blocks: u32,
+    pitched: PitchedPool<MAX_PITCHED>,
+    phrase: Option<Arc<Phrase>>,
+    phrase_start: u64,
+    phrase_cursor: usize,
+    phrase_pending: bool,
+    phrase_hits: [(u64, usize); MAX_HITS_PER_BLOCK],
 }
 
 pub struct EngineHandles {
     pub commands: rtrb::Producer<Command>,
     pub events: rtrb::Consumer<EngineEvent>,
-    pub trash: rtrb::Consumer<Arc<SampleKit>>,
+    pub trash: rtrb::Consumer<Garbage>,
 }
 
 impl EngineCore {
@@ -118,6 +150,12 @@ impl EngineCore {
             rt_log,
             clock_every: (sample_rate / 256 / 30).max(1), // ≈30 clock events/s at 256 frames
             blocks: 0,
+            pitched: PitchedPool::default(),
+            phrase: None,
+            phrase_start: 0,
+            phrase_cursor: 0,
+            phrase_pending: false,
+            phrase_hits: [(0, 0); MAX_HITS_PER_BLOCK],
         };
         (
             core,
@@ -177,14 +215,41 @@ impl EngineCore {
                 Command::StopTone => self.voices.release_tones(),
                 Command::SetKit(kit) => {
                     self.samples.silence();
-                    if let Some(old) = std::mem::replace(&mut self.kit, kit)
-                        && let Err(rtrb::PushError::Full(old)) = self.trash.push(old)
-                    {
-                        // trash ring full: keep the old kit alive rather than free it here
-                        std::mem::forget(old);
+                    if let Some(old) = std::mem::replace(&mut self.kit, kit) {
+                        self.discard(Garbage::Kit(old));
                     }
                 }
+                Command::PlayPhrase { phrase, delay } => {
+                    self.end_phrase(false);
+                    self.phrase_start = self.pos + delay as u64;
+                    self.phrase_cursor = 0;
+                    self.phrase_pending = true;
+                    self.phrase = Some(phrase);
+                }
+                Command::StopPhrase => {
+                    self.end_phrase(false);
+                    self.pitched.release_all();
+                }
             }
+        }
+    }
+
+    /// Hand shared data back to a normal thread; if the ring is full, leak it
+    /// rather than free it in the callback.
+    fn discard(&mut self, g: Garbage) {
+        if let Err(rtrb::PushError::Full(g)) = self.trash.push(g) {
+            std::mem::forget(g);
+        }
+    }
+
+    fn end_phrase(&mut self, completed: bool) {
+        if let Some(p) = self.phrase.take() {
+            let (at, id) = (self.pos, p.id);
+            if !self.phrase_pending {
+                self.send(EngineEvent::PhraseEnded { at, id, completed });
+            }
+            self.phrase_pending = false;
+            self.discard(Garbage::Phrase(p));
         }
     }
 
@@ -267,12 +332,35 @@ impl EngineCore {
         for e in beat_events.iter().take(nb).flatten() {
             self.send(*e);
         }
+
+        // phrase events due in this block
+        let mut np = 0usize;
+        if let Some(p) = self.phrase.as_ref() {
+            if self.phrase_pending && self.phrase_start < end {
+                self.phrase_pending = false;
+                self.phrase_start = self.phrase_start.max(start);
+                let (at, id) = (self.phrase_start, p.id);
+                let _ = self.events.push(EngineEvent::PhraseStarted { at, id });
+            }
+            if !self.phrase_pending {
+                while self.phrase_cursor < p.events.len() && np < MAX_HITS_PER_BLOCK {
+                    let at = self.phrase_start + p.events[self.phrase_cursor].at;
+                    if at >= end {
+                        break;
+                    }
+                    self.phrase_hits[np] = (at.max(start), self.phrase_cursor);
+                    np += 1;
+                    self.phrase_cursor += 1;
+                }
+            }
+        }
         if overflow {
             self.rt(LogLevel::Warn, "audio.hit_overflow", n as f64, 0.0);
         }
 
         let sr = self.sr as f32;
         let mut h = 0usize;
+        let mut hp = 0usize;
         // one-pole smoothing of the master volume (≈5 ms) to avoid zipper noise
         let k = 1.0 - (-1.0 / (0.005 * sr)).exp();
         for f in 0..frames {
@@ -282,9 +370,34 @@ impl EngineCore {
                 self.play(sound, gain, accent);
                 h += 1;
             }
+            while hp < np && self.phrase_hits[hp].0 <= t {
+                let idx = self.phrase_hits[hp].1;
+                if let Some(e) = self
+                    .phrase
+                    .as_ref()
+                    .and_then(|p| p.events.get(idx))
+                    .copied()
+                {
+                    match e.kind {
+                        PhraseKind::Note {
+                            instrument,
+                            midi,
+                            gain,
+                            hold,
+                        } => self.pitched.play(instrument, midi, gain, hold, sr),
+                        PhraseKind::Hit {
+                            sound,
+                            gain,
+                            accent,
+                        } => self.play(sound, gain, accent),
+                    }
+                }
+                hp += 1;
+            }
             self.gain += k * (self.volume - self.gain);
             let kit = self.kit.as_deref();
-            let s = (self.voices.next(sr) + self.samples.next(kit)) * self.gain;
+            let s =
+                (self.voices.next(sr) + self.samples.next(kit) + self.pitched.next(sr)) * self.gain;
             // soft clip keeps peaks below 0 dBFS without hard distortion
             let y = s.clamp(-1.5, 1.5);
             let y = y - y * y * y / 6.75;
@@ -293,6 +406,13 @@ impl EngineCore {
             }
         }
         self.pos = end;
+        if let Some(p) = self.phrase.as_ref()
+            && !self.phrase_pending
+            && self.phrase_cursor >= p.events.len()
+            && end >= self.phrase_start + p.length
+        {
+            self.end_phrase(true);
+        }
         self.blocks = self.blocks.wrapping_add(1);
         if self.blocks.is_multiple_of(self.clock_every) {
             self.send(EngineEvent::Clock { rendered: end });
@@ -520,5 +640,146 @@ mod tests {
         };
         assert!(peak(0.0) < 1e-3);
         assert!(peak(0.25) < peak(1.0));
+    }
+
+    fn note_phrase(events: Vec<(u64, PhraseKind)>, length: u64) -> Arc<Phrase> {
+        Arc::new(Phrase {
+            id: 7,
+            events: events
+                .into_iter()
+                .map(|(at, kind)| crate::audio::phrase::PhraseEvent { at, kind })
+                .collect(),
+            length,
+            beat_samples: 24_000.0,
+            lead_in: 0,
+        })
+    }
+
+    #[test]
+    fn synth_palette_phrase_plays_on_exact_samples_and_reports_end() {
+        use crate::audio::synth_palette::Instrument;
+        let note = |instrument, midi| PhraseKind::Note {
+            instrument,
+            midi,
+            gain: 0.8,
+            hold: 6_000,
+        };
+        let all = vec![
+            (0, note(Instrument::Bass, 40)),
+            (24_000, note(Instrument::Ep, 60)),
+            (48_000, note(Instrument::Guitar, 52)),
+            (
+                72_000,
+                PhraseKind::Hit {
+                    sound: Sound::Snare,
+                    gain: 0.8,
+                    accent: false,
+                },
+            ),
+        ];
+        let play = |events: Vec<(u64, PhraseKind)>| {
+            let (mut core, mut h) = engine();
+            h.commands
+                .push(Command::PlayPhrase {
+                    phrase: note_phrase(events, 96_000),
+                    delay: 100,
+                })
+                .ok();
+            let y = render(&mut core, 2.5, 333);
+            (y, h)
+        };
+        let (y, mut h) = play(all.clone());
+        // each event starts exactly at its sample: the output first differs there
+        // from the same phrase without that event
+        for k in 0..all.len() {
+            let mut without = all.clone();
+            without.remove(k);
+            let (z, _) = play(without);
+            let first = y.iter().zip(&z).position(|(a, b)| a != b).unwrap_or(0);
+            // pitched voices start from zero amplitude, so they differ one sample later
+            let at = 100 + all[k].0 as usize;
+            assert!((at..=at + 1).contains(&first), "event {k}: {first} vs {at}");
+        }
+        assert!(y.iter().all(|s| s.is_finite() && s.abs() <= 1.0));
+        let mut ev = Vec::new();
+        while let Ok(e) = h.events.pop() {
+            if matches!(
+                e,
+                EngineEvent::PhraseStarted { .. } | EngineEvent::PhraseEnded { .. }
+            ) {
+                ev.push(e);
+            }
+        }
+        assert_eq!(ev[0], EngineEvent::PhraseStarted { at: 100, id: 7 });
+        assert!(matches!(
+            ev[1],
+            EngineEvent::PhraseEnded {
+                id: 7,
+                completed: true,
+                ..
+            }
+        ));
+        // the finished phrase goes back to a normal thread to be freed
+        assert!(matches!(h.trash.pop(), Ok(Garbage::Phrase(_))));
+    }
+
+    #[test]
+    fn synth_palette_phrase_stop_and_replace_without_allocating() {
+        use crate::audio::synth_palette::Instrument;
+        let (mut core, mut h) = engine();
+        let mut buf = vec![0.0f32; 256 * 2];
+        core.process(&mut buf, 2);
+        let long: Vec<(u64, PhraseKind)> = (0..200)
+            .map(|i| {
+                (
+                    i * 600,
+                    PhraseKind::Note {
+                        instrument: Instrument::ALL[i as usize % 4],
+                        midi: 40 + (i % 24) as i32,
+                        gain: 0.6,
+                        hold: 2_000,
+                    },
+                )
+            })
+            .collect();
+        let a = note_phrase(long.clone(), 200 * 600);
+        let b = note_phrase(long, 200 * 600);
+        h.commands
+            .push(Command::PlayPhrase {
+                phrase: a,
+                delay: 0,
+            })
+            .ok();
+        let ((), allocs) = alloc_counter::count(|| {
+            for k in 0..600 {
+                if k == 100 {
+                    h.commands
+                        .push(Command::PlayPhrase {
+                            phrase: b.clone(),
+                            delay: 0,
+                        })
+                        .ok();
+                }
+                if k == 300 {
+                    h.commands.push(Command::StopPhrase).ok();
+                }
+                core.process(&mut buf, 2);
+            }
+        });
+        // the command pushes above clone an Arc (no allocation); the callback must not allocate
+        assert_eq!(allocs, 0, "phrase playback allocated {allocs} times");
+        let mut ended = 0;
+        while let Ok(e) = h.events.pop() {
+            if let EngineEvent::PhraseEnded { completed, .. } = e {
+                assert!(!completed);
+                ended += 1;
+            }
+        }
+        assert_eq!(ended, 2, "replaced and stopped");
+        let mut freed = 0;
+        while h.trash.pop().is_ok() {
+            freed += 1;
+        }
+        assert_eq!(freed, 2);
     }
 }
