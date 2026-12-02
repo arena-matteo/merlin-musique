@@ -7,6 +7,7 @@ import { track } from '../log';
 import * as api from '../exercises/api';
 import type { Item, LessonProgress, LessonView, Localized, Score, UserAnswer } from '../exercises/types';
 import { progress, steps, summarize, type ItemResult, type LessonSummary, type Step } from './flow';
+import { pulseBpm, quarterBpm } from './tempo';
 
 export type Phase = 'idle' | 'loading' | 'item' | 'feedback' | 'summary' | 'error';
 
@@ -26,7 +27,8 @@ class LessonPlayer {
   messages = $state<Record<string, Localized>>({});
   /** the learner skipped the first-run calibration in this session */
   calibrationSkipped = $state(false);
-  /** tempo chosen by the learner for this lesson attempt (toolbar BPM); null = each item's own */
+  /** tempo chosen by the learner for this lesson attempt, in quarter notes (the toolbar
+   *  shows each item's own pulse: 8ths in x/8); null = each item's own */
   tempo = $state<number | null>(null);
   private shownAt = 0;
 
@@ -69,9 +71,10 @@ class LessonPlayer {
     try {
       const ex = lesson.exercises[step.exercise]!;
       let item = await api.nextItem(lesson, ex.id, step.item);
-      // the learner's tempo carries over to the next items of the lesson
-      if (this.tempo !== null && item.material.bpm !== undefined && Math.round(item.material.bpm) !== this.tempo) {
-        item = await api.itemTempo(item.id, this.tempo);
+      // the learner's tempo carries over to the next items of the lesson, in the item's pulse
+      if (this.tempo !== null && item.material.bpm !== undefined) {
+        const bpm = pulseBpm(item.material, this.tempo);
+        if (Math.round(item.material.bpm) !== bpm) item = await api.itemTempo(item.id, bpm);
       }
       this.item = item;
       this.score = null;
@@ -98,7 +101,7 @@ class LessonPlayer {
     const item = this.item;
     if (!item || item.material.bpm === undefined || this.phase !== 'item') return;
     const from = item.material.bpm;
-    this.tempo = bpm;
+    this.tempo = quarterBpm(item.material, bpm);
     track('lesson.tempo', { itemId: item.id, from: Math.round(from), to: bpm, via });
     try {
       const updated = await api.itemTempo(item.id, bpm);

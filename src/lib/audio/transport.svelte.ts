@@ -14,6 +14,8 @@ export interface TransportBackend {
 /** A view that owns the toolbar BPM for a while (a lesson item plays at its own tempo). */
 export interface TempoOverride {
   bpm: number;
+  /** the BPM counts 8ths (x/8 meters) */
+  eighth?: boolean;
   set(bpm: number, via: string): void;
 }
 

@@ -22,6 +22,7 @@
   import MicCalibration from './rhythm/MicCalibration.svelte';
   import MicMeter from './rhythm/MicMeter.svelte';
   import Switch from '../lib/ui/Switch.svelte';
+  import { eighthPulse } from '../lib/lesson/tempo';
 
   let outline = $state<ModuleOutline | null>(null);
   let error = $state<string | null>(null);
@@ -96,6 +97,7 @@
     }
     transport.override = {
       bpm: Math.round(bpm),
+      eighth: eighthPulse(player.item!.material),
       set: (v, via) => {
         void rhythmIO.cancelTake('tempo').then(() => player.setTempo(v, via));
       },

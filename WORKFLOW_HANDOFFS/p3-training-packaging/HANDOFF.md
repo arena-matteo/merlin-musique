@@ -24,6 +24,8 @@
 
 - **S8 PASS** (`report.S8.r1`): ear feedback and style checks (`exercises/ear.rs`), source-independent answers (`exercises/answer_input.rs`, `UserAnswer::Played`), note tracking from the mic (`audio/note_track.rs`, commands `answer_input_open/close`, "note" events). Generator fixes: slash bass, loop-aware chromatic approach, riff rests, guitar voicings ≥ C3, simpler enharmonic roots, odd-meter grooves (D-15). For S9: TS types for `UserAnswer.played` and `ChordEvent.bass`; `bass.dictation` has no `groove` param in content yet.
 
+- Addendum j (`cc2fbae`): ear level ear-l7 "Tempi dispari". Addendum k: lesson tempo carried in quarter notes across meters, toolbar "♪" in x/8. **S9 must wire the toolbar BPM override in the Ear view** (as in `Rhythm.svelte`, with `eighth: eighthPulse(...)`).
+
 ## Known limits / open items
 - Changing meters (4/4|3/4) are shown on the beat grid, not the staff. Cross-bar ties are not drawn.
 - One MIDI latency is shared by all MIDI devices (per-device latency is possible later).

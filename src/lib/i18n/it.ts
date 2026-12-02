@@ -22,6 +22,7 @@ export const it = {
     bpm: "BPM",
     lessonBpm: "Tempo dell'esercizio: cambialo per rallentare o accelerare",
     lessonBpmShort: "BPM esercizio",
+    lessonBpmEighth: "Tempo dell'esercizio in ottavi (♪): in 7/8 e 5/8 il battito è l'ottavo. Cambialo per rallentare o accelerare",
     meter: "Metro",
     volume: "Volume",
     inputLevel: "Livello ingresso",

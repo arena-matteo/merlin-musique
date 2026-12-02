@@ -37,8 +37,8 @@
     >
       {#if transport.playing}<Square size={16} aria-hidden="true" />{:else}<Play size={16} aria-hidden="true" />{/if}
     </button>
-    <label class="field" class:lesson={transport.override !== null} title={transport.override ? app.t('toolbar.lessonBpm') : undefined}>
-      <span class="lbl">{transport.override ? app.t('toolbar.lessonBpmShort') : app.t('toolbar.bpm')}</span>
+    <label class="field" class:lesson={transport.override !== null} title={transport.override ? app.t(transport.override.eighth ? 'toolbar.lessonBpmEighth' : 'toolbar.lessonBpm') : undefined}>
+      <span class="lbl">{transport.override ? app.t('toolbar.lessonBpmShort') : app.t('toolbar.bpm')}{transport.override?.eighth ? ' ♪' : ''}</span>
       <NumberField
         logId={transport.override ? 'toolbar.lesson_bpm' : 'toolbar.bpm'}
         label={transport.override ? app.t('toolbar.lessonBpm') : app.t('toolbar.bpm')}
