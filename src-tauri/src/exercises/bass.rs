@@ -266,7 +266,7 @@ fn line_material(ctx: &mut Ctx) -> Result<(Material, PitchClass), GenError> {
         scale,
         groove,
         meter,
-        bpm: Some(ctx.bpm("bpmMin", "bpmMax", (80, 96))),
+        bpm: Some(shape.pulse_bpm(ctx.bpm("bpmMin", "bpmMax", (80, 96)))),
         bars: Some((total / shape.beats).ceil() as u32),
         notes,
         chords,

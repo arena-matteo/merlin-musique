@@ -70,6 +70,12 @@ impl BarShape {
     pub fn step_beats(&self) -> f64 {
         1.0 / self.steps_per_beat as f64
     }
+
+    /// Ear tempos are chosen as quarter-note BPM; in x/8 meters the beat is the 8th,
+    /// so the material's BPM (which counts the pulse) is twice as fast.
+    pub fn pulse_bpm(&self, quarter_bpm: f64) -> f64 {
+        quarter_bpm * 4.0 / self.steps_per_beat as f64
+    }
 }
 
 // ---- helpers -----------------------------------------------------------------------------
@@ -817,6 +823,10 @@ mod tests {
                     for i in 0..item_count(&ex2) {
                         let it = generate(c, lesson, &ex2, i, 3).expect("generates");
                         let shape = BarShape::of_groove(data, Some(groove));
+                        // x/8: the BPM counts 8ths, so an 8th pulse runs at 160–200
+                        let bpm = it.material.bpm.unwrap_or(0.0);
+                        let quarter = bpm * shape.steps_per_beat as f64 / 4.0;
+                        assert!((60.0..=130.0).contains(&quarter), "{groove}: {bpm} BPM");
                         assert_eq!(
                             it.material.meter.as_deref(),
                             data.patterns.get(groove).map(|p| p.meter.as_str())

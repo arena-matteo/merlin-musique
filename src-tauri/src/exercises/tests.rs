@@ -103,7 +103,11 @@ fn exercises_load_every_lesson_and_score_a_perfect_answer() {
     let c = content();
     assert_eq!(c.manifest.content_version, "0.2.0");
     let lessons: Vec<_> = c.lessons().collect();
-    assert_eq!(lessons.len(), 111, "content 0.2.0 has 111 lessons");
+    assert_eq!(
+        lessons.len(),
+        114,
+        "content 0.2.0 has 114 lessons (ear-l7 odd meters, addendum j)"
+    );
     let mut generated = 0;
     for (unit, lesson) in lessons {
         let view = lesson_view(unit, lesson, 7);

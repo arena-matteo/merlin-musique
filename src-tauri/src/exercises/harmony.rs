@@ -434,7 +434,7 @@ pub fn progression(ctx: &mut Ctx) -> Result<Generated, GenError> {
         key: Some(key),
         groove,
         meter,
-        bpm: Some(ctx.bpm("bpmMin", "bpmMax", (84, 100))),
+        bpm: Some(shape.pulse_bpm(ctx.bpm("bpmMin", "bpmMax", (84, 100)))),
         bars: Some((total / shape.beats).ceil() as u32),
         notes: bass_notes,
         chords: chords.clone(),

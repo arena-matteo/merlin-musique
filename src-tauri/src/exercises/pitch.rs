@@ -247,7 +247,7 @@ pub fn scale_degree(ctx: &mut Ctx) -> Result<Generated, GenError> {
         scale: Some(scale.clone()),
         groove,
         meter,
-        bpm: Some(ctx.rng.range(84, 100) as f64),
+        bpm: Some(shape.pulse_bpm(ctx.rng.range(84, 100) as f64)),
         bars: Some(3),
         ..Default::default()
     };
@@ -430,7 +430,7 @@ pub fn riff(ctx: &mut Ctx) -> Result<Generated, GenError> {
         scale: Some(scale.clone()),
         groove,
         meter,
-        bpm: Some(ctx.rng.range(80, 96) as f64),
+        bpm: Some(shape.pulse_bpm(ctx.rng.range(80, 96) as f64)),
         bars: Some(bars),
         notes,
         ..Default::default()

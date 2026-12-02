@@ -28,6 +28,10 @@
     { "id": "ear-l6", "order": 6, "prerequisites": ["ear-l5"], "checkpoint": "ear-l6-u2-l3",
       "title": { "it": "Giri armonici", "en": "Progressions" },
       "description": { "it": "Vamp, I-IV, ii-V-I, backdoor, dominanti secondarie, prestiti, passaggi gospel, turnaround.", "en": "Vamps, I-IV, ii-V-I, backdoor, secondary dominants, borrowed chords, gospel passing chords, turnarounds." },
-      "units": ["ear-l6-u1", "ear-l6-u2"] }
+      "units": ["ear-l6-u1", "ear-l6-u2"] },
+    { "id": "ear-l7", "order": 7, "prerequisites": ["ear-l6"], "checkpoint": "ear-l7-u1-l3",
+      "title": { "it": "Tempi dispari", "en": "Odd meters" },
+      "description": { "it": "Basso, riff e giri armonici in 7/8, 5/4 e 5/8 (D-15).", "en": "Bass, riffs and progressions in 7/8, 5/4 and 5/8 (D-15)." },
+      "units": ["ear-l7-u1"] }
   ]
 }
