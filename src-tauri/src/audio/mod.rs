@@ -3,6 +3,7 @@
 pub mod devices;
 pub mod engine;
 pub mod input;
+pub mod note_track;
 pub mod onset;
 pub mod output;
 pub mod phrase;

@@ -2,6 +2,7 @@
 //! Template tokens per 16th: a degree of the chord ("1", "b3", "5", "8"…), "."
 //! rest, "-" hold the previous note, "x" dead note, "ca" chromatic approach.
 
+use super::ear::BarShape;
 use super::{
     Answer, ChordEvent, Ctx, GenError, Generated, Material, NoteEvent, Question, gen_err, harmony,
 };
@@ -79,6 +80,9 @@ fn place(pc: PitchClass, midi: i32) -> Note {
 }
 
 /// Render the bass under `chords` with one template (picked per item from `templates`).
+/// Templates are one 4/4 bar of 16ths; in other meters (D-15) the bar takes the first
+/// steps of the template (7/8: 14 16ths) or adds rests after it (5/4: 20).
+/// The material loops, so the last bar leads into the first chord again.
 pub fn render_with_scale(
     ctx: &mut Ctx,
     chords: &[ChordEvent],
@@ -86,6 +90,7 @@ pub fn render_with_scale(
     tonic: PitchClass,
     instrument: &str,
     scale: Option<&str>,
+    shape: BarShape,
 ) -> Result<Vec<NoteEvent>, GenError> {
     let tid = ctx
         .rng
@@ -110,24 +115,42 @@ pub fn render_with_scale(
     let scale = scale_pcs(ctx, scale, tonic)?;
     let (low, high) = register(instrument);
     let mut out: Vec<NoteEvent> = Vec::new();
-    let total_bars = (chords.iter().map(|c| c.dur).sum::<f64>() / 4.0).ceil() as usize;
+    let total = chords.iter().map(|c| c.dur).sum::<f64>();
+    let total_bars = (total / shape.beats - 1e-9).ceil().max(1.0) as usize;
+    let n_steps = shape.steps();
+    let step = shape.step_beats();
+    let bar_steps: Vec<String> = (0..n_steps)
+        .map(|k| steps.get(k).cloned().unwrap_or_else(|| ".".into()))
+        .collect();
+    let last = n_steps - 1;
     let chord_at = |beat: f64| {
+        // past the end the loop starts again on the first chord
+        let beat = if beat >= total - 1e-9 {
+            beat - total
+        } else {
+            beat
+        };
         chords
             .iter()
-            .find(|c| beat >= c.start && beat < c.start + c.dur)
+            .find(|c| beat >= c.start - 1e-9 && beat < c.start + c.dur - 1e-9)
             .or_else(|| chords.last())
     };
+    // the note the bass plays for a chord: its slash bass, else its root (C-10)
+    let bass_pc = |c: &ChordEvent| PitchClass::parse(c.bass.as_deref().unwrap_or(&c.root));
     for bar in 0..total_bars {
-        let bar_start = bar as f64 * 4.0;
-        for (slot, tok) in steps.iter().enumerate() {
-            let at = bar_start + slot as f64 / 4.0;
+        let bar_start = bar as f64 * shape.beats;
+        for (slot, tok) in bar_steps.iter().enumerate() {
+            let at = bar_start + slot as f64 * step;
             let Some(ch) = chord_at(at) else { continue };
-            let root_pc = PitchClass::parse(&ch.root)?;
+            let root_pc = bass_pc(ch)?;
             let root = Note::at_or_above(root_pc, low);
-            let change = slot == 0 && (at - ch.start).abs() < 1e-9;
+            let change = (at - ch.start).abs() < 1e-9;
             let tok = tok.trim_end_matches('-');
-            let tied_in =
-                slot == 0 && bar > 0 && steps[15] != "." && steps[15] != "-" && tok.is_empty();
+            let tied_in = slot == 0
+                && bar > 0
+                && bar_steps[last] != "."
+                && bar_steps[last] != "-"
+                && tok.is_empty();
             let tok = match tok {
                 // C-10: the root on beat 1 of every chord change
                 "." if change => "1",
@@ -138,24 +161,24 @@ pub fn render_with_scale(
                 "." => {}
                 "" => {
                     // "-": hold the previous note one more 16th
-                    if let Some(last) = out.last_mut() {
-                        last.dur += 0.25;
+                    if let Some(prev) = out.last_mut() {
+                        prev.dur += step;
                     }
                 }
                 "x" => {
                     let midi = out.last().map(|n| n.midi).unwrap_or(root.midi());
                     out.push(NoteEvent {
                         start: at,
-                        dur: 0.25,
+                        dur: step,
                         midi,
                         name: "x".into(),
                         voice: "bass-dead".into(),
                     });
                 }
                 "ca" => {
-                    // chromatic approach from below into the next bar's root
-                    let next = chord_at(bar_start + 4.0).unwrap_or(ch);
-                    let target_pc = PitchClass::parse(&next.root)?;
+                    // chromatic approach from below into the next bar's bass note
+                    let next = chord_at(bar_start + shape.beats).unwrap_or(ch);
+                    let target_pc = bass_pc(next)?;
                     let target = Note::at_or_above(target_pc, low);
                     let n = target.transpose(Interval::new(2, 1), false);
                     let n = if n.midi() < low {
@@ -163,7 +186,7 @@ pub fn render_with_scale(
                     } else {
                         n
                     };
-                    out.push(super::note_event(n, at, 0.25, "bass"));
+                    out.push(super::note_event(n, at, step, "bass"));
                 }
                 deg => {
                     let d = Degree::parse(deg)?;
@@ -181,7 +204,7 @@ pub fn render_with_scale(
                     while n.midi() < low {
                         n.octave += 1;
                     }
-                    out.push(super::note_event(n, at, 0.25, "bass"));
+                    out.push(super::note_event(n, at, step, "bass"));
                 }
             }
         }
@@ -196,7 +219,24 @@ pub fn render(
     tonic: PitchClass,
     instrument: &str,
 ) -> Result<Vec<NoteEvent>, GenError> {
-    render_with_scale(ctx, chords, templates, tonic, instrument, None)
+    render_with_scale(
+        ctx,
+        chords,
+        templates,
+        tonic,
+        instrument,
+        None,
+        BarShape::FOUR_FOUR,
+    )
+}
+
+/// The groove of an item and its bar shape (meter of the groove pattern, D-15).
+pub fn groove_shape(ctx: &Ctx, groove: Option<&str>) -> (Option<String>, BarShape) {
+    let meter = groove
+        .and_then(|g| ctx.data().patterns.get(g))
+        .map(|p| p.meter.clone());
+    let shape = BarShape::of_meter(ctx.data(), meter.as_deref());
+    (meter, shape)
 }
 
 fn line_material(ctx: &mut Ctx) -> Result<(Material, PitchClass), GenError> {
@@ -204,7 +244,12 @@ fn line_material(ctx: &mut Ctx) -> Result<(Material, PitchClass), GenError> {
     let scale = ctx.params.opt_str("scale");
     let (tonic, _, key) = ctx.key("keys")?;
     let progression = ctx.params.str_or("progression", "vamp-i7");
-    let chords = harmony::progression_chords(ctx, &progression, tonic)?;
+    let groove = ctx
+        .params
+        .opt_str("groove")
+        .or_else(|| Some("funk-sparse".into()));
+    let (meter, shape) = groove_shape(ctx, groove.as_deref());
+    let chords = harmony::progression_chords_in(ctx, &progression, tonic, shape)?;
     let instrument = ctx.params.str_or("instrument", "bass4");
     let notes = render_with_scale(
         ctx,
@@ -213,17 +258,16 @@ fn line_material(ctx: &mut Ctx) -> Result<(Material, PitchClass), GenError> {
         tonic,
         &instrument,
         scale.as_deref(),
+        shape,
     )?;
     let total: f64 = chords.iter().map(|c| c.dur).sum();
     let mut m = Material {
         key: Some(key),
         scale,
-        groove: ctx
-            .params
-            .opt_str("groove")
-            .or_else(|| Some("funk-sparse".into())),
+        groove,
+        meter,
         bpm: Some(ctx.bpm("bpmMin", "bpmMax", (80, 96))),
-        bars: Some((total / 4.0).ceil() as u32),
+        bars: Some((total / shape.beats).ceil() as u32),
         notes,
         chords,
         ..Default::default()

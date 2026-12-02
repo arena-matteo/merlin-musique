@@ -1,0 +1,362 @@
+{
+  "schema_version": "1.0",
+  "task_id": "p3-training-packaging",
+  "handoff_id": "p3-training-packaging.report.S8.r1",
+  "revision": 1,
+  "created_at": "2026-12-02T10:33:37Z",
+  "stage": "report",
+  "producer": "Executor",
+  "consumer": "User",
+  "predecessor": {
+    "path": "WORKFLOW_HANDOFFS/p3-training-packaging/plan.r7.approved.json",
+    "handoff_id": "p3-training-packaging.plan.r7.approved",
+    "revision": 7,
+    "sha256": "5c51dfc561bb18cd0a175e645d78e0c27645634c479a2bcf4ac4bd59b2d3d4b4"
+  },
+  "intent": {
+    "objective": "Implement rhythm and ear training, progression system, free practice, progress dashboard and CI packaging; add CR-01 input sample rate and the shared notation/instrument components for EV-01; sync every PASS step to GitHub.",
+    "task_class": "substantial"
+  },
+  "scope": {
+    "allowed_paths": [
+      "src",
+      "src-tauri",
+      "content",
+      ".github/workflows",
+      "docs",
+      "README.md",
+      "QA.md",
+      "package.json",
+      "package-lock.json",
+      "tools",
+      "WORKFLOW_HANDOFFS/p3-training-packaging"
+    ],
+    "exclusions": [
+      "Code signing and notarization",
+      "Composition notebook editor, score model, rule checker and composition lesson player (Phase 4, p4-composition)"
+    ],
+    "constraints": [
+      "Requires approved Phase 1 (p1-knowledge-base) and merged Phase 2 (PR #4)",
+      "No telemetry, accounts or network at runtime",
+      "No proprietary assets, icons or logos",
+      "Original content only",
+      "Local activity log from the first build: every user action and system event logged per SPEC §9 / ARCHITECTURE `logging` (D-16); local only, never transmitted",
+      "Revision 3 (owner request 2026-11-29, REQUEST.addendum-2026-11-29.md): adds CR-01 input sample rate (D-18) as the first step, the shared notation/instrument components for EV-01 (D-19), and the GitHub sync after every PASS step (D-20)",
+      "D-20: work on branch phase/p3-training-packaging; after every PASS step run tools/phase-sync.sh (checks → commit → push → draft PR; --final on the last step); never push to main, never merge",
+      "Revision 4 (owner, 2026-11-29, REQUEST.addendum-2026-11-29b.md): the Windows 10 VM test is postponed (D-23) — AC5b is reported DEFERRED in Phase 3 and becomes a release-gate criterion of Phase 4; the CR-01 rate list must follow whatever each OS exposes (no device-specific code)",
+      "Revision 5 (owner, 2026-11-29, chat answer \"Revisione r5\" before S7): the --module and --check-log options of tools/content-playable.mjs and the core exercise.start/end events are built with S7 (its verification needs them), so S7 also covers tools and src-tauri; S9 and S10 also cover tools (same verification). Steps, ACs and order otherwise unchanged; S1-S6 PASS under r4 stay valid.",
+      "Revision 6 (owner, 2026-12-02, REQUEST.addendum-2026-12-02h.md): new step S7b before S8 (rhythm exercises with the microphone: onset detection, per-device mic calibration of latency, frequency band by instrument and minimum level in dB); S8 adds the source-independent answer-input model (on-screen, MIDI, voice, instrument through the microphone as monophonic pitch) and S9 its views. Polyphonic chords from the microphone stay D-27 (Phase 4). S1-S7 PASS under r4/r5 stay valid; other steps unchanged.",
+      "Revision 7 (owner, 2026-12-02, REQUEST.addendum-2026-12-02i.md): the S7b owner live test is DEFERRED (D-28): building work near the owner's room makes a fair microphone test impossible now. S7b closes on its automated checks plus a first noisy-room test (calibration fix: hits found band by band above the measured noise, unusable suggestions not applied). The live test is retried in the S9 owner session (deadline: before S13); if still impossible it moves to the Phase 4 release gate with the D-27 guitar-mic work. Mic improvements wait for that test's data. Other steps unchanged; S1-S7 PASS stay valid."
+    ]
+  },
+  "context": {
+    "facts": [
+      {
+        "id": "F1",
+        "statement": "Implement rhythm and ear training, progression system, free practice, progress dashboard and CI packaging.",
+        "source_ref": "A1",
+        "locator": "Objective"
+      },
+      {
+        "id": "F2",
+        "statement": "Audio I/O and timing live in Rust; the webview never uses getUserMedia.",
+        "source_ref": "A3",
+        "locator": "§3-4"
+      },
+      {
+        "id": "F3",
+        "statement": "Owner decision D-16: log every user activity and system event locally from the first build; JSON Lines in <data>/logs with rotation, manual export, no transmission.",
+        "source_ref": "A5",
+        "locator": "D-16"
+      },
+      {
+        "id": "F4",
+        "statement": "Packaging D-03: one Windows installer for Win10/11 with WebView2 consent flow (supersedes REQUEST.md item 7 'single portable .exe'); macOS universal .dmg (min 11, D-10); Linux AppImage > 50 MB accepted (D-04).",
+        "source_ref": "A5",
+        "locator": "D-03, D-04, D-10"
+      },
+      {
+        "id": "F5",
+        "statement": "Training decisions: D-05 FSRS; D-06 singing in v1; D-07 ear-l6-u2 optional review_required; D-08 configurable feel offsets; D-14 MIDI input; D-15 odd meters in Ear grooves; D-17 default buffer 512 with adaptive underrun suggestion in Phase 3.",
+        "source_ref": "A5",
+        "locator": "D-05…D-08, D-14, D-15, D-17"
+      },
+      {
+        "id": "F6",
+        "statement": "CR-01 (D-18): per-device input sample rate; default \"Automatica (massima)\" = highest native rate (Yeti → 48 kHz); drop-down with lower and higher supported rates; ALSA lists each device twice (hardware discrete rates + resampling plug range) — merge by name, native list wins; pitch accuracy must be rate-independent.",
+        "source_ref": "A7",
+        "locator": "Rules 1-6; measured table"
+      },
+      {
+        "id": "F7",
+        "statement": "EV-01 (D-19): Phase 3 builds reusable Staff (treble/bass/grand, key/time signature, beaming by groups C-50, ties, hit testing), Keyboard and Fretboard (written/sounding C-52) components used by Rhythm and Ear now and by the Phase 4 notebook.",
+        "source_ref": "A3",
+        "locator": "§3 Shared UI components"
+      },
+      {
+        "id": "F8",
+        "statement": "D-20: after each PASS step the Executor syncs with tools/phase-sync.sh; the owner merges.",
+        "source_ref": "A9",
+        "locator": "Rule"
+      },
+      {
+        "id": "F9",
+        "statement": "Content 0.2.0 / schema 1.1.0 adds module \"composition\" (24 lessons). In Phase 3 composition lessons must load and generate items in the runtime; their player UI is Phase 4.",
+        "source_ref": "A2",
+        "locator": "§3.4b, §6.1"
+      },
+      {
+        "id": "F10",
+        "statement": "cpal 0.18.2: ALSA reports hardware (discrete) and plug (continuous) entries; CoreAudio reports AvailableNominalSampleRates; WASAPI shared-mode capture usually accepts only the Windows mix format, so the list may contain one rate and the UI must point to Windows sound settings.",
+        "source_ref": "A7",
+        "locator": "What each operating system exposes"
+      }
+    ],
+    "assumptions": [
+      "Owner runs the final manual UI tests on Fedora Linux; Windows/macOS are built in CI and tested only where a machine or VM is available"
+    ],
+    "blocking_unknowns": []
+  },
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.md",
+      "purpose": "Verbatim original request"
+    },
+    {
+      "id": "A2",
+      "path": "docs/SPEC.md",
+      "purpose": "Specification (incl. §3.4b Composizione, §3.6 input sample rate)"
+    },
+    {
+      "id": "A3",
+      "path": "docs/ARCHITECTURE.md",
+      "purpose": "Architecture (audio input rates, shared notation components, score module, D-20 sync)"
+    },
+    {
+      "id": "A4",
+      "path": "docs/STYLE_GUIDE.md",
+      "purpose": "Musical constraints C-01…C-54"
+    },
+    {
+      "id": "A5",
+      "path": "docs/OPEN_DECISIONS.md",
+      "purpose": "Owner decisions D-01…D-20 (binding; supersede conflicting wording in REQUEST.md)"
+    },
+    {
+      "id": "A6",
+      "path": "WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.addendum-2026-11-29.md",
+      "purpose": "Verbatim owner request of 2026-11-29 (CR-01, EV-01, GitHub sync)"
+    },
+    {
+      "id": "A7",
+      "path": "docs/research/08-input-quality.md",
+      "purpose": "CR-01 rules and devices measured on the owner machine"
+    },
+    {
+      "id": "A8",
+      "path": "docs/research/07-composition-notation.md",
+      "purpose": "EV-01 knowledge base (notation conventions the shared components must follow)"
+    },
+    {
+      "id": "A9",
+      "path": "docs/ai-workflow/GITHUB_SYNC.md",
+      "purpose": "D-20 procedure"
+    },
+    {
+      "id": "A10",
+      "path": "tools/phase-sync.sh",
+      "purpose": "D-20 checks + commit + push + PR script"
+    },
+    {
+      "id": "A13",
+      "path": "WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.addendum-2026-11-29b.md",
+      "purpose": "Verbatim owner request addendum 2 (Windows 10 deferral, per-OS rates, Phase 4 import/TAB)"
+    },
+    {
+      "id": "A11",
+      "path": "WORKFLOW_HANDOFFS/p3-training-packaging/THINK.md",
+      "purpose": "Decision record (substantial task)"
+    },
+    {
+      "id": "A12",
+      "path": "WORKFLOW_HANDOFFS/p3-training-packaging/PLAN.md",
+      "purpose": "Human-readable plan view"
+    },
+    {
+      "id": "A14",
+      "path": "WORKFLOW_HANDOFFS/p3-training-packaging/REQUEST.addendum-2026-12-02h.md",
+      "purpose": "Verbatim owner request of 2026-12-02 (rhythm with the microphone, answer input from MIDI/instrument)"
+    },
+    {
+      "id": "P1",
+      "path": "WORKFLOW_HANDOFFS/p3-training-packaging/plan.r7.approved.json",
+      "purpose": "Approved plan executed",
+      "sha256": "5c51dfc561bb18cd0a175e645d78e0c27645634c479a2bcf4ac4bd59b2d3d4b4"
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC1",
+      "condition": "Every lesson of the rhythm, ear, metronome and tuner modules in content/ is playable end to end; composition lessons load and generate items (player in Phase 4).",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test:content-playable",
+        "expected_result": "each lesson loads, generates items and scores a scripted answer; composition lessons load and generate"
+      }
+    },
+    {
+      "id": "AC2",
+      "condition": "Generators and scoring have unit tests; answers are musically correct incl. enharmonic spelling.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml theory exercises",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC3",
+      "condition": "Generated grooves and progressions pass STYLE_GUIDE C-xx constraints.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml style_constraints",
+        "expected_result": "all pass over seeded batches"
+      }
+    },
+    {
+      "id": "AC4",
+      "condition": "Progress survives restart.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml storage::roundtrip",
+        "expected_result": "pass"
+      }
+    },
+    {
+      "id": "AC5",
+      "condition": "AC5a: CI produces a Windows installer (WebView2 consent flow per D-03), a macOS universal dmg and a Linux AppImage, with sizes reported. The Windows 10 VM test (decline/accept WebView2) is reported DEFERRED (D-23) and moves to the Phase 4 release gate.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "GitHub Actions release workflow run on the phase branch",
+        "expected_result": "three artifacts; Win/mac < 50 MB; report lists the Windows 10 VM test as DEFERRED to p4 (D-23)"
+      }
+    },
+    {
+      "id": "AC6",
+      "condition": "Tested vs only-built platforms reported; Italian user README and per-OS QA checklist.",
+      "verification": {
+        "kind": "observation",
+        "instruction": "Read README.md and QA.md",
+        "expected_result": "present and explicit"
+      }
+    },
+    {
+      "id": "AC7",
+      "condition": "Phase 3 features (lessons, exercises, review, singing, MIDI, free practice, progress, input-rate selection) emit activity-log events per SPEC §9.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npm run test:content-playable -- --check-log",
+        "expected_result": "each scripted lesson run produces exercise.start/answer/end events with expected fields"
+      }
+    },
+    {
+      "id": "AC8",
+      "condition": "Review scheduling uses FSRS; singing and MIDI tap inputs are scored per SPEC §3.2 and §6.3.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml review midi exercises::singing",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC9",
+      "condition": "CR-01: input sample rate selectable per device; default is the highest native rate (fixtures from the owner machine: Yeti → 48000, HDA → 192000, webcam → 48000; resampling-only device → its default rate); refused rate falls back to automatic with a log event; tuner stays within ±1 cent at 16, 44.1, 48, 96 and 192 kHz. The list comes only from what the OS reports (no device-specific code); fixtures cover the three shapes: discrete native list (ALSA hw / CoreAudio), continuous range only (ALSA plug / PipeWire default), single shared-mode rate (WASAPI) with the Windows-settings hint.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml input_rate pitch_rates",
+        "expected_result": "all pass; plus owner observation: Settings shows 44.1/48 kHz for the Yeti with 48 kHz preselected"
+      }
+    },
+    {
+      "id": "AC10",
+      "condition": "Shared notation and instrument components follow C-50…C-52: staff positions on treble/bass/grand staff, key signatures, beaming groups (incl. odd meters), ties across beat 3, keyboard mapping, all fretboard positions within frets 0–12 with the guitar/bass written-octave offset.",
+      "verification": {
+        "kind": "command",
+        "instruction": "npx vitest run src/lib/notation src/lib/instruments",
+        "expected_result": "all pass"
+      }
+    },
+    {
+      "id": "AC11",
+      "condition": "D-20: every PASS step is on GitHub — one or more commits with a Phase-Sync trailer per step on phase/p3-training-packaging and a pull request to main (draft until the last step, then ready).",
+      "verification": {
+        "kind": "command",
+        "instruction": "git log --format=%B origin/phase/p3-training-packaging | grep -c \"Phase-Sync: task=p3-training-packaging\"",
+        "expected_result": "≥ number of PASS steps; gh pr view phase/p3-training-packaging shows the PR"
+      }
+    },
+    {
+      "id": "AC12",
+      "condition": "Sound palette (STYLE_GUIDE §4): round electric bass, electric piano and muted guitar voices, synthesized, in tune and allocation-free in the callback.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml synth_palette",
+        "expected_result": "each voice within ±5 cents of target over its range, no NaN/clipping, no allocation in render"
+      }
+    },
+    {
+      "id": "AC13",
+      "condition": "Every rhythm tap exercise accepts hits from the selected microphone; a per-device calibration measures the noise floor and latency and sets the trigger band (instrument presets: snare/drums, muted guitar strum, bass ghost notes, claps, custom) and the minimum level in dB; offline onset tests on synthetic and recorded-like signals pass. The owner live test (guitar/bass muted strums, snare, in a quiet room) is DEFERRED (D-28): retried in the S9 owner session, deadline before S13, else moved to the Phase 4 release gate.",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml audio::onset && npx vitest run",
+        "expected_result": "onsets found >= 98 % with <= 5 ms error above the minimum level, no triggers below it or outside the band, hits found band by band over low-frequency room noise; owner live test reported DEFERRED (D-28) until the S9 session"
+      }
+    },
+    {
+      "id": "AC14",
+      "condition": "Ear answers are scored the same whatever their source (on-screen keyboard/fretboard, MIDI notes, voice or instrument through the microphone as a monophonic pitch track segmented into notes).",
+      "verification": {
+        "kind": "command",
+        "instruction": "cargo test --manifest-path src-tauri/Cargo.toml exercises::answer_input audio::note_track",
+        "expected_result": "all pass"
+      }
+    }
+  ],
+  "approval": {
+    "status": "pending",
+    "evidence": null
+  },
+  "payload": {
+    "plan_ref": "P1",
+    "step_id": "S8",
+    "status": "PASS",
+    "changed_paths": [
+      "src-tauri"
+    ],
+    "results": [
+      {
+        "criterion_ref": "AC2",
+        "status": "PASS",
+        "evidence": "cargo test --lib -- theory exercises::ear style_constraints exercises::answer_input audio::note_track: 26 PASS (multiple filters run with `--lib --`, as in earlier reports). Ear engine on top of the S2 generators: wrong answers get feedback naming the confusion (exercises/ear.rs: ear.interval_confused + third_quality / fourth_fifth / seventh_quality / tritone, degree_confused, quality_confused + sus / seventh_type / extension, inversion, progression_confused + borrowed / dominant_pull, bass_note_wrong with the first wrong note + chromatic_approach), merged in score() before the exercise's generic codes. C-23 spelling checked on every ear item (chord tones by interval number, voicing notes are chord tones, interval notes by letter distance); a lone chord that would need a double accidental takes the enharmonic root with fewer accidentals (Ebm7b5 → D#m7b5; symbol options share one root). npm run test:content-playable -- --module ear PASS (36 lessons, 915 items scored)."
+      },
+      {
+        "criterion_ref": "AC3",
+        "status": "PASS",
+        "evidence": "style_constraints tests: every ear item of the content over 12 seeds (bass C-10…C-13, harmony C-21…C-23, riffs C-30…C-32), the voicing table C-24, broken material is caught, and D-15: bass lines, progressions, riffs and scale degrees follow an odd or 3/4 groove's meter (7/8 2+2+3, 5/4, 3/4, 5/8) with chords on its barlines. Fixed in the generators: the bass plays the slash bass of slash chords (F/G, C/G); the chromatic approach in the last bar leads into the first chord of the loop; riffs leave rests (notes at most an 8th, C-31); guitar voicings with a 3rd at the bottom sit at C3 or above (C-21). Rhythm style tests unchanged and PASS."
+      },
+      {
+        "criterion_ref": "AC11",
+        "status": "PASS",
+        "evidence": "Synced with tools/phase-sync.sh --step S8 (commit with Phase-Sync trailer on phase/p3-training-packaging, draft PR #7 updated)."
+      },
+      {
+        "criterion_ref": "AC14",
+        "status": "PASS",
+        "evidence": "exercises/answer_input.rs: UserAnswer::Played {source screen|midi|voice|instrument, slots of MIDI notes}; interpret() reads intervals (any root, unison included), scale degrees, chord quality/extension/inversion/symbol (recognition allows the root, the 5th and, under an 11th/13th, the 9th to be left out; the item's root is preferred: a rootless m7b5 is not read as a minor triad), lines as degrees or names (strict octave), progressions as numerals/symbols (slash bass must be in the bass); played notes are spelled like the expected token, so no spelling remark; Runtime::answer scores through score_any. Tests: every interval, degree, chord, inversion, extension, progression, melodic and bass dictation item from all four sources scores correct; a wrong played answer scores exactly like the same typed answer; MIDI chords grouped within 60 ms; unplayable items (voicing names, progression names) are refused. audio/note_track.rs: monophonic pitch frames → notes, frames within half a semitone of the median join a note, the note is the frames within ±35 cents of their centre for ≥ 80 ms with the centre within ±35 cents of a semitone; vibrato ±20 cents, scoops, octave glitches, short pitch dropouts, legato changes, re-attacks after a 9 dB dip and range presets voice/guitar/bass/keys tested; slides and unclear frames give no note. Wired in the input analysis thread (frames every 10 ms on the core clock, 'note' events) with commands answer_input_open(range)/answer_input_close and log events answer_input.open/close. Live use comes with the S9 views."
+      }
+    ],
+    "next_step": "S9"
+  },
+  "next_action": "Executor continues with S9 (ear UI and singing, answer-source choice; owner live session also runs the deferred S7b microphone test, D-28)."
+}

@@ -172,6 +172,17 @@ fn same_note(expected: &str, given: &str, strict: bool) -> (bool, bool) {
     }
 }
 
+/// One expected answer token against a given one: degrees by sound within the octave,
+/// note names by pitch class (or MIDI note when `strict`). Second flag: right sound,
+/// other spelling.
+pub fn same_answer(expected: &str, given: &str, strict: bool) -> (bool, bool) {
+    if Degree::parse(expected).is_ok() {
+        (same_degree(expected, given), false)
+    } else {
+        same_note(expected, given, strict)
+    }
+}
+
 /// What scoring needs from the settings: calibrated latencies and feel offsets.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ScoreContext {
@@ -266,11 +277,7 @@ pub fn score(
             let mut respelled = Vec::new();
             for (i, e) in notes.iter().enumerate() {
                 let Some(g) = given.get(i) else { break };
-                let (ok, other_spelling) = if Degree::parse(e).is_ok() {
-                    (same_degree(e, g), false)
-                } else {
-                    same_note(e, g, *strict_octave)
-                };
+                let (ok, other_spelling) = same_answer(e, g, *strict_octave);
                 if ok {
                     right += 1;
                 }
@@ -523,6 +530,14 @@ pub fn score(
         }
         (exp, given) => return gen_err(format!("answer {given:?} does not fit item key {exp:?}")),
     };
+    if !correct {
+        // S8: the ear feedback names the confusion; then the generic exercise codes
+        let mut ear = super::ear::feedback(item, answer);
+        if !ear.is_empty() {
+            ear.append(&mut feedback);
+            feedback = ear;
+        }
+    }
     if !correct && feedback.is_empty() {
         feedback = wrong_feedback();
     }

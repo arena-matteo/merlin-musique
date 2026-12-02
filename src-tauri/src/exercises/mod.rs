@@ -7,9 +7,11 @@
 //! every OS. Rhythm (S6) and ear (S8) refine their generators and scoring on top of
 //! this registry.
 
+pub mod answer_input;
 pub mod bass;
 pub mod composition;
 pub mod content;
+pub mod ear;
 pub mod harmony;
 pub mod metronome;
 pub mod pitch;
@@ -234,6 +236,9 @@ pub struct ChordEvent {
     /// Sounding voicing, spelled with octave, low to high.
     pub voicing: Vec<String>,
     pub voicing_midi: Vec<i32>,
+    /// Slash bass ("G" in F/G): the note the bass line plays on the change.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bass: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Default)]
@@ -713,6 +718,13 @@ pub enum UserAnswer {
     },
     /// The learner skipped / acknowledged (concept cards, compose tasks).
     Done,
+    /// Notes played on screen, on MIDI, sung or played into the microphone, grouped in
+    /// answer slots (a note or a chord each); `answer_input` reads them as the answer
+    /// the item asks for (S8, AC14). `source`: screen | midi | voice | instrument.
+    Played {
+        source: String,
+        slots: Vec<Vec<answer_input::PlayedNote>>,
+    },
 }
 
 #[cfg(test)]

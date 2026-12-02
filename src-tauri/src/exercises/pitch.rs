@@ -240,10 +240,13 @@ pub fn scale_degree(ctx: &mut Ctx) -> Result<Generated, GenError> {
     let target = tonic_note.transpose(deg.interval(), true);
     let quality = tonic_quality(&scale);
     let chord = harmony::chord_on(ctx, tonic, quality, None)?;
+    let groove = ctx.params.opt_str("groove");
+    let (meter, shape) = super::bass::groove_shape(ctx, groove.as_deref());
     let mut m = Material {
         key: Some(key),
         scale: Some(scale.clone()),
-        groove: ctx.params.opt_str("groove"),
+        groove,
+        meter,
         bpm: Some(ctx.rng.range(84, 100) as f64),
         bars: Some(3),
         ..Default::default()
@@ -251,11 +254,11 @@ pub fn scale_degree(ctx: &mut Ctx) -> Result<Generated, GenError> {
     m.set("context", ctx.params.str_or("context", "groove"));
     m.chords = vec![ChordEvent {
         start: 0.0,
-        dur: 12.0,
+        dur: 3.0 * shape.beats,
         ..harmony::chord_event(ctx, &chord, None, 48)
     }];
-    // target on a strong 16th of bar 3 (beat 1 or the "&" of 1)
-    let at = 8.0 + *ctx.rng.pick(&[0.0, 0.5]).unwrap_or(&0.0);
+    // target on a strong 16th of bar 3 (its downbeat or the next 8th)
+    let at = 2.0 * shape.beats + *ctx.rng.pick(&[0.0, 0.5]).unwrap_or(&0.0);
     m.notes = vec![note_event(target, at, 1.0, "ep")];
     Ok(Generated {
         skill: Some(format!("degree:{scale}:{deg_id}")),
@@ -344,10 +347,11 @@ fn riff_line(
     line
 }
 
-/// Onsets (16th slots in one bar) for `n` notes: starts on 1, leaves at least one rest.
-fn riff_rhythm(ctx: &mut Ctx, n: usize) -> Vec<u32> {
+/// Onsets (16th slots in one bar of `steps`) for `n` notes, starting on 1.
+fn riff_rhythm(ctx: &mut Ctx, n: usize, steps: u32) -> Vec<u32> {
     let mut slots = vec![0u32];
-    let pool: Vec<u32> = (1..16).collect();
+    let pool: Vec<u32> = (1..steps).collect();
+    let n = n.min(steps as usize);
     while slots.len() < n {
         // eighths are twice as likely as off-16ths
         let weights: Vec<f64> = pool
@@ -386,7 +390,10 @@ pub fn riff(ctx: &mut Ctx) -> Result<Generated, GenError> {
     let (low, _) = register(&inst);
     let tones = scale_tones(tonic, &degrees, low)?;
     let call_response = ctx.params.bool_or("callResponse", false);
-    let rhythm = riff_rhythm(ctx, n);
+    let groove = ctx.params.opt_str("groove");
+    let (meter, shape) = super::bass::groove_shape(ctx, groove.as_deref());
+    let steps = shape.steps() as u32;
+    let rhythm = riff_rhythm(ctx, n, steps);
     let mut line = riff_line(ctx, &tones, n, max_leap, None);
     let bars = if call_response { 2 } else { 1 };
     if call_response {
@@ -395,17 +402,15 @@ pub fn riff(ctx: &mut Ctx) -> Result<Generated, GenError> {
         line.extend(riff_line(ctx, &tones, n, max_leap, last));
     }
     let mut notes = Vec::new();
+    let step = shape.step_beats();
     for (k, (note, _)) in line.iter().enumerate() {
         let bar = (k / n) as f64;
         let slot = rhythm[k % n];
-        let next = rhythm.get(k % n + 1).copied().unwrap_or(16);
-        let start = bar * 4.0 + slot as f64 / 4.0;
-        notes.push(note_event(
-            *note,
-            start,
-            (next - slot) as f64 / 4.0 * 0.9,
-            &inst,
-        ));
+        let next = rhythm.get(k % n + 1).copied().unwrap_or(steps);
+        let start = bar * shape.beats + slot as f64 * step;
+        // riff notes are short (at most an 8th) so the phrase breathes (C-31: a rest)
+        let len = (next - slot).min(2);
+        notes.push(note_event(*note, start, len as f64 * step * 0.9, &inst));
     }
     let answer_kind = ctx.params.str_or("answer", "degrees");
     let expected: Vec<String> = line
@@ -423,7 +428,8 @@ pub fn riff(ctx: &mut Ctx) -> Result<Generated, GenError> {
     let mut m = Material {
         key: Some(key),
         scale: Some(scale.clone()),
-        groove: ctx.params.opt_str("groove"),
+        groove,
+        meter,
         bpm: Some(ctx.rng.range(80, 96) as f64),
         bars: Some(bars),
         notes,
@@ -431,7 +437,7 @@ pub fn riff(ctx: &mut Ctx) -> Result<Generated, GenError> {
     };
     m.chords = vec![ChordEvent {
         start: 0.0,
-        dur: 4.0 * bars as f64,
+        dur: shape.beats * bars as f64,
         ..harmony::chord_event(ctx, &chord, None, 48)
     }];
     m.rhythm = rhythm.iter().map(|s| s.to_string()).collect();

@@ -22,6 +22,8 @@
 - Owner live test 1 (Yeti, muted guitar, building work on the roof): calibration heard 1–4 of ~10 strums → fixed with a band-by-band hit finder over the measured noise; unusable suggestions are not applied. The previously saved Yeti profile (354–16000 Hz, −57.5 dB) is bad: the next calibration overwrites it.
 - Owner addendum i → plan r7 (approved, D-28): the mic live test is **DEFERRED to the S9 owner session** (quiet room; muted guitar, bass ghost notes, snare; calibration + 2 read-and-tap each), deadline before S13, else Phase 4 release gate. Improvements weighed on that test's data (list in `REQUEST.addendum-2026-12-02i.md`).
 
+- **S8 PASS** (`report.S8.r1`): ear feedback and style checks (`exercises/ear.rs`), source-independent answers (`exercises/answer_input.rs`, `UserAnswer::Played`), note tracking from the mic (`audio/note_track.rs`, commands `answer_input_open/close`, "note" events). Generator fixes: slash bass, loop-aware chromatic approach, riff rests, guitar voicings ≥ C3, simpler enharmonic roots, odd-meter grooves (D-15). For S9: TS types for `UserAnswer.played` and `ChordEvent.bass`; `bass.dictation` has no `groove` param in content yet.
+
 ## Known limits / open items
 - Changing meters (4/4|3/4) are shown on the beat grid, not the staff. Cross-bar ties are not drawn.
 - One MIDI latency is shared by all MIDI devices (per-device latency is possible later).
@@ -30,7 +32,7 @@
 - The repo has no prettier config: use `npx prettier --single-quote --print-width 150`; .svelte files are not formatted.
 
 ## Next
-1. **S8: ear engine + answer-input model** (`plan.r7.approved.json`, paths `src-tauri`): no UI, so no owner live test. Then S9 (ear UI, owner live test with the mic and MIDI **plus the deferred S7b mic test, D-28**), S10–S13.
+1. **S9: ear UI and singing** (`plan.r7.approved.json`) with the answer-source choice. Then S9 (ear UI, owner live test with the mic and MIDI **plus the deferred S7b mic test, D-28**), S10–S13.
 2. After each PASS: `tools/phase-sync.sh --task p3-training-packaging --step Sx --message-file …`; the owner merges PR #7 at the end of the phase.
 
 ## Earlier status (before Phase 3 execution)

@@ -174,6 +174,8 @@ pub fn run() {
             commands::latency_calibrate,
             commands::mic_rhythm_open,
             commands::mic_rhythm_close,
+            commands::answer_input_open,
+            commands::answer_input_close,
             commands::mic_measure,
             commands::mic_suggest,
         ])

@@ -11,6 +11,7 @@
 //! noise and the hits per octave band.
 
 use super::devices::{self, AudioError, AudioErrorCode};
+use super::note_track::{Frame, NoteTracker, TrackConfig};
 use super::onset::{self, BandMeter, HitFinder, OnsetConfig, OnsetDetector};
 use crate::dsp::pitch::{Decimator, Detector, SILENCE_RMS};
 use crate::logging::{Logger, Source};
@@ -26,6 +27,8 @@ use std::time::{Duration, Instant};
 
 pub const NO_SIGNAL_AFTER: Duration = Duration::from_secs(3);
 const EMIT_INTERVAL: Duration = Duration::from_millis(33);
+/// Pitch frames for note tracking (S8): 80 ms notes need several frames.
+const TRACK_INTERVAL: Duration = Duration::from_millis(10);
 const LOG_INTERVAL: Duration = Duration::from_millis(500);
 const MEDIAN_LEN: usize = 5;
 
@@ -69,6 +72,15 @@ pub enum UiTunerEvent {
         db: f32,
         threshold_db: f32,
         floor_db: f32,
+    },
+    /// A note sung or played into the microphone (S8 answer input): MIDI number, start
+    /// (core clock ms), length (ms), mean deviation from the tempered pitch (cents).
+    #[serde(rename_all = "camelCase")]
+    Note {
+        midi: i32,
+        start_ms: f64,
+        dur_ms: f64,
+        cents: f32,
     },
     Closed,
     Error {
@@ -148,6 +160,9 @@ pub struct MicShared {
     /// bumped on every change: the thread rebuilds its detector
     version: AtomicU64,
     measure: Mutex<Option<MeasureRequest>>,
+    /// note tracking for ear answers (S8): range preset and tolerances
+    notes: Mutex<Option<TrackConfig>>,
+    notes_version: AtomicU64,
 }
 
 /// kind, length (ms), room noise per band for the hit finder, reply channel
@@ -185,6 +200,18 @@ impl AudioInput {
 
     pub fn onset(&self) -> Option<OnsetConfig> {
         self.mic.onset.lock().ok().and_then(|g| *g)
+    }
+
+    /// Turn note tracking for ear answers on (Some) or off (None) on the running input.
+    pub fn set_note_track(&self, cfg: Option<TrackConfig>) {
+        if let Ok(mut g) = self.mic.notes.lock() {
+            *g = cfg;
+        }
+        self.mic.notes_version.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn note_track(&self) -> Option<TrackConfig> {
+        self.mic.notes.lock().ok().and_then(|g| *g)
     }
 
     /// Measure the room noise or the hits for `ms` (calibration); blocks until done.
@@ -729,9 +756,22 @@ fn spawn_analysis(
             let mut last_emit = Instant::now().checked_sub(EMIT_INTERVAL).unwrap_or_else(Instant::now);
             let mut last_log = Instant::now().checked_sub(LOG_INTERVAL).unwrap_or_else(Instant::now);
             let mut chunk = Vec::with_capacity(sr as usize / 10);
+            // note tracking (S8): pitch frames every TRACK_INTERVAL, centred on the window
+            let mut tracker: Option<NoteTracker> = None;
+            let mut notes_version = u64::MAX;
+            let mut last_track = Instant::now();
+            let half_window_ms = len as f64 / sr as f64 * 500.0;
             while !stop.load(Ordering::Relaxed) {
                 chunk.clear();
                 mic.sync(&shared);
+                let v = shared.notes_version.load(Ordering::Relaxed);
+                if v != notes_version {
+                    notes_version = v;
+                    if let Some(n) = tracker.as_mut().and_then(NoteTracker::finish) {
+                        emit(UiTunerEvent::Note { midi: n.midi, start_ms: n.start_ms, dur_ms: n.dur_ms, cents: n.cents });
+                    }
+                    tracker = shared.notes.lock().ok().and_then(|c| *c).map(NoteTracker::new);
+                }
                 while let Ok((frames, t)) = anchors.pop() {
                     mic.clock.anchor(frames, t);
                 }
@@ -765,6 +805,24 @@ fn spawn_analysis(
                 hist.copy_within(n.., 0);
                 hist[len - n..].copy_from_slice(&chunk[chunk.len() - n..]);
                 filled = (filled + n).min(len);
+                if let Some(t) = tracker.as_mut()
+                    && last_track.elapsed() >= TRACK_INTERVAL
+                    && let Some(now) = mic.clock.time(mic.n)
+                {
+                    last_track = Instant::now();
+                    let recent = &hist[len - (sr as usize / 50).min(len)..];
+                    let peak = recent.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+                    let p = det.detect(&hist[len - filled..]);
+                    let frame = Frame {
+                        t_ms: now - half_window_ms,
+                        freq: p.map(|p| p.freq),
+                        clarity: p.map(|p| p.clarity).unwrap_or(0.0),
+                        level_db: onset::db(peak),
+                    };
+                    if let Some(n) = t.push(frame) {
+                        emit(UiTunerEvent::Note { midi: n.midi, start_ms: n.start_ms, dur_ms: n.dur_ms, cents: n.cents });
+                    }
+                }
                 if last_emit.elapsed() < EMIT_INTERVAL {
                     continue;
                 }

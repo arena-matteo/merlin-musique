@@ -2,7 +2,7 @@
 //! handed to the UI (their answer keys stay here until answered).
 
 use super::content::{Content, ContentError};
-use super::score::{Score, score};
+use super::score::Score;
 use super::{
     Answer, GenError, Item, LessonView, UserAnswer, gen_err, generate, item_count, lesson_view,
 };
@@ -208,7 +208,7 @@ impl Runtime {
             .iter()
             .find(|e| e.id == item.exercise_id)
             .ok_or_else(|| GenError("exercise gone".into()))?;
-        let s = score(&item, ex, answer, ctx)?;
+        let s = super::answer_input::score_any(&item, ex, answer, &c.data, ctx)?;
         let end = self.record(&item, salt, s.correct, s.accuracy);
         Ok((item, s, end))
     }

@@ -3,6 +3,7 @@
 //! style checks and the ear feedback.
 
 use super::content::{ChordRef, VoicingDef};
+use super::ear::BarShape;
 use super::{
     Answer, ChordEvent, Ctx, GenError, Generated, Material, Opt, Question, bass, gen_err, pitch,
 };
@@ -103,6 +104,7 @@ pub fn event_with(ctx: &Ctx, chord: &Chord, numeral: Option<&str>, midi: &[i32])
             .map(|n| n.name())
             .collect(),
         voicing_midi: midi.to_vec(),
+        bass: chord.bass.filter(|b| *b != chord.root).map(|b| b.name()),
     }
 }
 
@@ -132,6 +134,47 @@ fn voicings_for<'a>(
         .collect()
 }
 
+fn accidentals(c: &Chord) -> i32 {
+    c.tones.iter().map(|t| t.alter.abs() as i32).sum()
+}
+
+/// C-23 for chords on their own: when one of `qualities` on `root` needs a double
+/// accidental, the enharmonic root with fewer accidentals in total spells them
+/// (Ebm7b5 → D#m7b5). Symbol answers pass every option's quality, so all options share
+/// one root.
+pub fn simpler_root(
+    ctx: &Ctx,
+    root: PitchClass,
+    qualities: &[String],
+) -> Result<PitchClass, GenError> {
+    let cost = |r: PitchClass| -> Result<(bool, i32), GenError> {
+        let mut doubles = false;
+        let mut total = 0;
+        for q in qualities {
+            let c = chord_on(ctx, r, q, None)?;
+            doubles |= c.tones.iter().any(|t| t.alter.abs() > 1);
+            total += accidentals(&c);
+        }
+        Ok((doubles, total))
+    };
+    let (doubles, total) = cost(root)?;
+    if !doubles {
+        return Ok(root);
+    }
+    let mut best = (total, root);
+    for letter in [(root.letter + 6) % 7, (root.letter + 1) % 7] {
+        let alt = root.enharmonic_with_letter(letter);
+        if alt.alter.abs() > 1 {
+            continue;
+        }
+        let (_, t) = cost(alt)?;
+        if t < best.0 {
+            best = (t, alt);
+        }
+    }
+    Ok(best.1)
+}
+
 pub fn chord(ctx: &mut Ctx) -> Result<Generated, GenError> {
     let qualities = ctx.params.strs("qualities");
     let quality = ctx
@@ -146,6 +189,17 @@ pub fn chord(ctx: &mut Ctx) -> Result<Generated, GenError> {
     let answer_kind = ctx.params.str_or("answer", "quality");
     let inst = pitch::instrument(ctx, "instrument", "ep");
     let (tonic, _, key) = ctx.key("keys")?;
+    let spelled_with = if answer_kind == "symbol" {
+        qualities.clone()
+    } else {
+        vec![quality.clone()]
+    };
+    let tonic = simpler_root(ctx, tonic, &spelled_with)?;
+    let key = if tonic.name() == key {
+        key
+    } else {
+        tonic.name()
+    };
     let chord = chord_on(ctx, tonic, &quality, None)?;
     let tones = chord.tones.len();
     let inversion = *ctx.rng.pick(&inversions).unwrap_or(&0) as usize % tones.max(1);
@@ -242,8 +296,14 @@ pub fn voicing(ctx: &mut Ctx) -> Result<Generated, GenError> {
         .ok_or_else(|| GenError(format!("unknown voicing {id}")))?;
     let (tonic, _, key) = ctx.key("keys")?;
     let chord = chord_on(ctx, tonic, &v.quality, None)?;
-    let root_midi = Note::at_or_above(tonic, if v.instrument == "guitar" { 40 } else { 48 }).midi();
-    let midi = voicing_midi(root_midi, &v, 0);
+    let mut root_midi =
+        Note::at_or_above(tonic, if v.instrument == "guitar" { 40 } else { 48 }).midi();
+    let mut midi = voicing_midi(root_midi, &v, 0);
+    // C-21: a third or less at the bottom must sit at C3 or above (a 5th may go lower)
+    while midi.len() >= 2 && midi[0] < 48 && midi[1] - midi[0] < 7 {
+        root_midi += 12;
+        midi = voicing_midi(root_midi, &v, 0);
+    }
     let mut m = Material {
         key: Some(key),
         groove: (ctx.params.str_or("context", "groove") == "groove")
@@ -312,11 +372,21 @@ fn voice_led(ctx: &Ctx, chord: &Chord, prev: Option<&[i32]>) -> Vec<i32> {
     best
 }
 
-/// Chords of a progression with durations and voice-led voicings.
+/// Chords of a progression with durations and voice-led voicings (4/4).
 pub fn progression_chords(
     ctx: &Ctx,
     id: &str,
     tonic: PitchClass,
+) -> Result<Vec<ChordEvent>, GenError> {
+    progression_chords_in(ctx, id, tonic, BarShape::FOUR_FOUR)
+}
+
+/// Chords of a progression in bars of `shape` (D-15: a bar of 7/8 lasts 7 pulses).
+pub fn progression_chords_in(
+    ctx: &Ctx,
+    id: &str,
+    tonic: PitchClass,
+    shape: BarShape,
 ) -> Result<Vec<ChordEvent>, GenError> {
     let p = ctx
         .data()
@@ -337,7 +407,7 @@ pub fn progression_chords(
             ev.numeral = Some(format!("{}/{}", r.numeral(), b));
         }
         ev.start = at;
-        ev.dur = bars * 4.0;
+        ev.dur = bars * shape.beats;
         at += ev.dur;
         prev = Some(midi);
         out.push(ev);
@@ -353,16 +423,19 @@ pub fn progression(ctx: &mut Ctx) -> Result<Generated, GenError> {
         .cloned()
         .ok_or_else(|| GenError("no progressions".into()))?;
     let (tonic, _, key) = ctx.key("keys")?;
-    let chords = progression_chords(ctx, &id, tonic)?;
-    let template = ctx.params.str_or("bassTemplate", "root-pump");
     let groove = ctx.params.opt_str("groove");
-    let bass_notes = bass::render(ctx, &chords, &[template], tonic, "bass4")?;
+    let (meter, shape) = bass::groove_shape(ctx, groove.as_deref());
+    let chords = progression_chords_in(ctx, &id, tonic, shape)?;
+    let template = ctx.params.str_or("bassTemplate", "root-pump");
+    let bass_notes =
+        bass::render_with_scale(ctx, &chords, &[template], tonic, "bass4", None, shape)?;
     let total: f64 = chords.iter().map(|c| c.dur).sum();
     let mut m = Material {
         key: Some(key),
         groove,
+        meter,
         bpm: Some(ctx.bpm("bpmMin", "bpmMax", (84, 100))),
-        bars: Some((total / 4.0).ceil() as u32),
+        bars: Some((total / shape.beats).ceil() as u32),
         notes: bass_notes,
         chords: chords.clone(),
         ..Default::default()

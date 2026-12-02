@@ -412,12 +412,68 @@ pub fn mic_rhythm_open(state: State<'_, AppState>) -> AudioResult<storage::MicRh
     Ok(profile)
 }
 
+/// Ear answers from the microphone (S8, AC14): open the input and track the notes sung
+/// or played (`range`: voice | guitar | bass | keys). Notes arrive as "note" events on
+/// the tuner channel; the view groups them into answer slots.
+#[tauri::command]
+pub fn answer_input_open(
+    state: State<'_, AppState>,
+    range: String,
+) -> AudioResult<crate::audio::note_track::RangePreset> {
+    let preset = crate::audio::note_track::range_preset(&range).ok_or_else(|| {
+        AudioCmdError::from(crate::audio::devices::AudioError::new(
+            crate::audio::devices::AudioErrorCode::Backend,
+            format!("unknown range preset {range}"),
+        ))
+    })?;
+    let (device, rates) = state
+        .settings
+        .lock()
+        .map(|s| (s.audio.input_device.clone(), s.audio.input_rates.clone()))
+        .unwrap_or_default();
+    if !state.input.is_open() {
+        state.input.start(device.as_deref(), &rates).map_err(|e| {
+            state.logger.error(
+                Source::Audio,
+                "answer_input.open_error",
+                json!({"code": e.code, "detail": e.detail}),
+            );
+            AudioCmdError::from(e)
+        })?;
+    }
+    state
+        .input
+        .set_note_track(Some(crate::audio::note_track::TrackConfig::new(preset)));
+    state.logger.info(
+        Source::Audio,
+        "answer_input.open",
+        json!({"device": device, "range": range, "lowMidi": preset.low_midi, "highMidi": preset.high_midi}),
+    );
+    Ok(preset)
+}
+
+/// Stop tracking notes; the input closes unless rhythm hits still use it.
+#[tauri::command]
+pub fn answer_input_close(state: State<'_, AppState>) {
+    if state.input.note_track().is_some() {
+        state.input.set_note_track(None);
+        if state.input.onset().is_none() {
+            state.input.stop();
+        }
+        state
+            .logger
+            .info(Source::Audio, "answer_input.close", json!({}));
+    }
+}
+
 /// Stop listening for hits and close the input.
 #[tauri::command]
 pub fn mic_rhythm_close(state: State<'_, AppState>) {
     if state.input.onset().is_some() {
         state.input.set_onset(None);
-        state.input.stop();
+        if state.input.note_track().is_none() {
+            state.input.stop();
+        }
         state
             .logger
             .info(Source::Audio, "mic.rhythm_close", json!({}));
