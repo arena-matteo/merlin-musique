@@ -117,7 +117,7 @@ export type UserAnswer =
   | { type: 'notes'; notes: string[] }
   | { type: 'slots'; slots: number[] }
   /** ms from beat 1 of the material; the core removes the calibrated latency of `source` */
-  | { type: 'taps'; timesMs: number[]; source?: 'midi' | 'tap' }
+  | { type: 'taps'; timesMs: number[]; source?: 'midi' | 'mic' | 'tap' }
   | { type: 'number'; value: number }
   | { type: 'pitch'; freqs: number[]; heldSeconds: number }
   | { type: 'position'; midi: number | null; string: number | null; fret: number | null }

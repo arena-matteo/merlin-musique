@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-  import { app } from '../lib/app.svelte';
+  import { app, MIC_PRESETS, micProfile, type MicPreset } from '../lib/app.svelte';
   import { track } from '../lib/log';
   import * as api from '../lib/exercises/api';
   import type { Item, ModuleOutline, UserAnswer } from '../lib/exercises/types';
@@ -19,11 +19,34 @@
   import DictationExercise from './rhythm/DictationExercise.svelte';
   import Calibration from './rhythm/Calibration.svelte';
   import CountingTip from './rhythm/CountingTip.svelte';
+  import MicCalibration from './rhythm/MicCalibration.svelte';
+  import MicMeter from './rhythm/MicMeter.svelte';
+  import Switch from '../lib/ui/Switch.svelte';
 
   let outline = $state<ModuleOutline | null>(null);
   let error = $state<string | null>(null);
   /** calibration opened from the inspector */
   let calibrating = $state(false);
+  /** microphone calibration (S7b) */
+  let micCalibrating = $state(false);
+  const micPresets: MicPreset[] = ['snare', 'drums', 'mutedGuitar', 'bassGhost', 'claps', 'custom'];
+  const mic = $derived(micProfile(app.settings));
+
+  // hits from the microphone (S7b): listen while the view is open and the option is on
+  $effect(() => {
+    if (app.settings.mic.rhythmEnabled) void rhythmIO.openMic('view');
+    else if (!micCalibrating) void rhythmIO.closeMic('setting_off');
+  });
+
+  async function setMicPreset(v: string) {
+    const preset = v as MicPreset;
+    const key = app.settings.audio.inputDevice ?? '';
+    const p = { ...mic, preset, ...MIC_PRESETS[preset], levelCalibrated: false };
+    await app.updateSettings((s) => {
+      s.mic.rhythm = { ...s.mic.rhythm, [key]: p };
+    });
+    rhythmIO.setMicProfile(p);
+  }
 
   async function loadOutline() {
     try {
@@ -46,12 +69,14 @@
     return () => {
       if (app.inspector === inspector) app.inspector = null;
       void rhythmIO.stop();
+      void rhythmIO.closeMic('view_close');
       if (player.phase !== 'idle') player.close('view_close');
     };
   });
 
   function open(lessonId: string) {
     calibrating = false;
+    micCalibrating = false;
     void player.open(lessonId, 'list');
   }
 
@@ -90,7 +115,8 @@
     item.question.type === 'taps' &&
     !player.calibrationSkipped &&
     !app.settings.audio.inputLatencyCalibrated &&
-    !app.settings.midi.latencyCalibrated;
+    !app.settings.midi.latencyCalibrated &&
+    !(app.settings.mic.rhythmEnabled && micProfile(app.settings).latencyCalibrated);
 </script>
 
 {#snippet inspector()}
@@ -127,6 +153,46 @@
     <Button logId="rhythm.calibrate" size="sm" disabled={player.phase === 'item' && rhythmIO.armed} onclick={() => (calibrating = true)}>
       {app.t('rhythm.calibrate')}
     </Button>
+
+    <h3>{app.t('mic.title')}</h3>
+    <div class="row between">
+      <span class="small">{app.t('mic.enable')}</span>
+      <Switch
+        logId="mic.rhythm_enabled"
+        label={app.t('mic.enable')}
+        checked={app.settings.mic.rhythmEnabled}
+        onchange={(v) => app.updateSettings((s) => (s.mic.rhythmEnabled = v))}
+      />
+    </div>
+    <p class="muted small">{app.t('mic.device', { device: rhythmIO.micDevice ?? app.settings.audio.inputDevice ?? app.t('mic.defaultDevice') })}</p>
+    {#if app.settings.mic.rhythmEnabled}
+      <Select
+        logId="mic.preset_inspector"
+        label={app.t('mic.preset')}
+        value={mic.preset}
+        options={micPresets.map((p) => ({ value: p, label: app.t(`mic.presets.${p}`) }))}
+        onchange={setMicPreset}
+      />
+      <MicMeter />
+      <p class="small">
+        {app.t('mic.latency', { ms: mic.latencyCalibrated ? Math.round(mic.latencyMs) : app.t('rhythm.latencyNotCalibrated') })}
+        {#if !mic.levelCalibrated}· {app.t('mic.levelNotCalibrated')}{/if}
+      </p>
+    {/if}
+    {#if rhythmIO.micError}
+      <p class="small warn">{app.t('mic.openError', { error: rhythmIO.micError })}</p>
+    {/if}
+    <Button
+      logId="mic.calibrate"
+      size="sm"
+      disabled={player.phase === 'item' && rhythmIO.armed}
+      onclick={() => {
+        calibrating = false;
+        micCalibrating = true;
+      }}
+    >
+      {app.t('mic.calibrate')}
+    </Button>
   </div>
 {/snippet}
 
@@ -156,7 +222,11 @@
   />
 {/snippet}
 
-{#if calibrating}
+{#if micCalibrating}
+  <div class="page">
+    <MicCalibration onfinish={() => (micCalibrating = false)} />
+  </div>
+{:else if calibrating}
   <div class="page">
     <Calibration via="inspector" onfinish={() => (calibrating = false)} />
   </div>
@@ -206,6 +276,10 @@
     display: flex;
     align-items: flex-end;
     gap: var(--s-2);
+  }
+  .row.between {
+    justify-content: space-between;
+    align-items: center;
   }
   .small {
     font-size: var(--fs-sm);

@@ -6,7 +6,7 @@
   import Music from '@lucide/svelte/icons/music';
   import Eye from '@lucide/svelte/icons/eye';
   import EyeOff from '@lucide/svelte/icons/eye-off';
-  import { app } from '../../lib/app.svelte';
+  import { app, micProfile } from '../../lib/app.svelte';
   import { track } from '../../lib/log';
   import type { Item, UserAnswer } from '../../lib/exercises/types';
   import type { MessageKey } from '../../lib/i18n';
@@ -87,7 +87,8 @@
     const p = rhythmIO.playing;
     if (!findOne || mode !== 'tapping' || !p || taps.length === 0) return;
     const last = taps[taps.length - 1]!;
-    const latency = last.source === 'midi' ? app.settings.midi.latencyMs : app.settings.audio.inputLatencyMs;
+    const latency =
+      last.source === 'midi' ? app.settings.midi.latencyMs : last.source === 'mic' ? micProfile(app.settings).latencyMs : app.settings.audio.inputLatencyMs;
     const v = tapVerdict((last.t - p.start) / p.info.beatMs, findOne, p.info.beatMs, latency / p.info.beatMs);
     verdict = v;
     verdicts.push(v);
@@ -206,7 +207,7 @@
       await new Promise((r) => setTimeout(r, 200));
       const { taps, merged, raw } = rhythmIO.disarm();
       mode = 'sending';
-      const sources = { key: 0, pointer: 0, midi: 0 };
+      const sources = { key: 0, pointer: 0, midi: 0, mic: 0 };
       for (const t of taps) sources[t.source] += 1;
       track('rhythm.taps', {
         itemId: item.id,
@@ -217,6 +218,7 @@
         sources,
         completed,
         velocities: taps.filter((t) => t.velocity !== undefined).map((t) => t.velocity),
+        micDb: taps.filter((t) => t.db !== undefined).map((t) => Math.round(t.db!)),
         ...(findOne
           ? {
               findOneHelp: helpLevel,

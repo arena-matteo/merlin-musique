@@ -26,6 +26,9 @@ type TunerEvent =
   | { type: 'pitch'; freq: number; clarity: number; level: number }
   | { type: 'level'; level: number }
   | { type: 'no_signal' }
+  // rhythm with the microphone (S7b): handled by rhythmIO
+  | { type: 'hit'; tMs: number; db: number }
+  | { type: 'band'; db: number; thresholdDb: number; floorDb: number }
   | { type: 'closed' }
   | { type: 'error'; code: AudioErrorInfo['code']; detail: string };
 

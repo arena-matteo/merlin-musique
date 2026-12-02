@@ -181,3 +181,14 @@ Sources for `docs/research/10-counting-aloud.md`. Words and syllables are common
 | S132 | Modern Drummer — Progressive Drumming Essentials, Part 4: How to Feel Odd Subdivisions | https://www.moderndrummer.com/2015/08/video-lesson-progressive-drumming-essentials-part-4-how-to-feel-odd-subdivisions/ | Cited only | Count every subdivision out loud first, then only quarter notes | web 2026-11-29 |
 | S133 | Cursa — Subdivision Awareness and Click-Layer Practice | https://cursa.app/en/page/subdivision-awareness-and-click-layer-practice | Cited only | "1 trip let" counting, swing on "1" and "let", counting aloud with the click | web 2026-11-29 |
 | S134 | Edizioni Eufonia — Esercizi ritmici (PDF) | https://edizionieufonia.it/wp-content/uploads/pdf/esercizi_ritmici.pdf | Cited only | Beat with the hand, say the rhythm with a syllable, rests silent, metronome from the start | web 2026-11-29 |
+
+## J. Rhythm hits from the microphone (added 2026-12-02: owner addendum h, S7b)
+
+Sources for `docs/research/11-mic-onsets.md`. The presets' bands and levels are design choices refined by the learner's calibration.
+
+| ID | Title | URL | License | Usage | Verified |
+| --- | --- | --- | --- | --- | --- |
+| S135 | Bello, Daudet, Abdallah, Duxbury, Davies, Sandler, "A Tutorial on Onset Detection in Music Signals", IEEE Trans. Speech and Audio Processing 13(5):1035–1047 (2005), doi:10.1109/TSA.2005.851998 | https://doi.org/10.1109/TSA.2005.851998 | Cited only | Detection function + peak picking, adaptive threshold, energy methods for percussive onsets | web 2026-12-02 |
+| S136 | R. Bristow-Johnson, "Audio EQ Cookbook", W3C Working Group Note (2021) | https://www.w3.org/TR/audio-eq-cookbook/ | W3C document licence (cited only) | Biquad low-pass / high-pass / band-pass coefficients | web 2026-12-02 |
+| S137 | S. Dixon, "Onset Detection Revisited", Proc. DAFx-06, Montreal (2006) | https://dafx.de/paper-archive/details/_kscRgr98aSFW4l-j1YJuA | Cited only | Spectral and phase onset functions for soft, tonal onsets (not needed for percussive hits) | web 2026-12-02 |
+

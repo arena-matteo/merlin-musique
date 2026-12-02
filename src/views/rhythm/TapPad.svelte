@@ -25,6 +25,8 @@
   const sourceLabel = $derived(
     rhythmIO.lastSource === 'midi'
       ? app.t('rhythm.sourceMidi')
+      : rhythmIO.lastSource === 'mic'
+        ? app.t('rhythm.sourceMic')
       : rhythmIO.lastSource === 'pointer'
         ? app.t('rhythm.sourcePointer')
         : app.t('rhythm.sourceKey'),
@@ -51,6 +53,9 @@
   <span class="src muted">
     {rhythmIO.midiPort ? app.t('rhythm.midiOn', { port: shortPort(rhythmIO.midiPort) }) : app.t('rhythm.midiOff')}
   </span>
+  {#if rhythmIO.mic}
+    <span class="src muted">{app.t('mic.padOn', { preset: app.t(`mic.presets.${rhythmIO.mic.preset}`) })}</span>
+  {/if}
 </button>
 
 <style>

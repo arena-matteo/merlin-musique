@@ -138,6 +138,16 @@ pub fn update_settings(state: State<'_, AppState>, settings: Settings) -> CmdRes
             json!({"code": e.code, "detail": e.detail}),
         );
     }
+    // rhythm with the microphone (S7b): a changed profile applies at once
+    if state.input.onset().is_some() {
+        let cfg = new
+            .mic
+            .profile(new.audio.input_device.as_deref())
+            .onset_config();
+        if state.input.onset() != Some(cfg) {
+            state.input.set_onset(Some(cfg));
+        }
+    }
     if audio_changed
         && state.output.status().open
         && let Err(e) = state
@@ -362,6 +372,108 @@ pub fn delete_preset(state: State<'_, AppState>, name: String) -> CmdResult<stor
         .logger
         .info(Source::Storage, "preset.delete", json!({"name": name}));
     Ok(r)
+}
+
+// ---------------------------------------------------------------- microphone hits (S7b)
+
+/// Listen for hits on the selected input (rhythm exercises, calibration): opens the
+/// input if needed and applies the device's hit profile. Returns the profile.
+#[tauri::command]
+pub fn mic_rhythm_open(state: State<'_, AppState>) -> AudioResult<storage::MicRhythmProfile> {
+    let (device, rates, profile) = state
+        .settings
+        .lock()
+        .map(|s| {
+            (
+                s.audio.input_device.clone(),
+                s.audio.input_rates.clone(),
+                s.mic.profile(s.audio.input_device.as_deref()),
+            )
+        })
+        .unwrap_or_default();
+    if !state.input.is_open() {
+        state.input.start(device.as_deref(), &rates).map_err(|e| {
+            state.logger.error(
+                Source::Audio,
+                "mic.open_error",
+                json!({"code": e.code, "detail": e.detail}),
+            );
+            AudioCmdError::from(e)
+        })?;
+    }
+    state.input.set_onset(Some(profile.onset_config()));
+    state.logger.info(
+        Source::Audio,
+        "mic.rhythm_open",
+        json!({"device": device, "preset": profile.preset, "lowHz": profile.low_hz, "highHz": profile.high_hz,
+               "minDb": profile.min_db, "latencyMs": profile.latency_ms, "levelCalibrated": profile.level_calibrated,
+               "latencyCalibrated": profile.latency_calibrated}),
+    );
+    Ok(profile)
+}
+
+/// Stop listening for hits and close the input.
+#[tauri::command]
+pub fn mic_rhythm_close(state: State<'_, AppState>) {
+    if state.input.onset().is_some() {
+        state.input.set_onset(None);
+        state.input.stop();
+        state
+            .logger
+            .info(Source::Audio, "mic.rhythm_close", json!({}));
+    }
+}
+
+/// Calibration: measure the room noise or the hits for `ms` on the open input.
+#[tauri::command]
+pub fn mic_measure(
+    state: State<'_, AppState>,
+    kind: crate::audio::input::MeasureKind,
+    ms: f64,
+    noise_db: Option<Vec<f32>>,
+) -> AudioResult<crate::audio::input::Measurement> {
+    let ms = ms.clamp(500.0, 15_000.0);
+    let m = state
+        .input
+        .measure(kind, ms, noise_db.unwrap_or_default())
+        .map_err(|e| {
+            state.logger.warn(
+                Source::Audio,
+                "mic.measure_error",
+                json!({"kind": kind_name(kind), "code": e.code, "detail": e.detail}),
+            );
+            AudioCmdError::from(e)
+        })?;
+    state.logger.info(
+        Source::Audio,
+        "mic.measure",
+        json!({"kind": kind_name(kind), "ms": ms, "noiseDb": m.noise_db, "hits": m.hits_db.len(), "hitPeaksDb": m.hit_peaks_db}),
+    );
+    Ok(m)
+}
+
+fn kind_name(k: crate::audio::input::MeasureKind) -> &'static str {
+    match k {
+        crate::audio::input::MeasureKind::Noise => "noise",
+        crate::audio::input::MeasureKind::Hits => "hits",
+    }
+}
+
+/// Calibration: trigger band and minimum level from the measured noise and hits.
+#[tauri::command]
+pub fn mic_suggest(
+    state: State<'_, AppState>,
+    noise_db: Vec<f32>,
+    hits_db: Vec<Vec<f32>>,
+) -> CmdResult<crate::audio::onset::Suggestion> {
+    let s = crate::audio::onset::suggest(&noise_db, &hits_db)
+        .ok_or_else(|| CmdError::new("no_hits", "no hits were heard"))?;
+    state.logger.info(
+        Source::Core,
+        "mic.suggestion",
+        json!({"lowHz": s.low_hz, "highHz": s.high_hz, "minDb": s.min_db, "marginDb": s.margin_db, "usable": s.usable, "hits": hits_db.len(), "noiseDb": noise_db, "hitsDb": hits_db}),
+    );
+    Ok(s)
 }
 
 // ---------------------------------------------------------------- tuner
@@ -760,13 +872,21 @@ pub fn latency_calibrate(
     let (path, old) = if source == "midi" {
         s.midi.latency_calibrated = true;
         (
-            "midi.latencyMs",
+            "midi.latencyMs".to_string(),
             std::mem::replace(&mut s.midi.latency_ms, value),
         )
+    } else if source == "mic" {
+        // the microphone of the selected input device (S7b)
+        let key = storage::MicSettings::key(s.audio.input_device.as_deref());
+        let mut p = s.mic.profile(s.audio.input_device.as_deref());
+        let old = std::mem::replace(&mut p.latency_ms, value);
+        p.latency_calibrated = true;
+        s.mic.rhythm.insert(key.clone(), p);
+        (format!("mic.rhythm.{key}.latencyMs"), old)
     } else {
         s.audio.input_latency_calibrated = true;
         (
-            "audio.inputLatencyMs",
+            "audio.inputLatencyMs".to_string(),
             std::mem::replace(&mut s.audio.input_latency_ms, value),
         )
     };

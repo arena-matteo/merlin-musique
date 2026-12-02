@@ -43,6 +43,8 @@ export interface Settings {
     /** find the one: fading help per meter id (owner addendum 2026-11-30e) */
     findOneHelp: Record<string, FindOneHelp>;
   };
+  /** the microphone as an exercise input (S7b: rhythm hits) */
+  mic: { rhythmEnabled: boolean; rhythm: Record<string, MicRhythmProfile> };
   a4Hz: number;
   dailyGoalXp: number;
   reducedMotion: boolean;
@@ -50,6 +52,40 @@ export interface Settings {
 }
 
 export type CountingStyle = 'numbers' | 'takadimi' | 'konnakol' | 'wordsIt' | 'wordsEn';
+
+export type MicPreset = 'snare' | 'drums' | 'mutedGuitar' | 'bassGhost' | 'claps' | 'custom';
+
+/** Hit settings of one input device (key "" = the system default input). */
+export interface MicRhythmProfile {
+  preset: MicPreset;
+  lowHz: number;
+  highHz: number;
+  /** a sound counts as a hit from this level up (dBFS, in the band) */
+  minDb: number;
+  noiseDb: number | null;
+  levelCalibrated: boolean;
+  latencyMs: number;
+  latencyCalibrated: boolean;
+}
+
+/** Trigger band and minimum level per preset; mirrors `MicPreset::defaults` in storage.rs. */
+export const MIC_PRESETS: Record<MicPreset, { lowHz: number; highHz: number; minDb: number }> = {
+  snare: { lowHz: 150, highHz: 8000, minDb: -40 },
+  drums: { lowHz: 40, highHz: 8000, minDb: -40 },
+  mutedGuitar: { lowHz: 800, highHz: 6000, minDb: -42 },
+  bassGhost: { lowHz: 50, highHz: 1200, minDb: -42 },
+  claps: { lowHz: 700, highHz: 8000, minDb: -40 },
+  custom: { lowHz: 100, highHz: 8000, minDb: -42 },
+};
+
+export function micProfileOf(preset: MicPreset): MicRhythmProfile {
+  return { preset, ...MIC_PRESETS[preset], noiseDb: null, levelCalibrated: false, latencyMs: 0, latencyCalibrated: false };
+}
+
+/** The hit profile of the selected input device (preset defaults if never set up). */
+export function micProfile(s: Settings): MicRhythmProfile {
+  return s.mic.rhythm[s.audio.inputDevice ?? ''] ?? micProfileOf('snare');
+}
 
 /** 3 = most help … 0 = none; streak: passed (> 0) or failed (< 0) items in a row */
 export interface FindOneHelp {
@@ -79,6 +115,7 @@ export const DEFAULT_SETTINGS: Settings = {
   midi: { inputDevice: null, noteFilter: null, latencyMs: 0, latencyCalibrated: false },
   feel: structuredClone(DEFAULT_FEEL),
   counting: { style: 'numbers', countAlong: true, showNotes: true, findOneHelp: {} },
+  mic: { rhythmEnabled: false, rhythm: {} },
   a4Hz: 440,
   dailyGoalXp: 20,
   reducedMotion: false,

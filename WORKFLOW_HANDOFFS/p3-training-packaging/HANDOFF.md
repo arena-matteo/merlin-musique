@@ -17,6 +17,11 @@
 - Owner addendum g (`REQUEST.addendum-2026-12-01g.md`), commit `1c2d567` (`--step fix`): in x/8 meters each group of 8ths is a beat, so "&" is always an 8th and "e"/"a" 16ths (5/8 3+2: "1 e & a 2 e | 3 e & a"), in every counting style and in the feedback slot names.
 - Owner tests all passed: shuffle/swing L4, identify meter L5, counting styles, find the one in 7/8 and 5/4.
 
+## Update 2026-12-02
+- Owner addendum h → plan r6 (approved): new step **S7b** rhythm with the microphone. S7b PASS on automated checks (`report.S7b.r1`): onset detector in `src-tauri/src/audio/onset.rs`, per-device mic profiles (`settings.mic.rhythm[device]`), 5-step calibration in Ritmo (`MicCalibration.svelte`), tap source "mic".
+- Owner live test 1 (Yeti, muted guitar, building work on the roof): calibration heard 1–4 of ~10 strums → fixed with a band-by-band hit finder over the measured noise; unusable suggestions are not applied. The previously saved Yeti profile (354–16000 Hz, −57.5 dB) is bad: the next calibration overwrites it.
+- Owner addendum i → plan r7 (approved, D-28): the mic live test is **DEFERRED to the S9 owner session** (quiet room; muted guitar, bass ghost notes, snare; calibration + 2 read-and-tap each), deadline before S13, else Phase 4 release gate. Improvements weighed on that test's data (list in `REQUEST.addendum-2026-12-02i.md`).
+
 ## Known limits / open items
 - Changing meters (4/4|3/4) are shown on the beat grid, not the staff. Cross-bar ties are not drawn.
 - One MIDI latency is shared by all MIDI devices (per-device latency is possible later).
@@ -25,7 +30,7 @@
 - The repo has no prettier config: use `npx prettier --single-quote --print-width 150`; .svelte files are not formatted.
 
 ## Next
-1. **S8: ear engine** (`plan.r5.approved.json`, paths `src-tauri`): no UI, so no owner live test. Then S9 (ear UI, owner live test with the mic and MIDI), S10–S13.
+1. **S8: ear engine + answer-input model** (`plan.r7.approved.json`, paths `src-tauri`): no UI, so no owner live test. Then S9 (ear UI, owner live test with the mic and MIDI **plus the deferred S7b mic test, D-28**), S10–S13.
 2. After each PASS: `tools/phase-sync.sh --task p3-training-packaging --step Sx --message-file …`; the owner merges PR #7 at the end of the phase.
 
 ## Earlier status (before Phase 3 execution)

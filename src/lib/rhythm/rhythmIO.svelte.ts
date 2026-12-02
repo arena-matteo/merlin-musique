@@ -1,12 +1,22 @@
 /**
  * Rhythm input/output for the lesson player (Phase 3 S7): plays an item's phrase,
  * knows when beat 1 sounds on the core clock, and records taps from the computer
- * keyboard, the pointer (tap pad) and MIDI (keys, drum pads). Logged per SPEC §9.
+ * keyboard, the pointer (tap pad), MIDI (keys, drum pads) and the microphone (S7b:
+ * hits detected in Rust, already on the core clock). Logged per SPEC §9.
  */
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { track } from '../log';
 import * as api from '../exercises/api';
 import type { PhraseInfo, PhraseOptions, UiMidiEvent } from '../exercises/types';
+import type { MicRhythmProfile } from '../app.svelte';
+
+type MicEvent =
+  | { type: 'hit'; tMs: number; db: number }
+  | { type: 'band'; db: number; thresholdDb: number; floorDb: number }
+  | { type: 'opened'; device: string; sampleRate: number }
+  | { type: 'closed' }
+  | { type: 'error'; code: string; detail: string }
+  | { type: string };
 import { clockOffset, mergeTaps, type ClockSample, type Tap, type TapSource } from './taps';
 
 type PhraseEvent =
@@ -47,6 +57,14 @@ class RhythmIO {
   midiError = $state<string | null>(null);
   /** MIDI notes held now */
   midiActive = $state<number[]>([]);
+  /** microphone hits (S7b): the profile in use while listening, null = off */
+  mic = $state<MicRhythmProfile | null>(null);
+  micDevice = $state<string | null>(null);
+  micError = $state<string | null>(null);
+  /** band meter: level now, level that makes a hit, noise floor (dBFS) */
+  micBand = $state<{ db: number; thresholdDb: number; floorDb: number } | null>(null);
+  /** last hit heard (shown even when not recording) */
+  micHit = $state<{ t: number; db: number; n: number } | null>(null);
 
   /** screens that use keys as taps (exercise, calibration): Space never starts the metronome there */
   private keyScreens = 0;
@@ -67,6 +85,7 @@ class RhythmIO {
     try {
       this.unlisten.push(await listen<PhraseEvent>('audio', (e) => this.onAudio(e.payload)));
       this.unlisten.push(await listen<UiMidiEvent>('midi', (e) => this.onMidi(e.payload)));
+      this.unlisten.push(await listen<MicEvent>('tuner', (e) => this.onMic(e.payload)));
     } catch (e) {
       track('rhythm.listen_error', { error: String(e) }, 'error');
     }
@@ -250,6 +269,56 @@ class RhythmIO {
     e.stopPropagation();
     this.add({ t: e.timeStamp + this.offset, source: 'key' });
   };
+
+  // ---- microphone (S7b) -----------------------------------------------------------------
+
+  private onMic(e: MicEvent): void {
+    if (!this.mic) return;
+    if (e.type === 'hit' && 'tMs' in e) {
+      this.micHit = { t: e.tMs, db: e.db, n: (this.micHit?.n ?? 0) + 1 };
+      this.add({ t: e.tMs, source: 'mic', db: e.db });
+    } else if (e.type === 'band' && 'thresholdDb' in e) {
+      this.micBand = { db: e.db, thresholdDb: e.thresholdDb, floorDb: e.floorDb };
+    } else if (e.type === 'opened' && 'device' in e) {
+      this.micDevice = e.device;
+    } else if (e.type === 'error' && 'detail' in e) {
+      this.micError = e.detail;
+    }
+  }
+
+  /** Listen for hits on the selected input (rhythm view, calibration). */
+  async openMic(via: string): Promise<boolean> {
+    await this.init();
+    try {
+      this.mic = await api.micRhythmOpen();
+      this.micError = null;
+      track('mic.listen', { via, preset: this.mic.preset, minDb: this.mic.minDb, lowHz: this.mic.lowHz, highHz: this.mic.highHz });
+      return true;
+    } catch (e) {
+      this.mic = null;
+      this.micError = typeof e === 'object' && e && 'detail' in e ? String((e as { detail: unknown }).detail) : String(e);
+      track('mic.listen_error', { via, error: this.micError }, 'warn');
+      return false;
+    }
+  }
+
+  async closeMic(via: string): Promise<void> {
+    if (!this.mic) return;
+    this.mic = null;
+    this.micBand = null;
+    this.micHit = null;
+    track('mic.stop', { via });
+    try {
+      await api.micRhythmClose();
+    } catch (e) {
+      track('mic.stop_error', { error: String(e) }, 'warn');
+    }
+  }
+
+  /** The profile changed in the settings: the core applies it; keep the copy in sync. */
+  setMicProfile(p: MicRhythmProfile): void {
+    if (this.mic) this.mic = p;
+  }
 
   // ---- MIDI -------------------------------------------------------------------------------
 

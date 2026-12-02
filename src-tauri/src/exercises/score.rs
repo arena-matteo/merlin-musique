@@ -179,6 +179,8 @@ pub struct ScoreContext {
     pub tap_latency_ms: f64,
     /// MIDI note-on taps (timestamped in Rust)
     pub midi_latency_ms: f64,
+    /// hits picked up by the microphone (S7b), for the selected input device
+    pub mic_latency_ms: f64,
     /// laid-back and pushed offsets (D-08): midpoints of the user's ranges
     pub laid_back_ms: f64,
     pub pushed_ms: f64,
@@ -189,6 +191,7 @@ impl Default for ScoreContext {
         Self {
             tap_latency_ms: 0.0,
             midi_latency_ms: 0.0,
+            mic_latency_ms: 0.0,
             laid_back_ms: 20.0,
             pushed_ms: -17.5,
         }
@@ -201,16 +204,17 @@ impl ScoreContext {
         Self {
             tap_latency_ms: s.audio.input_latency_ms as f64,
             midi_latency_ms: s.midi.latency_ms as f64,
+            mic_latency_ms: s.mic.profile(s.audio.input_device.as_deref()).latency_ms as f64,
             laid_back_ms: mid(s.feel.laid_back_ms),
             pushed_ms: mid(s.feel.pushed_ms),
         }
     }
 
     pub fn latency_ms(&self, source: Option<&str>) -> f64 {
-        if source == Some("midi") {
-            self.midi_latency_ms
-        } else {
-            self.tap_latency_ms
+        match source {
+            Some("midi") => self.midi_latency_ms,
+            Some("mic") => self.mic_latency_ms,
+            _ => self.tap_latency_ms,
         }
     }
 

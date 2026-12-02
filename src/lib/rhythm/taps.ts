@@ -6,7 +6,7 @@
  * `taps.test.ts`.
  */
 
-export type TapSource = 'key' | 'pointer' | 'midi';
+export type TapSource = 'key' | 'pointer' | 'midi' | 'mic';
 
 export interface Tap {
   /** core clock, ms */
@@ -14,6 +14,8 @@ export interface Tap {
   source: TapSource;
   /** MIDI velocity (pads, keys) */
   velocity?: number;
+  /** microphone hits: peak level in the band (dBFS) */
+  db?: number;
 }
 
 /**
@@ -53,10 +55,13 @@ export function clockOffset(samples: readonly ClockSample[]): number {
   return best.core - (best.before + best.after) / 2;
 }
 
-/** Which calibrated latency the core applies: MIDI or keyboard/mouse (majority). */
-export function answerSource(taps: readonly Tap[]): 'midi' | 'tap' {
+/** Which calibrated latency the core applies: MIDI, microphone or keyboard/mouse (majority). */
+export function answerSource(taps: readonly Tap[]): 'midi' | 'mic' | 'tap' {
   const midi = taps.filter((t) => t.source === 'midi').length;
-  return midi * 2 > taps.length ? 'midi' : 'tap';
+  const mic = taps.filter((t) => t.source === 'mic').length;
+  if (midi * 2 > taps.length) return 'midi';
+  if (mic * 2 > taps.length) return 'mic';
+  return 'tap';
 }
 
 /** Tap times in ms from beat 1 of the material (count-in excluded). */

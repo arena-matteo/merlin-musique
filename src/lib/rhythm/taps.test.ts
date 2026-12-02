@@ -58,6 +58,8 @@ describe('answer source', () => {
   it('follows the majority of taps', () => {
     expect(answerSource([tap(0, 'midi'), tap(1, 'midi'), tap(2, 'key')])).toBe('midi');
     expect(answerSource([tap(0, 'midi'), tap(1, 'key')])).toBe('tap');
+    // microphone hits (S7b) have their own latency
+    expect(answerSource([tap(0, 'mic'), tap(1, 'mic'), tap(2, 'key')])).toBe('mic');
     expect(answerSource([])).toBe('tap');
   });
 });

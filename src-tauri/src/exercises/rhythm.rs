@@ -1239,11 +1239,25 @@ mod tests {
         let ctx = ScoreContext {
             tap_latency_ms: 40.0,
             midi_latency_ms: 8.0,
+            mic_latency_ms: 22.0,
             ..Default::default()
         };
         // keyboard taps arrive 40 ms late, MIDI taps 8 ms late: both perfect after calibration
         let key: Vec<f64> = on.iter().map(|t| t + 40.0).collect();
         let midi: Vec<f64> = on.iter().map(|t| t + 8.0).collect();
+        // microphone hits (S7b) 22 ms late: their own latency
+        let mic: Vec<f64> = on.iter().map(|t| t + 22.0).collect();
+        let s = score(
+            &it,
+            &ex,
+            &UserAnswer::Taps {
+                times_ms: mic,
+                source: Some("mic".into()),
+            },
+            &ctx,
+        )
+        .unwrap();
+        assert!(s.correct && s.timing.as_deref() == Some("perfect"), "{s:?}");
         let s = score(
             &it,
             &ex,

@@ -7,6 +7,7 @@ use std::sync::OnceLock;
 const CTX: score::ScoreContext = score::ScoreContext {
     tap_latency_ms: 0.0,
     midi_latency_ms: 0.0,
+    mic_latency_ms: 0.0,
     laid_back_ms: 20.0,
     pushed_ms: -17.5,
 };

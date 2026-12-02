@@ -259,6 +259,114 @@ pub struct MidiSettings {
     pub latency_calibrated: bool,
 }
 
+/// What is played into the microphone in rhythm exercises (owner addendum h, S7b):
+/// each preset is a trigger band; calibration refines it per device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum MicPreset {
+    #[default]
+    Snare,
+    /// kick, toms, snare, cymbals: the whole kit
+    Drums,
+    /// muted strums and ghost notes on the guitar ("chuck")
+    MutedGuitar,
+    /// ghost notes and muted slaps on the bass
+    BassGhost,
+    /// hand claps, tapping on a table
+    Claps,
+    /// band and level set by hand or by calibration
+    Custom,
+}
+
+impl MicPreset {
+    /// Trigger band (Hz) and minimum level (dBFS) before calibration. Design choices
+    /// (docs/research/11-mic-onsets.md): the band keeps the attack of the instrument and
+    /// leaves out hum, rumble and the sustained low notes.
+    pub fn defaults(self) -> (f32, f32, f32) {
+        match self {
+            MicPreset::Snare => (150.0, 8000.0, -40.0),
+            MicPreset::Drums => (40.0, 8000.0, -40.0),
+            MicPreset::MutedGuitar => (800.0, 6000.0, -42.0),
+            MicPreset::BassGhost => (50.0, 1200.0, -42.0),
+            MicPreset::Claps => (700.0, 8000.0, -40.0),
+            MicPreset::Custom => (100.0, 8000.0, -42.0),
+        }
+    }
+}
+
+/// Microphone hit settings of one input device (`mic.rhythm[device]`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MicRhythmProfile {
+    pub preset: MicPreset,
+    pub low_hz: f32,
+    pub high_hz: f32,
+    /// a sound counts as a hit from this level up (dBFS, in the band)
+    pub min_db: f32,
+    /// room noise measured in the band at calibration (dBFS)
+    pub noise_db: Option<f32>,
+    /// band and level were measured (calibration step 1–2)
+    pub level_calibrated: bool,
+    pub latency_ms: f32,
+    /// the latency was measured (calibration step 3)
+    pub latency_calibrated: bool,
+}
+
+impl MicRhythmProfile {
+    pub fn of(preset: MicPreset) -> Self {
+        let (low_hz, high_hz, min_db) = preset.defaults();
+        Self {
+            preset,
+            low_hz,
+            high_hz,
+            min_db,
+            noise_db: None,
+            level_calibrated: false,
+            latency_ms: 0.0,
+            latency_calibrated: false,
+        }
+    }
+
+    pub fn onset_config(&self) -> crate::audio::onset::OnsetConfig {
+        crate::audio::onset::OnsetConfig {
+            low_hz: self.low_hz,
+            high_hz: self.high_hz,
+            min_db: self.min_db,
+            ..Default::default()
+        }
+    }
+}
+
+impl Default for MicRhythmProfile {
+    fn default() -> Self {
+        Self::of(MicPreset::default())
+    }
+}
+
+/// Microphone as an input for exercises (S7b: rhythm hits; S8/S9: notes).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MicSettings {
+    /// rhythm exercises listen to the microphone too
+    pub rhythm_enabled: bool,
+    /// per input device name ("" = the system default input)
+    pub rhythm: BTreeMap<String, MicRhythmProfile>,
+}
+
+impl MicSettings {
+    pub fn key(device: Option<&str>) -> String {
+        device.unwrap_or("").to_string()
+    }
+
+    /// Profile of a device (preset defaults when it was never set up).
+    pub fn profile(&self, device: Option<&str>) -> MicRhythmProfile {
+        self.rhythm
+            .get(&Self::key(device))
+            .cloned()
+            .unwrap_or_default()
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct MsRange {
     pub min: f32,
@@ -368,6 +476,7 @@ pub struct Settings {
     pub midi: MidiSettings,
     pub feel: FeelSettings,
     pub counting: CountingSettings,
+    pub mic: MicSettings,
     pub a4_hz: f32,
     pub daily_goal_xp: u32,
     pub reduced_motion: bool,
@@ -386,6 +495,7 @@ impl Default for Settings {
             midi: MidiSettings::default(),
             feel: FeelSettings::default(),
             counting: CountingSettings::default(),
+            mic: MicSettings::default(),
             a4_hz: 440.0,
             daily_goal_xp: 20,
             reduced_motion: false,
@@ -406,6 +516,12 @@ impl Settings {
         for h in self.counting.find_one_help.values_mut() {
             h.level = h.level.min(3);
             h.streak = h.streak.clamp(-2, 2);
+        }
+        for p in self.mic.rhythm.values_mut() {
+            p.low_hz = p.low_hz.clamp(20.0, 16000.0);
+            p.high_hz = p.high_hz.clamp(p.low_hz * 1.5, 20000.0);
+            p.min_db = p.min_db.clamp(-80.0, -3.0);
+            p.latency_ms = p.latency_ms.clamp(-50.0, 250.0);
         }
         if !matches!(self.daily_goal_xp, 10 | 20 | 30 | 50) {
             self.daily_goal_xp = 20;

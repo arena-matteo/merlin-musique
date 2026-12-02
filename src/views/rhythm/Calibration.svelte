@@ -13,7 +13,7 @@
 
   interface Props {
     /** where it was opened: first run before a tap exercise, or the inspector */
-    via: 'first_run' | 'inspector';
+    via: 'first_run' | 'inspector' | 'mic';
     onfinish: (calibrated: boolean) => void;
   }
 
@@ -23,7 +23,7 @@
   const CLICKS = 16;
 
   let mode = $state<'intro' | 'running' | 'result'>('intro');
-  let result = $state<{ source: 'midi' | 'tap'; cal: Calibration } | null>(null);
+  let result = $state<{ source: 'midi' | 'mic' | 'tap'; cal: Calibration } | null>(null);
   let refused = $state<string | null>(null);
 
   onMount(() => track('calibration.open', { via }));

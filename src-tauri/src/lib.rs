@@ -172,6 +172,10 @@ pub fn run() {
             commands::midi_close,
             commands::clock_now,
             commands::latency_calibrate,
+            commands::mic_rhythm_open,
+            commands::mic_rhythm_close,
+            commands::mic_measure,
+            commands::mic_suggest,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Merlin Musique")
