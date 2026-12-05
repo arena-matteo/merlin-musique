@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@lucide/svelte": "^1.83.0",
-    "@tauri-apps/api": "~2.11",
+    "@tauri-apps/api": "~2.13",
     "@tauri-apps/plugin-dialog": "~2.7",
     "@tauri-apps/plugin-opener": "~2.5"
   }
