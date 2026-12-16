@@ -4,7 +4,9 @@ App desktop portatile per imparare la musica *groove-based*: funk minimale, soul
 Moduli: **Ritmo**, **Orecchio**, **Accordatore** (chitarra/basso), **Metronomo / groove machine**.
 Interfaccia in italiano (predefinita) e inglese. Offline, senza account, senza telemetria.
 
-> **Stato:** Fase 1 approvata il 2026-11-28. Fase 2 (shell, motore audio, metronomo, accordatore) implementata sul branch `phase-2-shell-audio`, in attesa di revisione: vedi [`docs/PHASE2_NOTES.md`](docs/PHASE2_NOTES.md).
+> **Lavori in corso (work in progress).** L'app è in sviluppo: funzioni, contenuti e formati dei dati possono cambiare, e non c'è ancora una versione da scaricare.
+>
+> **Stato:** Fasi 1 e 2 (ricerca, shell, motore audio, metronomo, accordatore) concluse e unite in `main`; vedi [`docs/PHASE2_NOTES.md`](docs/PHASE2_NOTES.md). Fase 3 (training ritmo e orecchio, packaging) in corso sul branch `phase/p3-training-packaging`.
 
 ## Fasi
 
@@ -72,14 +74,9 @@ python tools/validate_handoffs.py        # handoff del workflow AI
 
 La CI esegue queste verifiche (`content.yml`) e build/test di frontend e Rust su Linux, Windows e macOS (`ci.yml`) su ogni push/PR.
 
-## Pubblicazione su GitHub (repo privato)
+## Repository
 
-```bash
-gh repo create merlin-musique --private --source=. --remote=origin --push
-git push -u origin phase-2-shell-audio
-```
-
-Consigliato dopo la creazione: proteggere `main` (PR obbligatoria + check `content / validate`).
+Il repository è pubblico dal 2026-12-16: <https://github.com/arena-matteo/merlin-musique>. `main` si modifica solo tramite pull request con i controlli della CI verdi.
 
 ## Linee guida non negoziabili
 
@@ -89,4 +86,4 @@ Consigliato dopo la creazione: proteggere `main` (PR obbligatoria + check `conte
 
 ## Licenza
 
-Non ancora definita (vedi `docs/OPEN_DECISIONS.md`, D-02). Fino ad allora: tutti i diritti riservati.
+Non ancora definita (vedi `docs/OPEN_DECISIONS.md`, D-02). Fino ad allora: tutti i diritti riservati. Il codice si può leggere, ma non è concesso riusarlo o ridistribuirlo.
