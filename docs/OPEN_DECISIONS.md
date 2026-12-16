@@ -5,7 +5,7 @@ Each item needs an owner decision before (or during) the indicated phase. Items 
 | ID | Topic | Options | Decision | Needed by |
 | --- | --- | --- | --- | --- |
 | D-01 | Product name | — | **Resolved 2026-11-28: "Merlin Musique"** (user decision). Bundle id `app.merlinmusique.desktop`, package `merlin-musique`, repo `merlin-musique`, working folder `merlin_musique` | Done |
-| D-02 | Repository licence (private repo) | Proprietary/all rights reserved, MIT, GPL-3.0 | **Resolved 2026-11-28: deferred.** No licence file; README stays "All rights reserved" | Before first public release |
+| D-02 | Repository licence (repo public since 2026-12-16) | Proprietary/all rights reserved, MIT, GPL-3.0 | **Resolved 2026-11-28: deferred.** No licence file; README stays "All rights reserved" | Before first public release |
 | D-03 | Windows Win10 without WebView2 | (a) detect & show message with download link, (b) ship separate "installer" variant with bootstrapper | **Resolved 2026-11-28: single Windows installer** that detects Win10 vs Win11. If WebView2 is missing it explains what it is about to do and why, then downloads and installs WebView2 **only after explicit user consent**; on refusal it does not install and exits with an actionable message. Replaces the "single portable exe" target on Windows | Phase 3 |
 | D-04 | Linux AppImage size (bundles WebKitGTK, likely > 50 MB) | Accept; or also ship `.deb`/tarball | **Resolved 2026-11-28: accept** > 50 MB AppImage only (target < 50 MB only Win/mac) | Phase 3 |
 | D-05 | SRS algorithm | Leitner (5 boxes, error-driven) / FSRS | **Resolved 2026-11-28: FSRS in v1** (no Leitner) | Phase 3 |

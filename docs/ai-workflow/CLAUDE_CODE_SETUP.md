@@ -6,12 +6,12 @@ Per il proprietario del progetto. Valori verificati il 2026-11-29 con `git remot
 
 | Parametro | Valore |
 | --- | --- |
-| Repo locale | `/home/semola/Documents/workspace/merlin_musique` |
-| Remote `origin` | `https://github.com/arena-matteo/merlin-musique` (privato) |
+| Repo locale | `<cartella del repo>` |
+| Remote `origin` | `https://github.com/arena-matteo/merlin-musique` (pubblico dal 2026-12-16) |
 | Account GitHub / `gh` | `arena-matteo`, autenticato (keyring); scope `repo`, `workflow` |
 | Branch di default | `main`: lo modifichi solo tu tramite merge delle PR |
 | Branch degli agenti | `phase/<task>` (fasi), `fix/<tema>` (correzioni), `docs/<tema>` (preparazione) |
-| Protezione di `main` | Non disponibile su GitHub (repo privato, piano free). La garantiscono le regole `deny` qui sotto e le regole di lavoro (GITHUB_SYNC.md) |
+| Protezione di `main` | Non ancora attivata su GitHub (disponibile da quando il repo è pubblico). Per ora la garantiscono le regole `deny` qui sotto e le regole di lavoro (GITHUB_SYNC.md) |
 
 ## Passo 1: permessi del progetto (`.claude/settings.local.json`)
 
@@ -62,11 +62,11 @@ Nel tuo `~/.claude/settings.json`, la sezione `autoMode.environment` descrive an
 
 | Chiave | Nuovo valore |
 | --- | --- |
-| `**Repository visibility**` | github.com/arena-matteo/merlin-musique is PRIVATE (checked with `gh repo view` on 2026-11-29) |
-| `**Default / protected branches**` | `main` is the default branch and is protected by convention only (GitHub branch protection is not available for private repos on the free plan): agents never push to `main`, never force-push and never merge pull requests; work goes on `phase/*`, `fix/*` or `docs/*` branches and the owner merges |
+| `**Repository visibility**` | github.com/arena-matteo/merlin-musique is PUBLIC since 2026-12-16: never commit secrets, personal data or home paths |
+| `**Default / protected branches**` | `main` is the default branch and is protected by convention only (GitHub branch protection is not turned on yet): agents never push to `main`, never force-push and never merge pull requests; work goes on `phase/*`, `fix/*` or `docs/*` branches and the owner merges |
 | `**CI/CD deploy targets**` | GitHub Actions in github.com/arena-matteo/merlin-musique only (CI checks and release builds as workflow artifacts); no deployments |
-| `**Source control**` | the trusted repo is the local working directory /home/semola/Documents/workspace/merlin_musique with remote `origin` = https://github.com/arena-matteo/merlin-musique (GitHub account arena-matteo, gh CLI authenticated); pushing feature branches and opening/commenting draft pull requests there is expected work |
-| `**Trusted repo**` | /home/semola/Documents/workspace/merlin_musique and its remote github.com/arena-matteo/merlin-musique (private) |
+| `**Source control**` | the trusted repo is the local working directory <cartella del repo> with remote `origin` = https://github.com/arena-matteo/merlin-musique (GitHub account arena-matteo, gh CLI authenticated); pushing feature branches and opening/commenting draft pull requests there is expected work |
+| `**Trusted repo**` | <cartella del repo> and its remote github.com/arena-matteo/merlin-musique (public) |
 
 Durante la sessione l'agente prepara una copia già compilata di entrambi i file nello scratchpad e ti dà i comandi `!` per copiarli, con un backup dell'originale.
 
